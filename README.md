@@ -10,6 +10,7 @@ Feito por **AB Games**.
 | `index.html` | O jogo inteiro (HTML, CSS e JavaScript num arquivo só). |
 | `historico/AAAA.csv` | Cotações históricas da B3 por ano (data, ticker, fechamento), usadas no modo de simulação histórica. |
 | `privacidade.html` | Política de privacidade (também usada na Play Store). |
+| `termos.html` | Termos de uso (assinatura, ranking, conduta). |
 | `excluir-conta.html` | Como excluir a conta e os dados (link pedido pela Play Store, no formulário Segurança dos dados). |
 | `img/` | Ícone e imagem de capa. |
 | `.nojekyll` | Faz o GitHub Pages servir os arquivos como estão. |
