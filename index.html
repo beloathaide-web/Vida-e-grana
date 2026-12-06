@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Vida &amp; Grana · jogo de finanças</title>
 <meta name="description" content="Viva uma vida inteira e aprenda a investir na prática. Jogo educativo de finanças com Tesouro, ações, fundos imobiliários, simulador de carteira com a bolsa de verdade e viagem no tempo com preços históricos da B3.">
 <link rel="icon" href="img/icone.png">
@@ -1790,6 +1790,181 @@ main,
   margin: -6px 0 0 8px;
   border: 4px solid rgba(0, 0, 0, 0.3);
   background: #8fb98a;
+}
+/* Toque e leitura
+ * - sem zoom por toque duplo (o zoom de pinça é travado no viewport e no app)
+ * - texto da interface não fica selecionável ao tocar e segurar; campos de texto continuam normais
+ * - números e botões em Nunito: a fonte pixel deixa algarismos parecidos (1/7, 0/8, 5/6) */
+html {
+  touch-action: manipulation;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+select,
+[contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+.btn.primary,
+.btn.gold,
+.stat span,
+.top-row b,
+.chip.on {
+  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.stat span,
+.top-row b {
+  letter-spacing: 0.01em;
+}
+
+/* entrada do app */
+.login-card {
+  text-align: center;
+}
+.login-card .btn {
+  font-size: 17px;
+  padding: 15px;
+}
+.link-convidado {
+  display: block;
+  margin: 18px auto 8px;
+  background: none;
+  border: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Bolsa de verdade: agregador de categorias, ficha do ativo e nota da carteira */
+.bq-cats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.bq-cat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 108px;
+  padding: 12px;
+  text-align: left;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+}
+.bq-cat b {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.bq-cat small {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+.bq-cat.em-breve {
+  opacity: 0.6;
+}
+/* emoji em preto e branco */
+.bq-emo {
+  font-size: 26px;
+  line-height: 1;
+  filter: grayscale(1) contrast(1.15);
+}
+.bq-cat-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+.bq-cat-top .bq-emo {
+  font-size: 18px;
+}
+.bq-ficha {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  background: var(--brand-soft);
+  border-radius: 6px;
+}
+.bq-nota-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.bq-nota-n {
+  font-size: 34px;
+  line-height: 1;
+}
+.bq-crit {
+  display: grid;
+  grid-template-columns: 9.5em 1fr 2.4em;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin: 5px 0;
+}
+.bq-crit .bar {
+  height: 8px;
+  margin: 0;
+}
+.bq-crit b {
+  text-align: right;
+}
+/* versão Pro: análise da ação na ficha */
+.bq-pro {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+.bq-pro.bloqueado {
+  background: var(--brand-soft);
+}
+.bq-pro .bq-crit {
+  grid-template-columns: 10em 1fr 2.4em;
+}
+.bq-pro details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.bq-qual {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 2px dashed var(--line);
+}
+.bq-pro.bloqueado {
+  position: relative;
+  overflow: hidden;
+  min-height: 230px;
+}
+.bq-previa {
+  filter: blur(4px);
+  opacity: 0.6;
+  pointer-events: none;
+  user-select: none;
+}
+.bq-cadeado {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 14px;
+  text-align: center;
+  background: color-mix(in srgb, var(--card) 55%, transparent);
 }
 /* LAYOUT DE COMPUTADOR: colunas e janelas centrais em telas largas */
 
@@ -4337,14 +4512,16 @@ function monthlyExp() {
 function goal() {
   return GOAL;
 }
+/* reserva de emergência: dinheiro seguro e com resgate imediato (caixa, Poupança, Tesouro Selic, CDB com
+ * liquidez diária e caixinhas), descontadas as dívidas do cartão */
 function safe() {
-  return S.cash + hv('poup') + hv('selic') - S.debt;
+  return S.cash + hv('poup') + hv('selic') + hv('cdb') + boxesVal() - S.debt;
 }
 function distinct() {
   return Object.keys(S.port).length;
 }
 function netWorth() {
-  var t = S.cash - S.debt;
+  var t = S.cash - S.debt + boxesNet();
   for (var id in S.port) {
     var h = S.port[id],
       v = hv(id),
@@ -4483,6 +4660,18 @@ function curPay(L) {
 }
 function rentOf(p) {
   return p.V * 0.0045;
+}
+/* Objetivo 3, viver de renda (regra dos 4%): investimentos rendem 4% ao ano de saque "seguro",
+ * mais os aluguéis dos imóveis alugados. Viver de renda = isso cobre os gastos do mês. */
+function rendaPassiva() {
+  var r = ((pv() + boxesVal()) * 0.04) / 12;
+  (S.props || []).forEach(function (p) {
+    if (p.owned && p.use === 'alugar') r += rentOf(p);
+  });
+  return r;
+}
+function viveDeRenda() {
+  return rendaPassiva() >= monthlyExp();
 }
 function propsMonth(sk) {
   sk = sk || {};
@@ -5556,6 +5745,7 @@ function tick() {
   );
   // 5) O MERCADO SE MEXE: preços, dividendos e as notícias que valiam para este mês
   market();
+  boxesYield(); // caixinhas rendem 100% do CDI do mês
   // o relógio avança: daqui em diante, month já é o mês seguinte
   s.month++;
   // moradia (pressão dos pais, contrato) e filhos (gravidez, nascimento, idade)
@@ -5580,10 +5770,25 @@ function tick() {
     unlock('liberdade');
     modalQ.push({ type: 'win' });
   }
+  // objetivo 1: casa própria (comprou e mora nela, mesmo financiada)
+  if (!s.houseMonth && s.home === 'propria') {
+    s.houseMonth = s.month;
+    s.houseAge = age();
+    modalQ.push({ type: 'objetivo_casa' });
+  }
+  // objetivo 3: viver de renda; com os três objetivos cumpridos, o jogo termina
+  if (!s.rendaMonth && s.houseMonth && s.won && viveDeRenda()) {
+    s.rendaMonth = s.month;
+    s.rendaAge = age();
+    s.auto = 0;
+    s.over = true;
+    unlock('liberdade');
+    modalQ.push({ type: 'fim' });
+  }
   // histórico do patrimônio para o gráfico (guarda os últimos 600 meses)
   s.nw.push(netWorth());
   if (s.nw.length > 600) s.nw.shift();
-  // fim de jogo ao chegar à idade final (END_AGE)
+  // fim de jogo ao chegar à idade final (END_AGE), se os objetivos não acabaram antes
   if (age() >= END_AGE && !s.over) {
     s.over = true;
     s.auto = 0;
@@ -5761,7 +5966,7 @@ function drawEvent(soc) {
 /* ==========================================================================
  * 09 · MISSÕES E DICAS
  * --------------------------------------------------------------------------
- * missions() devolve as 6 etapas da missão; tip() escolhe a dica do mentor conforme a
+ * missions() devolve as 8 etapas (5 missões de início e os 3 objetivos: casa, R$ 1 milhão, viver de renda); tip() escolhe a dica do mentor conforme a
  * situação do jogador; checkMissions() avisa quando uma missão é cumprida.
  * ========================================================================== */
 
@@ -5796,8 +6001,8 @@ function missions() {
     {
       id: 'reserve',
       t: 'Montar a reserva de emergência',
-      d: '3 meses de gastos em caixa, Poupança ou Tesouro Selic: ' + fmt(ex * 3) + '.',
-      done: safe() >= ex * 3,
+      d: '3 meses de gastos guardados em algo seguro e de resgate imediato: uma caixinha, Tesouro Selic, CDB ou Poupança. Meta: ' + fmt(ex * 3) + '.',
+      done: !!(s.done && s.done.reserve) || safe() >= ex * 3, // depois de cumprida, não volta atrás
     },
     {
       id: 'diver',
@@ -5806,13 +6011,31 @@ function missions() {
       done: distinct() >= 3,
     },
     {
+      id: 'casa',
+      t: 'Objetivo 1: casa própria',
+      d: 'Compre um imóvel e more nele, à vista, financiado ou por consórcio contemplado. Toque em Moradia na aba Vida.',
+      done: !!s.houseMonth,
+    },
+    {
       id: 'free',
-      t: 'Chegar a R$ 1 milhão',
+      t: 'Objetivo 2: R$ 1 milhão',
       d:
         'Patrimônio líquido de R$ 1.000.000, já descontado o imposto. Hoje: ' +
         fmtK(netWorth()) +
         '.',
       done: s.won,
+    },
+    {
+      id: 'renda',
+      t: 'Objetivo 3: viver de renda',
+      d:
+        'Seus investimentos × 4% ao ano, mais aluguéis recebidos, pagam os gastos do mês. Hoje: ' +
+        fmt(rendaPassiva()) +
+        ' de ' +
+        fmt(monthlyExp()) +
+        ' por mês.' +
+        (s.houseMonth && s.won ? '' : ' O jogo termina quando os três objetivos estiverem cumpridos.'),
+      done: !!s.rendaMonth,
     },
   ];
 }
@@ -5823,6 +6046,10 @@ function tip() {
     return 'Seu humor está baixo. Se chegar a zero, você perde a motivação e faz uma besteira cara. Padrão de vida melhor, bens e casa própria ajudam, mas custam.';
   if (s.won && !s.submitted && s.key !== 'r')
     return 'Você bateu o milhão! Entre no ranking para comparar o seu tempo com o de outros jogadores.';
+  if (s.won && s.houseMonth && !s.rendaMonth)
+    return 'Último objetivo: viver de renda. Faltam ' +
+      fmt(Math.max(0, monthlyExp() - rendaPassiva())) +
+      ' por mês de renda passiva. Investir mais ou gastar menos, os dois ajudam.';
   if (s.neg)
     return 'Seu nome está negativado: sem financiamento nem parcelamento. Toque em Dívidas para pagar os atrasados ou renegociar.';
   if (s.debt > 0)
@@ -5835,7 +6062,7 @@ function tip() {
   if (!s.everInvested && s.cash > ex * 1.5)
     return 'Dinheiro parado perde para a inflação. Comece com algo seguro, como o Tesouro Selic.';
   if (safe() < ex * 3)
-    return 'Antes de arriscar, monte sua reserva: 3 meses de gastos em renda fixa.';
+    return 'Antes de arriscar, monte sua reserva: 3 meses de gastos numa caixinha ou no Tesouro Selic.';
   if (distinct() < 3)
     return 'Não ponha todos os ovos na mesma cesta. Distribua entre tipos de investimento.';
   if (s.cash > ex * 6)
@@ -6117,6 +6344,9 @@ function act(a, d, inModal) {
     case 'google_login':
       googleSignIn();
       break;
+    case 'convidado':
+      loginConvidado();
+      break;
     case 'energia_ad':
       energiaVerAnuncio();
       break;
@@ -6345,6 +6575,12 @@ function act(a, d, inModal) {
       break;
     case 'b_cat':
       bCat = d.c || '';
+      bSetor = '';
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case 'b_setor':
+      bSetor = d.c || '';
       render();
       break;
     case 'b_tab':
@@ -6385,16 +6621,7 @@ function act(a, d, inModal) {
       drawModal();
       break;
     case 'b_max':
-      var B1 = bLoad(),
-        p1 = bPx(cur.t);
-      cur.n =
-        cur.side === 'buy'
-          ? p1
-            ? Math.floor(B1.cash / p1)
-            : 0
-          : B1.pos[cur.t]
-            ? B1.pos[cur.t].q
-            : 0;
+      cur.n = bMaxN(cur);
       drawModal();
       break;
     case 'b_ok':
@@ -6656,6 +6883,51 @@ function act(a, d, inModal) {
       break;
     case 'submit_open':
       openSubmit();
+      break;
+    case 'inv_cat':
+      invCat = d.c || '';
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case 'box_new':
+      cur = { type: 'box_new' };
+      drawModal();
+      break;
+    case 'box_sug':
+      var bn = document.getElementById('boxname');
+      if (bn) bn.value = d.n;
+      break;
+    case 'box_create':
+      boxCreate();
+      break;
+    case 'box_open':
+      cur = { type: 'box', id: d.id };
+      drawModal();
+      break;
+    case 'box_in':
+      boxMove('in');
+      break;
+    case 'box_out':
+      boxMove('out');
+      break;
+    case 'box_all':
+      boxAll(d.w);
+      break;
+    case 'box_del':
+      boxDelete();
+      break;
+    case 'submit_renda':
+      openSubmit('renda');
+      break;
+    case 'fim_end':
+      cur = null;
+      modalQ = [{ type: 'end' }];
+      $ov.hidden = true;
+      refresh();
+      break;
+    case 'rankmeta':
+      rk.meta = d.m === 'renda' ? 'renda' : 'milhao';
+      loadRank();
       break;
     case 'submit_send':
       sendRank();
@@ -7185,8 +7457,12 @@ function sb(path, opt) {
     }
   );
 }
-function sbPos(k, months) {
-  return sb('ranking?select=device_id&mode=eq.' + k + '&months=lt.' + months + '&limit=1000').then(
+/* dois rankings: tempo até R$ 1 milhão (view "ranking") e até viver de renda (view "ranking_renda") */
+function rkView(meta) {
+  return meta === 'renda' ? 'ranking_renda' : 'ranking';
+}
+function sbPos(k, months, meta) {
+  return sb(rkView(meta) + '?select=device_id&mode=eq.' + k + '&months=lt.' + months + '&limit=1000').then(
     function (r) {
       return (r || []).length + 1;
     }
@@ -7246,10 +7522,12 @@ function rankAvatarBuscar(rows) {
     }
   );
 }
-function loadRankSB(k, tok) {
-  var me = deviceId();
+function loadRankSB(k, tok, meta) {
+  var me = deviceId(),
+    vw = rkView(meta);
   return sb(
-    'ranking?select=device_id,nick,months&mode=eq.' +
+    vw +
+      '?select=device_id,nick,months&mode=eq.' +
       k +
       '&order=months.asc,created_at.asc&limit=50'
   ).then(function (rows) {
@@ -7257,42 +7535,42 @@ function loadRankSB(k, tok) {
       return { id: x.device_id, nick: String(x.nick || 'Jogador'), m: x.months };
     });
     return rankAvatarBuscar(rows).then(function (rows) {
-      return sb('ranking?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (mine) {
+      return sb(vw + '?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (mine) {
         var mm = mine && mine[0] ? mine[0].months : null;
         if (!mm) return { rows: rows, uid: me };
-        return sbPos(k, mm).then(function (pos) {
+        return sbPos(k, mm, meta).then(function (pos) {
           return { rows: rows, uid: me, mine: mm, pos: pos };
         });
       });
     });
   });
 }
-function sendRankSB(nick) {
+function sendRankSB(nick, meta) {
   var me = deviceId(),
     k = S.key,
-    months = S.wonMonth;
-  return sb('ranking?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (old) {
+    renda = meta === 'renda',
+    months = renda ? S.rendaMonth : S.wonMonth,
+    body = {
+      device_id: me,
+      nick: nick,
+      mode: k,
+      months: months,
+      age: renda ? S.rendaAge : S.wonAge,
+      app_version: APP_VER,
+    };
+  if (renda) body.meta = 'renda'; // sem a coluna, o servidor antigo continua aceitando o ranking do milhão
+  return sb(rkView(meta) + '?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (old) {
     var prev = old && old[0] ? old[0].months : null;
-    return sb('runs', {
-      method: 'POST',
-      body: {
-        device_id: me,
-        nick: nick,
-        mode: k,
-        months: months,
-        age: S.wonAge,
-        app_version: APP_VER,
-      },
-    }).then(function () {
+    return sb('runs', { method: 'POST', body: body }).then(function () {
       rankAvatarSalvar();
       var best = prev ? Math.min(prev, months) : months;
-      return sbPos(k, best).then(function (pos) {
+      return sbPos(k, best, meta).then(function (pos) {
         return { pos: pos, best: best, improved: !prev || months < prev };
       });
     });
   });
 }
-var rk = { k: 'f', rows: null, loading: false, err: '', mine: null, minePos: 0, uid: null, tok: 0 };
+var rk = { k: 'f', meta: 'milhao', rows: null, loading: false, err: '', mine: null, minePos: 0, uid: null, tok: 0 };
 var startView = 'home';
 var ob = { k: 'f', nick: '' },
   INTRO = 'vidagrana-intro';
@@ -7529,8 +7807,9 @@ function loadRank() {
   rk.mine = null;
   rk.minePos = 0;
   render();
+  if (!useSB()) rk.meta = 'milhao'; // fora do app só existe o ranking do milhão
   (useSB()
-    ? loadRankSB(k, tok)
+    ? loadRankSB(k, tok, rk.meta)
     : cap('db').then(function (db) {
         if (!db) throw { code: 'none' };
         return db
@@ -7590,7 +7869,19 @@ function rankAv(code) {
 }
 function rankBody() {
   var h =
-    '<div class="card"><h3>Ranking global</h3><p class="muted sm">Menor tempo para chegar a R$ 1 milhão de patrimônio líquido. Cada dificuldade tem a sua tabela.</p><div class="chips" style="margin-top:8px">' +
+    '<div class="card"><h3>Ranking global</h3>' +
+    (useSB()
+      ? '<div class="chips" style="margin:4px 0 8px"><button class="chip ' +
+        (rk.meta === 'milhao' ? 'on' : '') +
+        '" data-act="rankmeta" data-m="milhao">💰 R$ 1 milhão</button><button class="chip ' +
+        (rk.meta === 'renda' ? 'on' : '') +
+        '" data-act="rankmeta" data-m="renda">🌴 Viver de renda</button></div>'
+      : '') +
+    '<p class="muted sm">' +
+    (rk.meta === 'renda'
+      ? 'Menor tempo para cumprir os três objetivos: casa própria, R$ 1 milhão e viver de renda.'
+      : 'Menor tempo para chegar a R$ 1 milhão de patrimônio líquido.') +
+    ' Cada dificuldade tem a sua tabela.</p><div class="chips" style="margin-top:8px">' +
     DKEYS.map(function (k) {
       return (
         '<button class="chip ' +
@@ -7707,17 +7998,20 @@ function realScreen() {
 }
 function rankStandalone() {
   return (
-    '<div class="hero" style="padding:22px 20px 28px"><button class="icon" data-act="rank_back" aria-label="Voltar" style="margin-bottom:14px;width:44px;height:36px">←</button><h1 style="font-size:44px">Ranking</h1><p>Quem chegou mais rápido a R$ 1 milhão.</p></div><div style="padding:14px 14px 40px">' +
+    '<div class="hero" style="padding:22px 20px 28px"><button class="icon" data-act="rank_back" aria-label="Voltar" style="margin-bottom:14px;width:44px;height:36px">←</button><h1 style="font-size:44px">Ranking</h1><p>Quem chegou mais rápido a R$ 1 milhão e a viver de renda.</p></div><div style="padding:14px 14px 40px">' +
     rankBody() +
     '</div>'
   );
 }
-function openSubmit() {
-  cur = { type: 'submit', busy: false, res: null, err: '', nick: (S && S.nick) || lsGet(NICK) };
+function openSubmit(meta) {
+  cur = { type: 'submit', meta: meta === 'renda' ? 'renda' : 'milhao', busy: false, res: null, err: '', nick: (S && S.nick) || lsGet(NICK) };
   drawModal();
 }
 function closeSubmit() {
-  if (S && S.over) {
+  if (S && S.over && S.rendaMonth) {
+    cur = { type: 'fim' };
+    drawModal();
+  } else if (S && S.over) {
     cur = { type: 'end' };
     drawModal();
   } else closeModal();
@@ -7725,6 +8019,8 @@ function closeSubmit() {
 function sendRank() {
   var m = cur;
   if (!m || m.type !== 'submit' || m.busy || !S || !S.won) return;
+  var renda = m.meta === 'renda';
+  if (renda && (!S.rendaMonth || !useSB())) return;
   var el = document.getElementById('nick'),
     nick = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim().slice(0, 16);
   m.nick = nick;
@@ -7742,7 +8038,7 @@ function sendRank() {
   var f = 'm_' + S.key,
     months = S.wonMonth;
   (useSB()
-    ? sendRankSB(nick)
+    ? sendRankSB(nick, m.meta)
     : Promise.all([cap('db'), cap('user')]).then(function (r) {
         var db = r[0],
           u = r[1];
@@ -7774,7 +8070,8 @@ function sendRank() {
       })
   )
     .then(function (res) {
-      S.submitted = true;
+      if (renda) S.submittedRenda = true;
+      else S.submitted = true;
       save();
       m.busy = false;
       m.res = res;
@@ -8934,6 +9231,10 @@ function modalHTML(m) {
       ' com ' +
       fmt2(Bm.start) +
       '.</p><div class="stack"><button class="btn center" data-act="b_exit_m">Voltar ao início</button><button class="btn center" data-act="b_reset">Zerar carteira e começar de novo</button><button class="btn primary center" data-act="close">Continuar</button></div>';
+  } else if (m.type === 'box_new') {
+    h = boxNewHtml();
+  } else if (m.type === 'box') {
+    h = boxHtml(m);
   } else if (m.type === 'trade') {
     var a = ASSET[m.id],
       buy = m.mode === 'buy';
@@ -8966,12 +9267,14 @@ function modalHTML(m) {
     h =
       '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
   } else if (m.type === 'submit') {
-    var Dd = DIFFS[S.key];
+    var Dd = DIFFS[S.key],
+      eRenda = m.meta === 'renda';
     if (m.res) {
       h =
         '<div class="em">🏆</div><h2>#' +
         m.res.pos +
-        ' no ranking</h2><p>Modo <b>' +
+        ' no ranking</h2><p>' +
+        (eRenda ? 'Viver de renda, modo <b>' : 'R$ 1 milhão, modo <b>') +
         Dd.n +
         '</b>. ' +
         (m.res.improved
@@ -8984,10 +9287,12 @@ function modalHTML(m) {
         '<button class="btn center" data-act="submit_close">Fechar</button></div>';
     } else {
       h =
-        '<div class="em">🏆</div><h2>Entrar no ranking</h2><p>R$ 1 milhão aos <b>' +
-        S.wonAge +
+        '<div class="em">🏆</div><h2>Entrar no ranking</h2><p>' +
+        (eRenda ? 'Viver de renda' : 'R$ 1 milhão') +
+        ' aos <b>' +
+        (eRenda ? S.rendaAge : S.wonAge) +
         ' anos</b>, em <b>' +
-        timeStr(S.wonMonth) +
+        timeStr(eRenda ? S.rendaMonth : S.wonMonth) +
         '</b> de jogo, no modo <b>' +
         Dd.n +
         '</b>.</p>' +
@@ -9018,7 +9323,11 @@ function modalHTML(m) {
       fmt((GOAL * 0.04) / 12) +
       ' por mês</b>. Seus gastos hoje: <b>' +
       fmt(monthlyExp()) +
-      '</b>. Dá para viver só de renda?</p>' +
+      '</b>. ' +
+      (S.houseMonth
+        ? 'Falta o último objetivo: viver de renda.'
+        : 'Faltam a casa própria e viver de renda.') +
+      '</p>' +
       (S.key === 'r'
         ? '<p class="muted sm">O modo Sua realidade não entra no ranking: aqui você compete com você mesmo.</p>'
         : '') +
@@ -9027,6 +9336,44 @@ function modalHTML(m) {
         ? ''
         : '<button class="btn primary center" data-act="submit_open">Entrar no ranking</button>') +
       '<button class="btn center" data-act="win_continue">Continuar jogando</button><button class="btn center" data-act="win_end">Ver resultado final</button></div>';
+  } else if (m.type === 'objetivo_casa') {
+    h =
+      '<div class="em">🏡</div><h2>Objetivo 1: casa própria!</h2><p>Aos <b>' +
+      S.houseAge +
+      ' anos</b> você mora no que é seu. ' +
+      (S.won ? 'Agora falta viver de renda.' : 'Próximo objetivo: chegar a R$ 1 milhão de patrimônio.') +
+      '</p><div class="stack"><button class="btn primary center" data-act="close">Continuar</button></div>';
+  } else if (m.type === 'fim') {
+    h =
+      '<div class="em">🌴</div><h2>Você vive de renda!</h2><p>Aos <b>' +
+      S.rendaAge +
+      ' anos</b> (' +
+      timeStr(S.rendaMonth) +
+      ' de jogo) seus investimentos e aluguéis pagam a sua vida. Fim de jogo: você cumpriu os três objetivos.</p>' +
+      '<div class="card" style="margin:10px 0 0">' +
+      '<div class="kv"><span>🏡 Casa própria</span><b>aos ' +
+      S.houseAge +
+      ' anos</b></div>' +
+      '<div class="kv"><span>💰 R$ 1 milhão</span><b>aos ' +
+      S.wonAge +
+      ' anos</b></div>' +
+      '<div class="kv"><span>🌴 Viver de renda</span><b>aos ' +
+      S.rendaAge +
+      ' anos</b></div>' +
+      '<div class="kv"><span>Renda passiva</span><b>' +
+      fmt(rendaPassiva()) +
+      '/mês</b></div>' +
+      '<div class="kv"><span>Gastos do mês</span><b>' +
+      fmt(monthlyExp()) +
+      '</b></div></div>' +
+      '<div class="stack">' +
+      (S.submittedRenda || S.key === 'r' || !useSB()
+        ? ''
+        : '<button class="btn primary center" data-act="submit_renda">Entrar no ranking de viver de renda</button>') +
+      (S.won && !S.submitted && S.key !== 'r'
+        ? '<button class="btn center" data-act="submit_open">Entrar no ranking do milhão</button>'
+        : '') +
+      '<button class="btn center" data-act="fim_end">Ver resultado final</button></div>';
   } else if (m.type === 'end') {
     var g = grade();
     h =
@@ -9045,8 +9392,14 @@ function modalHTML(m) {
       '<div class="kv"><span>Patrimônio líquido</span><b>' +
       fmt(netWorth()) +
       '</b></div>' +
+      '<div class="kv"><span>Casa própria</span><b>' +
+      (S.houseMonth ? 'aos ' + S.houseAge + ' anos' : 'não atingida') +
+      '</b></div>' +
       '<div class="kv"><span>Meta de R$ 1 milhão</span><b>' +
       (S.won ? 'aos ' + S.wonAge + ' anos' : 'não atingida') +
+      '</b></div>' +
+      '<div class="kv"><span>Viver de renda</span><b>' +
+      (S.rendaMonth ? 'aos ' + S.rendaAge + ' anos' : 'não atingido') +
       '</b></div>' +
       '<div class="kv"><span>Dividendos recebidos</span><b>' +
       fmt(S.stats.div) +
@@ -9233,10 +9586,188 @@ function nwChart() {
   );
 }
 /* ==========================================================================
+ * 15 · BOLSA DE VERDADE: CATÁLOGO
+ * --------------------------------------------------------------------------
+ * As categorias do "agregador" (como no app de um banco), o tipo de cada ativo e a ficha
+ * de cada um (nome comercial, empresa, o que é). Vem antes de 15-bolsa-de-verdade.js.
+ *
+ * Tipos (iguais aos do servidor, em docs/supabase-bolsa-ranking.sql):
+ *   acao, etf, fii ........ compra por quantidade inteira
+ *   cdb, lci, lca ......... renda fixa pelo CDI (preço calculado pelo servidor todo dia útil)
+ *   tesouro ............... Tesouro Direto (TD-SELIC-2031, TD-PRE-2029, TD-IPCA-2035...)
+ *   cripto ................ BTC, ETH
+ * Renda fixa e cripto são compradas por valor em reais (quantidade fracionada).
+ * ========================================================================== */
+
+/* categorias do agregador: id, nome, emoji (mostrado em preto e branco), resumo */
+var B_CATS = [
+  ['cdb', 'CDB', '🏦', 'Empresta para um banco e rende parte do CDI'],
+  ['lcilca', 'LCI e LCA', '🏡', 'Renda fixa sem imposto, com carência'],
+  ['tesouro', 'Tesouro Direto', '🏛️', 'Títulos do governo federal'],
+  ['fundos', 'Fundos de investimento', '💼', 'Em breve'],
+  ['acoes', 'Ações brasileiras', '📈', 'Pedaços de empresas da B3'],
+  ['etf', 'ETFs', '🧺', 'Uma cesta de ativos numa cota só'],
+  ['fii', 'Fundos imobiliários', '🏢', 'Imóveis e aluguéis em cotas'],
+  ['cripto', 'Criptomoedas', '🪙', 'Bitcoin e Ethereum'],
+];
+
+var B_RF = { 'CDB-100': 'cdb', 'CDB-105': 'cdb', 'CDB-110': 'cdb', 'LCI-90': 'lci', 'LCA-92': 'lca' };
+var B_CRIPTO = { BTC: 1, ETH: 1 };
+
+function bTipo(t) {
+  if (B_RF[t]) return B_RF[t];
+  if (B_CRIPTO[t]) return 'cripto';
+  if (/^TD-/.test(t)) return 'tesouro';
+  if (typeof ETFS !== 'undefined' && ETFS[t]) return 'etf';
+  if (typeof FIIS !== 'undefined' && FIIS[t]) return 'fii';
+  if (typeof BSEC !== 'undefined' && BSEC[t]) return 'acao';
+  return '';
+}
+/* categoria do agregador a que o ativo pertence */
+function bCatDe(t) {
+  var k = bTipo(t);
+  return k === 'acao' ? 'acoes' : k === 'lci' || k === 'lca' ? 'lcilca' : k;
+}
+/* renda fixa e cripto: ordem por valor em R$; ações, ETFs e FIIs: por quantidade */
+function bPorValor(t) {
+  var k = bTipo(t);
+  return !!k && k !== 'acao' && k !== 'etf' && k !== 'fii';
+}
+function bConhecido(t) {
+  return !!bTipo(t);
+}
+
+/* ---------- regras de imposto e carência (iguais às do servidor) ---------- */
+var B_CARENCIA_DIAS = 90;
+function bDias(desde) {
+  return Math.floor((Date.now() - (desde || Date.now())) / 86400000);
+}
+function bIrRegressivo(dias) {
+  return dias <= 180 ? 0.225 : dias <= 360 ? 0.2 : dias <= 720 ? 0.175 : 0.15;
+}
+/* grupo das isenções mensais: ações (até R$ 20 mil vendidos) e cripto (até R$ 35 mil) contam separados */
+function bGrupoIsencao(t) {
+  var k = bTipo(t);
+  return k === 'acao' || k === 'cripto' ? k : '';
+}
+function bLimiteIsencao(t) {
+  return bTipo(t) === 'cripto' ? 35000 : 20000;
+}
+/* alíquota de IR sobre o lucro desta venda; vendidoMes = vendas do mês do grupo, já contando esta */
+function bAliquota(t, vendidoMes, P) {
+  var k = bTipo(t);
+  if (k === 'lci' || k === 'lca') return 0;
+  if (k === 'acao' || k === 'cripto') return vendidoMes <= bLimiteIsencao(t) ? 0 : 0.15;
+  if (k === 'fii') return 0.2;
+  if (k === 'etf') return 0.15;
+  return bIrRegressivo(bDias(P && P.dt)); // cdb e tesouro
+}
+function bEmCarencia(t, P) {
+  var k = bTipo(t);
+  return (k === 'lci' || k === 'lca') && P && bDias(P.dtu) < B_CARENCIA_DIAS;
+}
+
+/* ---------- fichas: nome comercial, empresa, o que é ---------- */
+var BINFO = {
+  ITUB4: ['Itaú', 'Itaú Unibanco Holding', 'O maior banco privado do Brasil: conta corrente, cartões, crédito e investimentos.'],
+  BBDC4: ['Bradesco', 'Banco Bradesco', 'Um dos maiores bancos do país, com uma das maiores seguradoras (Bradesco Seguros).'],
+  BBAS3: ['Banco do Brasil', 'Banco do Brasil S.A.', 'Banco controlado pelo governo federal, líder no crédito para o agronegócio.'],
+  SANB11: ['Santander', 'Banco Santander (Brasil)', 'Braço brasileiro do banco espanhol Santander. A "unit" junta ações ON e PN.'],
+  BPAC11: ['BTG Pactual', 'Banco BTG Pactual', 'Maior banco de investimentos da América Latina, também com banco digital.'],
+  ITSA4: ['Itaúsa', 'Itaúsa S.A.', 'Holding que controla o Itaú e tem participação em empresas como Alpargatas e Dexco.'],
+  B3SA3: ['B3', 'B3 S.A. – Brasil, Bolsa, Balcão', 'A própria bolsa de valores do Brasil: ganha com as negociações e o registro de ativos.'],
+  BBSE3: ['BB Seguridade', 'BB Seguridade Participações', 'Seguros, previdência e capitalização vendidos nas agências do Banco do Brasil.'],
+  CXSE3: ['Caixa Seguridade', 'Caixa Seguridade Participações', 'Seguros, previdência e consórcios vendidos na rede da Caixa.'],
+  PETR4: ['Petrobras PN', 'Petróleo Brasileiro S.A.', 'Maior empresa de petróleo do país, controlada pela União. PN: preferência nos dividendos, sem voto.'],
+  PETR3: ['Petrobras ON', 'Petróleo Brasileiro S.A.', 'A mesma Petrobras, na ação ordinária (ON), que dá direito a voto nas assembleias.'],
+  PRIO3: ['PRIO', 'PRIO S.A.', 'Petroleira privada que compra campos já em produção e reduz o custo de extração.'],
+  UGPA3: ['Ultrapar', 'Ultrapar Participações', 'Dona dos postos Ipiranga e do gás de cozinha Ultragaz.'],
+  VBBR3: ['Vibra', 'Vibra Energia', 'Antiga BR Distribuidora: distribui combustíveis para postos, aviões e indústrias.'],
+  RECV3: ['PetroReconcavo', 'PetroReconcavo S.A.', 'Produz petróleo e gás em campos terrestres na Bahia e no Rio Grande do Norte.'],
+  VALE3: ['Vale', 'Vale S.A.', 'Uma das maiores mineradoras do mundo, principalmente de minério de ferro.'],
+  GGBR4: ['Gerdau', 'Gerdau S.A.', 'Maior produtora de aço do Brasil, com usinas também nas Américas.'],
+  GOAU4: ['Metalúrgica Gerdau', 'Metalúrgica Gerdau S.A.', 'Holding que controla a Gerdau. Investir nela é ter a Gerdau de forma indireta.'],
+  CSNA3: ['CSN', 'Companhia Siderúrgica Nacional', 'Aço, mineração, cimento e logística no mesmo grupo.'],
+  USIM5: ['Usiminas', 'Usinas Siderúrgicas de Minas Gerais', 'Produz aço plano, usado em carros, eletrodomésticos e máquinas.'],
+  CMIN3: ['CSN Mineração', 'CSN Mineração S.A.', 'Braço de minério de ferro do grupo CSN.'],
+  SUZB3: ['Suzano', 'Suzano S.A.', 'Maior produtora de celulose de eucalipto do mundo; também faz papel.'],
+  KLBN11: ['Klabin', 'Klabin S.A.', 'Papel para embalagens, caixas de papelão e sacos industriais.'],
+  BRKM5: ['Braskem', 'Braskem S.A.', 'Maior petroquímica das Américas: produz resinas plásticas.'],
+  AXIA3: ['Axia Energia', 'Axia Energia (antiga Eletrobras)', 'Maior geradora de energia elétrica do país, quase toda limpa. Era a Eletrobras (ELET3).'],
+  EQTL3: ['Equatorial', 'Equatorial S.A.', 'Distribuidoras de energia em vários estados, além de saneamento e transmissão.'],
+  CMIG4: ['Cemig', 'Companhia Energética de Minas Gerais', 'Gera, transmite e distribui energia em Minas Gerais.'],
+  TAEE11: ['Taesa', 'Transmissora Aliança de Energia Elétrica', 'Transmissão de energia: recebe por manter as linhas, com receita previsível.'],
+  CPFE3: ['CPFL Energia', 'CPFL Energia S.A.', 'Distribuidora de energia no interior de São Paulo e em outros estados.'],
+  EGIE3: ['Engie Brasil', 'Engie Brasil Energia', 'Maior geradora privada de energia do país, com hidrelétricas, eólicas e solares.'],
+  ENGI11: ['Energisa', 'Energisa S.A.', 'Distribuidoras de energia em vários estados, muitas fora dos grandes centros.'],
+  ENEV3: ['Eneva', 'Eneva S.A.', 'Produz gás natural em terra e gera energia em usinas termelétricas.'],
+  AURE3: ['Auren', 'Auren Energia', 'Geradora de energia renovável (hidrelétrica, eólica e solar).'],
+  SBSP3: ['Sabesp', 'Companhia de Saneamento Básico do Estado de São Paulo', 'Água e esgoto em São Paulo. Foi privatizada em 2024.'],
+  CSMG3: ['Copasa', 'Companhia de Saneamento de Minas Gerais', 'Água e esgoto em Minas Gerais, controlada pelo estado.'],
+  SAPR11: ['Sanepar', 'Companhia de Saneamento do Paraná', 'Água e esgoto no Paraná, controlada pelo estado.'],
+  ABEV3: ['Ambev', 'Ambev S.A.', 'Maior cervejaria do país (Brahma, Skol, Antarctica) e refrigerantes como o Guaraná.'],
+  MGLU3: ['Magalu', 'Magazine Luiza S.A.', 'Varejista de eletrodomésticos e eletrônicos, com lojas e marketplace on-line.'],
+  LREN3: ['Renner', 'Lojas Renner S.A.', 'Maior varejista de moda do país; também é dona da Camicado e da Youcom.'],
+  ASAI3: ['Assaí', 'Sendas Distribuidora (Assaí Atacadista)', 'Rede de atacarejo: supermercado que vende no atacado e no varejo.'],
+  VIVA3: ['Vivara', 'Vivara Participações', 'Maior rede de joalherias do Brasil, com a marca Life.'],
+  ALPA4: ['Alpargatas', 'Alpargatas S.A.', 'Dona das Havaianas, vendidas no mundo todo.'],
+  RDOR3: ["Rede D'Or", "Rede D'Or São Luiz", 'Maior rede de hospitais privados do país, também com seguros de saúde.'],
+  HAPV3: ['Hapvida', 'Hapvida NotreDame Intermédica', 'Planos de saúde com rede própria de hospitais e clínicas.'],
+  RADL3: ['Raia Drogasil', 'Raia Drogasil S.A.', 'Maior rede de farmácias do Brasil (Droga Raia e Drogasil).'],
+  FLRY3: ['Fleury', 'Fleury S.A.', 'Laboratórios e exames de imagem; também clínicas e odontologia.'],
+  WEGE3: ['WEG', 'WEG S.A.', 'Fabricante de motores elétricos, geradores e equipamentos, vendidos em mais de 100 países.'],
+  RAIL3: ['Rumo', 'Rumo S.A.', 'Maior operadora de ferrovias do país, leva grãos do agro até os portos.'],
+  RENT3: ['Localiza', 'Localiza Rent a Car', 'Maior locadora de carros da América Latina, com frotas para empresas.'],
+  POMO4: ['Marcopolo', 'Marcopolo S.A.', 'Fabricante de carrocerias de ônibus, uma das maiores do mundo.'],
+  VIVT3: ['Vivo', 'Telefônica Brasil S.A.', 'Maior operadora de celular e internet do país (marca Vivo).'],
+  TIMS3: ['TIM', 'TIM S.A.', 'Operadora de celular e internet fixa.'],
+  TOTS3: ['Totvs', 'Totvs S.A.', 'Maior empresa de software de gestão do Brasil, usada por empresas de todos os portes.'],
+  CYRE3: ['Cyrela', 'Cyrela Brazil Realty', 'Incorporadora de apartamentos, principalmente de médio e alto padrão.'],
+  MRVE3: ['MRV', 'MRV Engenharia', 'Maior construtora de moradia popular do país.'],
+  DIRR3: ['Direcional', 'Direcional Engenharia', 'Construtora de moradia econômica, forte no programa Minha Casa, Minha Vida.'],
+  MULT3: ['Multiplan', 'Multiplan Empreendimentos Imobiliários', 'Dona de shoppings como BH Shopping, Morumbi e Barra Shopping.'],
+  SLCE3: ['SLC Agrícola', 'SLC Agrícola S.A.', 'Uma das maiores produtoras de soja, milho e algodão do país.'],
+  SMTO3: ['São Martinho', 'São Martinho S.A.', 'Usinas de cana: produz açúcar, etanol e energia.'],
+  BEEF3: ['Minerva', 'Minerva Foods', 'Frigorífico de carne bovina, um dos maiores exportadores da América do Sul.'],
+  BOVA11: ['BOVA11', 'iShares Ibovespa', 'ETF que acompanha o Ibovespa: comprar uma cota é ter um pedacinho das maiores empresas da B3.'],
+  IVVB11: ['IVVB11', 'iShares S&P 500 (em reais)', 'ETF que acompanha as 500 maiores empresas dos EUA, com a variação do dólar.'],
+  SMAL11: ['SMAL11', 'iShares Small Cap', 'ETF de empresas menores da B3, que oscilam mais.'],
+  DIVO11: ['DIVO11', 'It Now IDIV', 'ETF de empresas que mais pagam dividendos na B3.'],
+  GOLD11: ['GOLD11', 'Trend ETF Ouro', 'ETF que acompanha o preço do ouro, em reais.'],
+  HASH11: ['HASH11', 'Hashdex Nasdaq Crypto Index', 'ETF com uma cesta de criptomoedas, negociado na bolsa como uma ação.'],
+  HGLG11: ['HGLG11', 'Fundo imobiliário de logística', 'Galpões logísticos e industriais alugados para empresas; paga aluguel todo mês.'],
+  KNRI11: ['KNRI11', 'Kinea Renda Imobiliária', 'Lajes corporativas e galpões logísticos alugados.'],
+  MXRF11: ['MXRF11', 'Maxi Renda', 'Fundo "de papel": investe em títulos de dívida imobiliária (CRIs).'],
+  XPML11: ['XPML11', 'XP Malls', 'Participação em vários shoppings pelo país.'],
+  VISC11: ['VISC11', 'Vinci Shopping Centers', 'Participação em shoppings de várias regiões.'],
+  KNCR11: ['KNCR11', 'Kinea Rendimentos Imobiliários', 'Fundo "de papel" com CRIs que acompanham o CDI.'],
+  BTLG11: ['BTLG11', 'BTG Pactual Logística', 'Galpões logísticos perto de grandes centros.'],
+  XPLG11: ['XPLG11', 'XP Log', 'Galpões logísticos alugados para varejo e indústria.'],
+  'CDB-100': ['CDB 100% do CDI', 'Certificado de Depósito Bancário', 'Você empresta para um banco e recebe 100% do CDI. Liquidez diária, garantia do FGC até R$ 250 mil e IR regressivo.'],
+  'CDB-105': ['CDB 105% do CDI', 'Certificado de Depósito Bancário', 'Rende 105% do CDI. Bancos menores costumam pagar mais para atrair dinheiro. Liquidez diária, FGC e IR regressivo.'],
+  'CDB-110': ['CDB 110% do CDI', 'Certificado de Depósito Bancário', 'Rende 110% do CDI, típico de bancos médios. Liquidez diária, FGC e IR regressivo.'],
+  'LCI-90': ['LCI 90% do CDI', 'Letra de Crédito Imobiliário', 'O banco usa o dinheiro para financiar imóveis. Isenta de IR, garantia do FGC e carência de 90 dias para resgatar.'],
+  'LCA-92': ['LCA 92% do CDI', 'Letra de Crédito do Agronegócio', 'O banco usa o dinheiro para financiar o agro. Isenta de IR, garantia do FGC e carência de 90 dias para resgatar.'],
+  BTC: ['Bitcoin', 'Criptomoeda', 'A primeira e maior criptomoeda. Não tem empresa por trás e oscila muito: pode subir ou cair 10% num dia.'],
+  ETH: ['Ethereum', 'Criptomoeda', 'Rede que roda contratos e aplicativos; o ether é a moeda usada nela. Muito volátil.'],
+};
+var B_TD_INFO = {
+  SELIC: ['Tesouro Selic', 'Acompanha a taxa Selic e quase não oscila. Bom para reserva de emergência. IR regressivo.'],
+  PRE: ['Tesouro Prefixado', 'Taxa fixa combinada na compra, garantida até o vencimento. Se vender antes e os juros tiverem subido, o preço cai. IR regressivo.'],
+  IPCA: ['Tesouro IPCA+', 'Paga a inflação (IPCA) mais uma taxa fixa: protege o poder de compra no longo prazo. Oscila bastante se vender antes. IR regressivo.'],
+};
+/* ficha de um ativo: [nome curto, empresa ou emissor, descrição] */
+function bFicha(t) {
+  if (BINFO[t]) return BINFO[t];
+  var m = /^TD-([A-Z]+)-(\d{4})$/.exec(t);
+  if (m && B_TD_INFO[m[1]]) return [B_TD_INFO[m[1]][0] + ' ' + m[2], 'Tesouro Nacional (governo federal)', B_TD_INFO[m[1]][1]];
+  return [t, '', ''];
+}
+/* ==========================================================================
  * 15 · BOLSA DE VERDADE
  * --------------------------------------------------------------------------
  * Simulador de carteira com cotações reais da B3, buscadas no Supabase (bFetch). Compra
- * por ação inteira, imposto (bTaxRate, bExempt) e execução (bExec).
+ * por ação inteira ou, na renda fixa e na cripto, por valor; imposto (bAliquota, no catálogo) e execução (bExec).
  * BCAT, BSEC, ETFS, FIIS e BDRS dizem a que categoria e setor cada ticker pertence; a
  * Viagem no tempo as complementa com o arquivo historico/ativos.csv.
  * ========================================================================== */
@@ -9254,7 +9785,7 @@ var BCAT = {
   'Petróleo e gás': 'PETR4 PETR3 PRIO3 UGPA3 VBBR3 RECV3',
   'Mineração e aço': 'VALE3 GGBR4 GOAU4 CSNA3 USIM5 CMIN3',
   'Papel e química': 'SUZB3 KLBN11 BRKM5',
-  Energia: 'ELET3 EQTL3 CMIG4 TAEE11 CPFE3 EGIE3 ENGI11 ENEV3 AURE3',
+  Energia: 'AXIA3 EQTL3 CMIG4 TAEE11 CPFE3 EGIE3 ENGI11 ENEV3 AURE3',
   Saneamento: 'SBSP3 CSMG3 SAPR11',
   'Consumo e varejo': 'ABEV3 MGLU3 LREN3 ASAI3 VIVA3 ALPA4',
   Saúde: 'RDOR3 HAPV3 RADL3 FLRY3',
@@ -9266,7 +9797,8 @@ var BCAT = {
   'Fundos imobiliários': 'HGLG11 KNRI11 MXRF11 XPML11 VISC11 KNCR11 BTLG11 XPLG11',
 };
 var BSEC = {},
-  bCat = '';
+  bCat = '', // categoria aberta no agregador (B_CATS); vazio = grade de categorias
+  bSetor = ''; // setor escolhido dentro de "Ações brasileiras"
 for (var bc in BCAT)
   BCAT[bc].split(' ').forEach(function (t) {
     BSEC[t] = bc;
@@ -9280,16 +9812,35 @@ BCAT['Fundos imobiliários'].split(' ').forEach(function (t) {
   FIIS[t] = 1;
 });
 var BDRS = {};
+/* usadas pela Viagem no tempo (arquivo 17); a Bolsa de verdade usa bAliquota (15-bolsa-catalogo.js) */
 function bTaxRate(t) {
   return FIIS[t] ? 0.2 : 0.15;
 }
 function bExempt(t, soldMonth) {
   return !ETFS[t] && !FIIS[t] && !BDRS[t] && soldMonth <= 20000;
 }
+/* códigos que mudaram na B3: a posição passa para o código novo, 1 para 1 */
+var B_TROCAS = { ELET3: 'AXIA3' }; // Eletrobras virou Axia Energia em 10/11/2025
+function bMigrar(B) {
+  if (!B || !B.pos) return B;
+  for (var velho in B_TROCAS) {
+    var novo = B_TROCAS[velho];
+    if (B.pos[velho]) {
+      var p = B.pos[velho],
+        q = B.pos[novo];
+      B.pos[novo] = q ? { q: q.q + p.q, cost: q.cost + p.cost } : p;
+      delete B.pos[velho];
+    }
+    (B.fila || []).forEach(function (o) {
+      if (o.t === velho) o.t = novo;
+    });
+  }
+  return B;
+}
 function bLoad() {
   try {
     var r = localStorage.getItem(BKEY);
-    return r ? JSON.parse(r) : null;
+    return r ? bMigrar(JSON.parse(r)) : null;
   } catch (e) {
     return null;
   }
@@ -9312,6 +9863,37 @@ function bPosVal(B) {
   for (var t in B.pos) v += B.pos[t].q * (bPx(t) || B.pos[t].cost / B.pos[t].q);
   return v;
 }
+function bMesGrupo(t) {
+  return bMonth() + ':' + bGrupoIsencao(t);
+}
+/* quantidade com até 8 casas, sem lixo de ponto flutuante */
+function bQtd(x) {
+  return Math.round(x * 1e8) / 1e8;
+}
+/* texto da quantidade numa linha da carteira */
+function bQtdTxt(t, P) {
+  var k = bTipo(t);
+  if (k === 'cripto') return String(bQtd(P.q)).replace('.', ',') + ' ' + t;
+  if (bPorValor(t)) return 'aplicado ' + fmt2(P.cost);
+  return P.q + (k === 'fii' || k === 'etf' ? ' cotas' : ' ações') + ' · médio ' + fmt2(P.cost / P.q);
+}
+/* valor da ordem: ações/ETFs/FIIs = n ações; renda fixa e cripto = n reais */
+function bMaxN(m) {
+  var B = bLoad(),
+    px = bPx(m.t),
+    P = B.pos[m.t];
+  if (bPorValor(m.t)) {
+    if (m.side === 'buy') return Math.floor(B.cash * 100) / 100;
+    return P && px ? Math.floor(P.q * px * 100) / 100 : 0;
+  }
+  if (m.side === 'buy') return px ? Math.floor(B.cash / px) : 0;
+  return P ? P.q : 0;
+}
+/* CDI acumulado desde a criação da carteira (pelo CDB 100% do CDI), para comparar */
+function bCdiAcum(B) {
+  var c = bPx('CDB-100');
+  return B.cdi0 && c ? c / B.cdi0 - 1 : null;
+}
 function bAgo(iso) {
   if (!iso) return '';
   var m = Math.round((Date.now() - Date.parse(iso)) / 60000);
@@ -9325,6 +9907,23 @@ function bMonth() {
   var d = new Date();
   return d.getFullYear() + '-' + (d.getMonth() + 1);
 }
+/* Busca de novo se nunca buscou, se os dados têm mais de 10 minutos ou se a última tentativa falhou
+ * (depois de 1 minuto, para não insistir sem parar). O Android deixa o app aberto por dias em
+ * segundo plano; sem isso a Bolsa mostrava cotações e notícias da primeira abertura. */
+var B_VALIDADE = 10 * 60 * 1000,
+  B_RETRY = 60 * 1000,
+  bUltTentativa = 0;
+function bPrecisaBuscar() {
+  if (BQ.loading) return false;
+  var agora = Date.now();
+  if (BQ.err) return agora - bUltTentativa > B_RETRY;
+  return !BQ.at || agora - BQ.at > B_VALIDADE;
+}
+/* ao voltar para o app com a Bolsa aberta, atualiza se estiver velho */
+if (document.addEventListener)
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !S && startView === 'bolsa' && bPrecisaBuscar()) bFetch();
+  });
 function bFetch() {
   if (!useSB()) {
     BQ.err = 'app';
@@ -9334,6 +9933,7 @@ function bFetch() {
   if (BQ.loading) return;
   BQ.loading = true;
   BQ.err = null;
+  bUltTentativa = Date.now();
   render();
   Promise.all([
     sb('quotes?select=*&order=ticker'),
@@ -9372,7 +9972,7 @@ function bolsaScreen() {
   if (!B) {
     return (
       '<div class="hero" style="padding-bottom:28px"><h1 style="font-size:40px">📡 Bolsa<br><em>de verdade</em></h1><p>Ações reais da B3, dinheiro de mentira. Descubra se você ganharia ou perderia.</p></div><div class="diffs">' +
-      '<div class="card"><h3>Como funciona</h3><p class="sm">📈 Preços reais, com atraso de até 30 minutos.<br>🧾 Compra por ação inteira, sem corretagem.<br>🏆 Ranking todo dia, depois do fechamento da B3.<br>🦁 Imposto sobre o lucro na venda: 15% em ações e ETFs, 20% em fundos imobiliários. Ações são isentas se você vender até R$ 20 mil no mês; ETFs e FIIs não.<br>⏳ O tempo é o da vida real: volte amanhã para ver como foi.</p></div>' +
+      '<div class="card"><h3>Como funciona</h3><p class="sm">📈 Ações, ETFs e fundos imobiliários com preços reais, atraso de até 30 minutos.<br>🏦 CDB, LCI, LCA e Tesouro Direto rendendo pelo CDI e pelas taxas de verdade.<br>🪙 Bitcoin e Ethereum.<br>🧾 Sem corretagem. Ações por quantidade inteira; renda fixa e cripto por valor.<br>🏆 Ranking todo dia, depois do fechamento da B3.<br>🦁 Imposto como na vida real: ações isentas até R$ 20 mil vendidos no mês, cripto até R$ 35 mil, LCI e LCA isentas, CDB e Tesouro pela tabela regressiva.<br>⏳ O tempo é o da vida real: volte amanhã para ver como foi.</p></div>' +
       '<div class="card"><h3>Todo mundo começa igual</h3><p class="sm">Você recebe <b>' +
       fmt(B_INICIAL) +
       '</b> de dinheiro de mentira. É o mesmo valor para todos, então o ranking diário compara só o rendimento: quem investiu melhor.</p><p class="sm muted">Para entrar no ranking é preciso estar com a conta Google conectada.</p></div>' +
@@ -9380,7 +9980,12 @@ function bolsaScreen() {
       '<p class="small-print">Simulação educativa com dados de mercado reais. Nada aqui é recomendação de investimento.</p>'
     );
   }
-  if (!BQ.at && !BQ.loading && !BQ.err) setTimeout(bFetch, 0);
+  if (bPrecisaBuscar()) setTimeout(bFetch, 0);
+  bFundCarregar();
+  if (!B.cdi0 && bPx('CDB-100')) {
+    B.cdi0 = bPx('CDB-100');
+    bSave(B);
+  }
   var pv2 = bPosVal(B),
     tot = B.cash + pv2,
     ret = tot / B.start - 1,
@@ -9421,7 +10026,8 @@ function bolsaScreen() {
     var ts = Object.keys(B.pos);
     if (!ts.length)
       h +=
-        '<div class="card lock"><div class="big">🧺</div><h3>Carteira vazia</h3><p class="muted">Abra a aba Ações e compre a sua primeira.</p></div>';
+        '<div class="card lock"><div class="big">🧺</div><h3>Carteira vazia</h3><p class="muted">Abra a aba Investir e escolha o seu primeiro investimento.</p></div>';
+    else h += bNotaHtml(B);
     ts.forEach(function (t) {
       var P = B.pos[t],
         px = bPx(t) || P.cost / P.q,
@@ -9431,11 +10037,10 @@ function bolsaScreen() {
         '<button class="bq-row" data-act="b_trade" data-t="' +
         t +
         '"><span class="tk">' +
-        t +
+        esc(bTipo(t) === 'acao' || bTipo(t) === 'etf' || bTipo(t) === 'fii' ? t : bFicha(t)[0]) +
         '</span><span class="nm">' +
-        P.q +
-        ' ações · médio ' +
-        fmt2(P.cost / P.q) +
+        bQtdTxt(t, P) +
+        (bEmCarencia(t, P) ? ' · 🔒 carência' : '') +
         '</span><span class="px">' +
         fmt2(val) +
         '<small class="' +
@@ -9455,12 +10060,8 @@ function bolsaScreen() {
               '<p><small>' +
               new Date(x.ts).toLocaleDateString('pt-BR') +
               '</small><br>' +
-              (x.side === 'buy' ? 'Comprou ' : 'Vendeu ') +
-              x.q +
-              ' ' +
-              x.t +
-              ' a ' +
-              fmt2(x.px) +
+              (x.side === 'buy' ? (x.v ? 'Aplicou ' : 'Comprou ') : x.v ? 'Resgatou ' : 'Vendeu ') +
+              (x.v ? fmt2(x.v) + ' em ' + esc(bFicha(x.t)[0]) : x.q + ' ' + x.t + ' a ' + fmt2(x.px)) +
               (x.tax ? ' (IR ' + fmt2(x.tax) + ')' : '') +
               '</p>'
             );
@@ -9468,49 +10069,7 @@ function bolsaScreen() {
           .join('') +
         '</div>';
   } else if (bTab === 'mkt') {
-    if (!BQ.quotes.length && !BQ.loading) h += '<p class="muted">Sem cotações ainda.</p>';
-    h +=
-      '<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">' +
-      ['']
-        .concat(Object.keys(BCAT))
-        .map(function (c) {
-          return (
-            '<button class="chip ' +
-            (bCat === c ? 'on' : '') +
-            '" style="white-space:nowrap" data-act="b_cat" data-c="' +
-            c +
-            '">' +
-            (c || 'Todos') +
-            '</button>'
-          );
-        })
-        .join('') +
-      '</div>';
-    BQ.quotes
-      .filter(function (q) {
-        return BSEC[q.ticker] && (!bCat || BSEC[q.ticker] === bCat);
-      })
-      .forEach(function (q) {
-        var c = q.change_pct;
-        h +=
-          '<button class="bq-row" data-act="b_trade" data-t="' +
-          esc(q.ticker) +
-          '"><span class="tk">' +
-          esc(q.ticker) +
-          '</span><span class="nm">' +
-          esc(q.name || '') +
-          '</span><span class="px">' +
-          fmt2(q.price) +
-          (c == null
-            ? ''
-            : '<small class="' +
-              (c >= 0 ? 'up' : 'dn') +
-              '">' +
-              (c >= 0 ? '+' : '') +
-              c.toFixed(2).replace('.', ',') +
-              '% hoje</small>') +
-          '</span></button>';
-      });
+    h += bInvestirHtml();
   } else if (bTab === 'rank') {
     h += bRankHtml(B);
   } else {
@@ -9532,7 +10091,7 @@ function bolsaScreen() {
     '</main><footer class="bar-bottom"><nav class="tabs" style="grid-template-columns:repeat(4,1fr);margin:0">' +
     [
       ['port', '🧺', 'Carteira'],
-      ['mkt', '📈', 'Ações'],
+      ['mkt', '📈', 'Investir'],
       ['rank', '🏆', 'Ranking'],
       ['news', '📰', 'Notícias'],
     ]
@@ -9553,85 +10112,209 @@ function bolsaScreen() {
     '</nav></footer>';
   return h;
 }
+/* ---------- aba Investir: grade de categorias (agregador) e lista de cada uma ---------- */
+function bInvestirHtml() {
+  var h = '';
+  if (!bCat) {
+    h += '<p class="muted sm" style="margin:0 0 10px">Escolha onde investir:</p><div class="bq-cats">';
+    B_CATS.forEach(function (c) {
+      h +=
+        '<button class="bq-cat' +
+        (c[0] === 'fundos' ? ' em-breve' : '') +
+        '" data-act="b_cat" data-c="' +
+        c[0] +
+        '"><span class="bq-emo" aria-hidden="true">' +
+        c[2] +
+        '</span><b>' +
+        c[1] +
+        '</b><small>' +
+        c[3] +
+        '</small></button>';
+    });
+    return h + '</div>';
+  }
+  var cat = null;
+  B_CATS.forEach(function (c) {
+    if (c[0] === bCat) cat = c;
+  });
+  h +=
+    '<div class="bq-cat-top"><button class="chip" data-act="b_cat" data-c="">← Categorias</button><b><span class="bq-emo" aria-hidden="true">' +
+    (cat ? cat[2] : '') +
+    '</span> ' +
+    (cat ? cat[1] : '') +
+    '</b></div>';
+  if (bCat === 'fundos')
+    return (
+      h +
+      '<div class="card"><h3>Em breve</h3><p class="muted sm">Fundos de investimento (renda fixa, multimercado e ações) entram numa próxima versão, com a cota oficial de cada dia.</p></div>'
+    );
+  if (bCat === 'acoes') {
+    h +=
+      '<div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">' +
+      ['']
+        .concat(
+          Object.keys(BCAT).filter(function (s) {
+            return s !== 'ETFs' && s !== 'Fundos imobiliários';
+          })
+        )
+        .map(function (s) {
+          return (
+            '<button class="chip ' +
+            (bSetor === s ? 'on' : '') +
+            '" style="white-space:nowrap" data-act="b_setor" data-c="' +
+            esc(s) +
+            '">' +
+            (s || 'Todos') +
+            '</button>'
+          );
+        })
+        .join('') +
+      '</div>';
+  }
+  if (bCat === 'cdb' || bCat === 'lcilca' || bCat === 'tesouro')
+    h += '<p class="muted sm" style="margin:0 0 8px">' + bRfResumo(bCat) + '</p>';
+  var lista = BQ.quotes.filter(function (q) {
+    return bCatDe(q.ticker) === bCat && (bCat !== 'acoes' || !bSetor || BSEC[q.ticker] === bSetor);
+  });
+  if (!lista.length)
+    h += '<p class="muted">' + (BQ.loading ? 'Carregando…' : 'Ainda sem cotações nesta categoria.') + '</p>';
+  lista.forEach(function (q) {
+    var c = q.change_pct,
+      f = bFicha(q.ticker),
+      k = bTipo(q.ticker),
+      dir = '';
+    if (k === 'tesouro') dir = c == null ? '' : '<small>' + c.toFixed(2).replace('.', ',') + '% a.a.</small>';
+    else if (k === 'cdb' || k === 'lci' || k === 'lca') dir = '<small class="muted">rende todo dia útil</small>';
+    else if (c != null)
+      dir =
+        '<small class="' + (c >= 0 ? 'up' : 'dn') + '">' + (c >= 0 ? '+' : '') + c.toFixed(2).replace('.', ',') + '% hoje</small>';
+    h +=
+      '<button class="bq-row" data-act="b_trade" data-t="' +
+      esc(q.ticker) +
+      '"><span class="tk">' +
+      esc(k === 'acao' || k === 'etf' || k === 'fii' ? q.ticker : f[0]) +
+      '</span><span class="nm">' +
+      esc(k === 'acao' ? f[0] + ' · ' + (q.name || '') : f[1]) +
+      '</span><span class="px">' +
+      (k === 'cdb' || k === 'lci' || k === 'lca' ? '' : fmt2(q.price)) +
+      dir +
+      '</span></button>';
+  });
+  return h;
+}
+function bRfResumo(cat) {
+  var cdi = bPx('CDB-100') ? '' : '';
+  if (cat === 'cdb') return 'Rendem uma porcentagem do CDI, com liquidez diária e garantia do FGC. Imposto pela tabela regressiva: 22,5% até 6 meses, caindo até 15% depois de 2 anos.' + cdi;
+  if (cat === 'lcilca') return 'Isentas de imposto de renda e com garantia do FGC, mas o dinheiro fica preso por 90 dias depois de cada aplicação.';
+  return 'Títulos do governo federal. A porcentagem ao lado é a taxa ao ano do título hoje. Imposto pela tabela regressiva.';
+}
+
+/* ---------- janela de compra e venda ---------- */
 function bTradeHTML(m) {
   var B = bLoad(),
     q = bQ(m.t),
-    px = q ? q.price : 0,
+    px = q ? +q.price : 0,
     P = B.pos[m.t],
     held = P ? P.q : 0,
     buy = m.side === 'buy',
-    n = Math.max(0, Math.floor(m.n || 0)),
-    tot = n * px,
+    porV = bPorValor(m.t),
+    f = bFicha(m.t),
+    k = bTipo(m.t),
+    n = porV ? Math.max(0, Math.round((m.n || 0) * 100) / 100) : Math.max(0, Math.floor(m.n || 0)),
+    tot = porV ? n : n * px,
     h = '';
   h =
     '<h2>' +
-    esc(m.t) +
-    '</h2><p class="muted">' +
-    esc(q ? q.name : '') +
-    ' · ' +
-    (px ? fmt2(px) + ' por ação' : 'sem cotação') +
+    esc(f[0]) +
+    '</h2><p class="muted sm" style="margin:0">' +
+    esc(f[1] || (q ? q.name : '')) +
+    (k === 'acao' || k === 'etf' || k === 'fii' ? ' · ' + esc(m.t) : '') +
+    '</p>' +
+    (f[2] ? '<p class="sm bq-ficha">' + esc(f[2]) + '</p>' : '') +
+    bProHtml(m.t) +
+    '<p class="muted sm">' +
+    (px
+      ? k === 'cdb' || k === 'lci' || k === 'lca'
+        ? 'Cota de hoje: ' + px.toFixed(4).replace('.', ',')
+        : fmt2(px) + (porV ? (k === 'cripto' ? ' por moeda' : ' por título') : k === 'acao' ? ' por ação' : ' por cota') +
+          (k === 'tesouro' && q.change_pct != null ? ' · taxa ' + q.change_pct.toFixed(2).replace('.', ',') + '% a.a.' : '')
+      : 'sem cotação') +
     '</p>' +
     '<div class="chips"><button class="chip ' +
     (buy ? 'on' : '') +
-    '" data-act="b_side" data-v="buy">Comprar</button><button class="chip ' +
+    '" data-act="b_side" data-v="buy">' +
+    (porV && k !== 'cripto' ? 'Aplicar' : 'Comprar') +
+    '</button><button class="chip ' +
     (!buy ? 'on' : '') +
     '" data-act="b_side" data-v="sell"' +
     (held ? '' : ' disabled') +
-    '>Vender</button></div>' +
+    '>' +
+    (porV && k !== 'cripto' ? 'Resgatar' : 'Vender') +
+    '</button></div>';
+  var valPos = P ? P.q * (px || P.cost / P.q) : 0;
+  h +=
     '<p class="sm" style="margin:10px 0 4px">' +
     (buy
-      ? 'Caixa: ' + fmt2(B.cash) + ' · dá para ' + (px ? Math.floor(B.cash / px) : 0) + ' ações'
-      : 'Você tem ' + held + ' ações') +
+      ? 'Caixa: ' + fmt2(B.cash) + (porV ? '' : ' · dá para ' + (px ? Math.floor(B.cash / px) : 0))
+      : porV
+        ? 'Você tem ' + fmt2(valPos)
+        : 'Você tem ' + held) +
     '</p>' +
-    '<div class="grid2" style="grid-template-columns:auto 1fr auto;align-items:center"><button class="btn center" data-act="b_n" data-d="-1">−</button><div class="input" style="text-align:center">' +
-    n +
-    '</div><button class="btn center" data-act="b_n" data-d="1">+</button></div>' +
+    '<div class="grid2" style="grid-template-columns:auto 1fr auto;align-items:center"><button class="btn center" data-act="b_n" data-d="' +
+    (porV ? -100 : -1) +
+    '">−</button><div class="input" style="text-align:center">' +
+    (porV ? fmt2(n) : n) +
+    '</div><button class="btn center" data-act="b_n" data-d="' +
+    (porV ? 100 : 1) +
+    '">+</button></div>' +
     '<div class="chips" style="margin-top:8px">' +
-    [1, 10, 100]
-      .map(function (k) {
-        return '<button class="chip" data-act="b_n" data-d="' + k + '">+' + k + '</button>';
+    (porV ? [100, 1000, 10000] : [1, 10, 100])
+      .map(function (x) {
+        return '<button class="chip" data-act="b_n" data-d="' + x + '">+' + (porV ? fmt(x) : x) + '</button>';
       })
       .join('') +
-    '<button class="chip" data-act="b_max">Máximo</button><button class="chip" data-act="b_n0">Zerar</button></div>';
+    '<button class="chip" data-act="b_max">' +
+    (porV && !buy ? 'Tudo' : 'Máximo') +
+    '</button><button class="chip" data-act="b_n0">Zerar</button></div>';
   if (n > 0 && px) {
     if (buy)
       h +=
         '<p class="preview">Total: <b>' +
         fmt2(tot) +
         '</b>' +
-        (tot > B.cash ? '<br><span class="dn">Caixa insuficiente.</span>' : '') +
+        (porV && k === 'cripto' ? ' · ' + String(bQtd(n / px)).replace('.', ',') + ' ' + m.t : '') +
+        (tot > B.cash + 1e-6 ? '<br><span class="dn">Caixa insuficiente.</span>' : '') +
+        (k === 'lci' || k === 'lca' ? '<br><span class="muted">Fica 90 dias sem poder resgatar.</span>' : '') +
         '</p>';
     else {
-      var profit = n * (px - P.cost / P.q),
-        sold = ((B.sold && B.sold[bMonth()]) || 0) + tot,
-        ex = bExempt(m.t, sold),
-        tax = profit > 0 && !ex ? profit * bTaxRate(m.t) : 0;
+      var qv = porV ? Math.min(held, n / px) : n,
+        tv = qv * px,
+        profit = qv * (px - P.cost / P.q),
+        sold = ((B.sold && B.sold[bMesGrupo(m.t)]) || 0) + tv,
+        al = bAliquota(m.t, sold, P),
+        tax = profit > 0 ? profit * al : 0;
       h +=
         '<p class="preview">Recebe: <b>' +
-        fmt2(tot - tax) +
+        fmt2(tv - tax) +
         '</b><br>Lucro: <b class="' +
         (profit >= 0 ? 'up' : 'dn') +
         '">' +
         fmt2(profit) +
         '</b>' +
-        (profit > 0
-          ? ex
-            ? ' · isento de IR (vendas do mês até R$ 20 mil)'
-            : ' · IR ' +
-              bTaxRate(m.t) * 100 +
-              '%: ' +
-              fmt2(tax) +
-              (FIIS[m.t] ? ' (FII não tem isenção)' : ETFS[m.t] ? ' (ETF não tem isenção)' : '')
+        (profit > 0 ? ' · ' + bImpostoTxt(m.t, al, P) + (tax ? ': ' + fmt2(tax) : '') : '') +
+        (!porV && n > held ? '<br><span class="dn">Você só tem ' + held + '.</span>' : '') +
+        (bEmCarencia(m.t, P)
+          ? '<br><span class="dn">Em carência: libera em ' + (B_CARENCIA_DIAS - bDias(P.dtu)) + ' dias.</span>'
           : '') +
-        (n > held ? '<br><span class="dn">Você só tem ' + held + '.</span>' : '') +
         '</p>';
     }
   }
+  var pode = n > 0 && px && !(!buy && bEmCarencia(m.t, P));
   h +=
     '<div class="stack"><button class="btn primary center" data-act="b_ok"' +
-    (n > 0 && px ? '' : ' disabled') +
+    (pode ? '' : ' disabled') +
     '>' +
-    (buy ? 'Confirmar compra' : 'Confirmar venda') +
+    (buy ? 'Confirmar' : 'Confirmar ' + (porV && k !== 'cripto' ? 'resgate' : 'venda')) +
     '</button><button class="btn center" data-act="close">Cancelar</button></div><p class="muted sm">Executa pelo último preço do servidor. Simulação: nenhum dinheiro real é usado.' +
     (B.cid
       ? '<br>No ranking, a ordem vale pelo preço de fechamento: do dia, se for antes das 18h, ou do próximo pregão.'
@@ -9639,51 +10322,82 @@ function bTradeHTML(m) {
     '</p>';
   return h;
 }
+function bImpostoTxt(t, al, P) {
+  var k = bTipo(t);
+  if (k === 'lci' || k === 'lca') return 'isento de IR';
+  if (!al) return k === 'cripto' ? 'isento (vendas de cripto no mês até R$ 35 mil)' : 'isento de IR (vendas de ações no mês até R$ 20 mil)';
+  if (k === 'cdb' || k === 'tesouro') return 'IR ' + String(al * 100).replace('.', ',') + '% (' + bDias(P && P.dt) + ' dias aplicado)';
+  return 'IR ' + al * 100 + '%' + (k === 'fii' ? ' (FII não tem isenção)' : k === 'etf' ? ' (ETF não tem isenção)' : '');
+}
 function bExec() {
   var m = cur,
     B = bLoad(),
     px = bPx(m.t),
-    n = Math.floor(m.n || 0);
+    porV = bPorValor(m.t),
+    n = porV ? Math.round((m.n || 0) * 100) / 100 : Math.floor(m.n || 0),
+    agora = Date.now(),
+    ordem = null;
   if (!px || n <= 0) return;
+  if (porV && m.side === 'buy' && n < 1) {
+    toast('O mínimo é R$ 1,00.');
+    return;
+  }
   if (m.side === 'buy') {
-    var tot = n * px;
+    var tot = porV ? n : n * px,
+      qn = porV ? bQtd(n / px) : n;
     if (tot > B.cash + 1e-6) {
       toast('Caixa insuficiente.');
       return;
     }
     B.cash -= tot;
-    var P = B.pos[m.t] || { q: 0, cost: 0 };
-    P.q += n;
+    var P = B.pos[m.t] || { q: 0, cost: 0, dt: agora };
+    P.dt = Math.round(((P.dt || agora) * P.cost + agora * tot) / (P.cost + tot)); // data média pesada pelo valor
+    P.dtu = agora;
+    P.q = bQtd(P.q + qn);
     P.cost += tot;
     B.pos[m.t] = P;
-    B.trades.unshift({ t: m.t, side: 'buy', q: n, px: px, ts: Date.now() });
-    toast('Comprou ' + n + ' ' + m.t);
+    B.trades.unshift(porV ? { t: m.t, side: 'buy', v: tot, px: px, ts: agora } : { t: m.t, side: 'buy', q: n, px: px, ts: agora });
+    toast(porV ? 'Aplicou ' + fmt2(tot) + ' em ' + bFicha(m.t)[0] : 'Comprou ' + n + ' ' + m.t);
+    ordem = porV ? { t: m.t, side: 'buy', v: n.toFixed(2) } : { t: m.t, side: 'buy', q: n };
   } else {
     var P2 = B.pos[m.t];
-    if (!P2 || n > P2.q) {
+    if (!P2) return;
+    if (bEmCarencia(m.t, P2)) {
+      toast('Ainda em carência.');
+      return;
+    }
+    var qv = porV ? (n >= P2.q * px * 0.999 ? P2.q : Math.min(P2.q, bQtd(n / px))) : n,
+      tudo = qv >= P2.q - 1e-9;
+    if (qv > P2.q + 1e-9) {
       toast('Quantidade maior que a sua posição.');
       return;
     }
     var avg = P2.cost / P2.q,
-      tot2 = n * px,
-      profit = n * (px - avg),
-      k = bMonth();
+      tot2 = qv * px,
+      profit = qv * (px - avg),
+      kk = bMesGrupo(m.t);
     B.sold = B.sold || {};
-    B.sold[k] = (B.sold[k] || 0) + tot2;
-    var tax = profit > 0 && !bExempt(m.t, B.sold[k]) ? profit * bTaxRate(m.t) : 0;
+    B.sold[kk] = (B.sold[kk] || 0) + tot2;
+    var tax = profit > 0 ? profit * bAliquota(m.t, B.sold[kk], P2) : 0;
+    tax = Math.round(tax * 100) / 100;
     B.cash += tot2 - tax;
     B.taxes = (B.taxes || 0) + tax;
-    P2.q -= n;
-    P2.cost -= avg * n;
-    if (P2.q <= 0) delete B.pos[m.t];
-    B.trades.unshift({ t: m.t, side: 'sell', q: n, px: px, tax: tax, ts: Date.now() });
-    toast('Vendeu ' + n + ' ' + m.t);
+    P2.q = bQtd(P2.q - qv);
+    P2.cost -= avg * qv;
+    if (P2.q <= 1e-8) delete B.pos[m.t];
+    B.trades.unshift(porV ? { t: m.t, side: 'sell', v: tot2, px: px, tax: tax, ts: agora } : { t: m.t, side: 'sell', q: n, px: px, tax: tax, ts: agora });
+    toast(porV ? 'Resgatou ' + fmt2(tot2) : 'Vendeu ' + n + ' ' + m.t);
+    // resgatar tudo: pede o valor um pouco acima para o servidor zerar a posição pelo preço de fechamento
+    ordem = porV
+      ? { t: m.t, side: 'sell', v: Math.max(1, Math.min(10000000, tudo ? Math.ceil(tot2 * 1.05 + 1) : n)).toFixed(2) }
+      : { t: m.t, side: 'sell', q: n };
   }
   if (B.trades.length > 50) B.trades.length = 50;
   if (B.cid) {
     B.seq = (B.seq || 0) + 1;
     B.fila = B.fila || [];
-    B.fila.push({ seq: B.seq, t: m.t, side: m.side, q: n });
+    ordem.seq = B.seq;
+    B.fila.push(ordem);
   }
   bSave(B);
   cur = null;
@@ -12547,7 +13261,7 @@ function header() {
     '<div class="stats"><div class="stat"><span>💵 Caixa</span><b>' +
     fmtS(s.cash) +
     '</b></div><div class="stat"><span>📈 Investido</span><b>' +
-    fmtS(pv()) +
+    fmtS(pv() + boxesVal()) +
     '</b></div>' +
     (s.debt + (s.arrears || 0) > 0.5
       ? '<div class="stat bad"><span>🧾 Dívida</span><b>' +
@@ -12875,9 +13589,14 @@ function viewInvest() {
       ) +
       '</div>';
   }
+  if (!invCat) return h + invGridHtml();
+  h += invCatTopHtml();
+  if (invCat === 'caixinhas') return h + invBoxesHtml();
   h +=
     '<p class="muted sm" style="margin:0 4px 8px">Toque num ativo para ver detalhes, comprar ou vender.</p>';
-  ASSETS.forEach(function (a) {
+  ASSETS.filter(function (a) {
+    return a.tipo === invCat;
+  }).forEach(function (a) {
     var hd = s.port[a.id],
       val = hv(a.id),
       pl = hd ? (val / hd.cost - 1) * 100 : 0,
@@ -13035,7 +13754,9 @@ function render() {
                     ? modeScreen()
                     : startView === 'nick'
                       ? nickScreen()
-                      : startScreen();
+                      : loginPedir()
+                        ? loginScreen()
+                        : startScreen();
     if (startView === 'avatar') {
       initAvatarScreen();
     }
@@ -13281,6 +14002,9 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     avEncode: avEncode,
     avDecode: avDecode,
     rankAvatarSalvar: rankAvatarSalvar,
+    bqEnvelhecer: function (ms) {
+      BQ.at -= ms;
+    },
   };
 }
 /* AUTH: Google Sign-In via VGNative + Supabase Auth + cloud save/load */
@@ -13433,6 +14157,31 @@ function googleSignIn() {
   } else {
     toast('Login disponível apenas no app instalado.');
   }
+}
+
+/* ---------- entrada do app: pede o login, com "jogar como convidado" discreto ----------
+ * Só no app (o site não tem login). Quem escolhe convidado não vê mais esta tela;
+ * dá para entrar depois pelo botão da tela inicial. */
+function loginPedir() {
+  return IS_APP && !authLogged() && !lsGet('vidagrana-convidado');
+}
+function loginScreen() {
+  return (
+    '<div class="hero">' +
+    pxMentor('pxhero') +
+    '<h1>Vida<br>&amp; <em>Grana</em></h1><p>Chegue a R$ 1 milhão o mais rápido que conseguir.</p></div>' +
+    '<div class="card login-card"><h3>Entre para começar</h3>' +
+    '<p class="sm">Com a sua conta Google, o progresso fica salvo na nuvem e você disputa o ranking diário da Bolsa de verdade.</p>' +
+    '<div class="stack"><button class="btn primary center" data-act="google_login">Entrar com Google</button></div>' +
+    '<p class="muted sm">Leva 2 segundos. Não postamos nada e não vemos sua senha.</p></div>' +
+    '<button class="link-convidado" data-act="convidado">Jogar como convidado</button>'
+  );
+}
+function loginConvidado() {
+  try {
+    localStorage.setItem('vidagrana-convidado', '1');
+  } catch (e) {}
+  render();
 }
 
 function authLogout() {
@@ -14114,9 +14863,9 @@ function guiaBox(id, texto) {
 function bentoDica() {
   var s = S,
     exp = monthlyExp(),
-    tot = pv();
-  if (s.cash < exp * 3)
-    return 'Antes de arriscar, monte a reserva de emergência: uns 3 meses de gastos (' + fmt(exp * 3) + ') em algo seguro, como o Tesouro Selic. Primeiro a base, depois o risco.';
+    tot = pv() + boxesVal();
+  if (safe() < exp * 3)
+    return 'Antes de arriscar, monte a reserva de emergência: uns 3 meses de gastos (' + fmt(exp * 3) + ') em algo seguro e de resgate imediato. Crie uma caixinha só para ela. Primeiro a base, depois o risco.';
   if (tot < 1)
     return 'Comece simples: Tesouro Selic ou CDB com liquidez diária. Entenda o risco de cada coisa antes de partir para as ações.';
   var maior = null,
@@ -14216,6 +14965,7 @@ function bMotivoTxt(m) {
   return (
     {
       caixa_insuficiente: 'faltou caixa no preço de fechamento',
+      carencia: 'ainda estava na carência de 90 dias',
       sem_posicao: 'você não tinha essas ações',
       sem_cotacao: 'sem cotação de fechamento',
     }[m] || 'não foi possível executar'
@@ -14241,7 +14991,7 @@ function bolsaSync(cb) {
   }
   var lote = (B.fila || [])
       .filter(function (o) {
-        return BSEC[o.t];
+        return bConhecido(o.t);
       })
       .slice(0, 50),
     ate = lote.length ? lote[lote.length - 1].seq : 0;
@@ -14415,9 +15165,7 @@ function bRankHtml(B) {
         '<p class="sm">⚠️ ' +
         (o.side === 'buy' ? 'Compra' : 'Venda') +
         ' de ' +
-        o.q +
-        ' ' +
-        esc(o.t) +
+        (o.v != null ? fmt2(+o.v) + ' em ' + esc(bFicha(o.t)[0]) : +o.q + ' ' + esc(o.t)) +
         ' recusada: ' +
         bMotivoTxt(o.motivo) +
         '.</p>';
@@ -14469,6 +15217,556 @@ function bRankHtml(B) {
     h +=
       '<div class="stack"><button class="btn center" data-act="b_rk_reload">Atualizar</button></div>';
   return h;
+}
+/* ==========================================================================
+ * 28 · NOTA DA CARTEIRA (Bolsa de verdade)
+ * --------------------------------------------------------------------------
+ * Nota de 0 a 10 em cinco critérios, com a média como nota final. É educativa: mostra o que
+ * melhorar, não diz o que comprar. Cada critério:
+ *   Proteção ....... parte em renda fixa segura (CDB, LCI, LCA, Tesouro Selic); cripto demais tira ponto
+ *   Retorno ........ rendimento desde o início comparado com o CDI do mesmo período
+ *   Diversificação . número "efetivo" de ativos (1 / soma dos pesos ao quadrado) e de tipos diferentes
+ *   Liquidez ....... quanto dá para resgatar já, sem carência nem risco de vender título longo antes da hora
+ *   Eficiência ..... dinheiro parado no caixa (não rende) e imposto pago em relação ao capital
+ * ========================================================================== */
+
+function bNota(B) {
+  var tot = B.cash,
+    w = {},
+    pesos = [],
+    classes = {},
+    seguro = 0,
+    cripto = 0,
+    preso = 0;
+  for (var t in B.pos) {
+    var P = B.pos[t],
+      v = P.q * (bPx(t) || P.cost / P.q),
+      k = bTipo(t);
+    tot += v;
+    w[t] = v;
+    classes[k === 'cdb' || k === 'lci' || k === 'lca' || k === 'tesouro' ? 'rf' : k] = 1;
+    if (k === 'cdb' || k === 'lci' || k === 'lca' || /^TD-SELIC/.test(t)) seguro += v;
+    if (k === 'cripto') cripto += v;
+    if (bEmCarencia(t, P)) preso += v;
+    else if (/^TD-(PRE|IPCA)/.test(t)) preso += v / 2; // dá para vender, mas o preço pode estar abaixo
+  }
+  var inv = tot - B.cash;
+  for (var t2 in w) pesos.push(inv > 0 ? w[t2] / inv : 0);
+  var hhi = pesos.reduce(function (a, x) {
+      return a + x * x;
+    }, 0),
+    nEf = hhi > 0 ? 1 / hhi : 0,
+    nCl = Object.keys(classes).length,
+    ret = tot / B.start - 1,
+    cdi = bCdiAcum(B),
+    lim = function (x) {
+      return Math.max(0, Math.min(10, x));
+    };
+  var notas = {
+    protecao: lim((10 * Math.min(1, (seguro + B.cash * 0.5) / (tot * 0.25))) - Math.max(0, cripto / tot - 0.1) * 20),
+    retorno: lim(5 + (ret - (cdi || 0)) * 150),
+    divers: lim(nEf + nCl),
+    liquidez: lim(10 * (1 - Math.min(1, preso / (tot * 0.5)))),
+    eficiencia: lim(10 - (B.cash / tot) * 25 - Math.min(4, ((B.taxes || 0) / B.start) * 200)),
+  };
+  var media = (notas.protecao + notas.retorno + notas.divers + notas.liquidez + notas.eficiencia) / 5;
+  return { notas: notas, media: media, cdi: cdi, ret: ret, caixa: B.cash / tot, cripto: cripto / tot };
+}
+
+var B_NOTA_ROT = [
+  ['protecao', '🛡️', 'Proteção', 'Pouca proteção: deixe uma parte em renda fixa segura, como CDB ou Tesouro Selic, para emergências.'],
+  ['retorno', '📈', 'Retorno', 'Até agora rende menos que o CDI do mesmo período. Paciência também conta: avalie no longo prazo.'],
+  ['divers', '🧩', 'Diversificação', 'Concentrada em poucos ativos. Espalhe entre empresas e tipos de investimento diferentes.'],
+  ['liquidez', '💧', 'Liquidez', 'Muito dinheiro preso (carência de LCI/LCA ou títulos longos do Tesouro).'],
+  ['eficiencia', '⚙️', 'Eficiência', 'Dinheiro parado no caixa não rende nada, e vender muito gera imposto.'],
+];
+
+function bNotaTxt(x) {
+  return x.toFixed(1).replace('.', ',');
+}
+function bNotaHtml(B) {
+  var r = bNota(B),
+    cor = function (x) {
+      return x >= 7 ? 'up' : x >= 4 ? '' : 'dn';
+    },
+    h =
+      '<div class="card bq-nota"><div class="bq-nota-top"><div><h3 style="margin:0">Nota da carteira</h3><p class="muted sm" style="margin:2px 0 0">' +
+      (r.cdi == null ? 'Calculada pelo jogo, para você aprender.' : 'Você ' + pct(r.ret) + ' · CDI no período ' + pct(r.cdi)) +
+      '</p></div><b class="bq-nota-n ' +
+      cor(r.media) +
+      '">' +
+      bNotaTxt(r.media) +
+      '</b></div>',
+    dicas = [];
+  B_NOTA_ROT.forEach(function (c) {
+    var x = r.notas[c[0]];
+    h +=
+      '<div class="bq-crit"><span>' +
+      c[1] +
+      ' ' +
+      c[2] +
+      '</span><div class="bar"><i style="width:' +
+      x * 10 +
+      '%"></i></div><b class="' +
+      cor(x) +
+      '">' +
+      bNotaTxt(x) +
+      '</b></div>';
+    // retorno só vira dica se estiver de fato abaixo do CDI (carteira nova começa empatada)
+    if (x < 6 && (c[0] !== 'retorno' || (r.cdi != null && r.ret < r.cdi - 0.002))) dicas.push([x, c[3]]);
+  });
+  dicas.sort(function (a, b) {
+    return a[0] - b[0];
+  });
+  if (dicas.length) h += '<p class="sm" style="margin:8px 0 0">💡 ' + esc(dicas[0][1]) + '</p>';
+  return h + '<p class="muted sm" style="margin:6px 0 0">Nota educativa. Não é recomendação de investimento.</p></div>';
+}
+/* ==========================================================================
+ * 29 · CAIXINHAS E AGREGADOR DO JOGO PRINCIPAL
+ * --------------------------------------------------------------------------
+ * Caixinhas: o jogador cria "potes" com nome (ex.: Reserva de emergência, Viagem), guarda e
+ * resgata quando quiser. Cada caixinha rende 100% do CDI do jogo (a Selic do mês), tem liquidez
+ * diária e paga 15% de IR só sobre o rendimento, na hora do resgate.
+ * Estado: S.boxes = [{ id, n, v: saldo, cost: quanto foi guardado (descontado nos resgates) }].
+ * Elas contam como reserva de emergência (safe), patrimônio (netWorth) e renda passiva (rendaPassiva).
+ *
+ * Agregador: a aba Investir mostra uma grade de categorias (como no app de um banco) antes da
+ * lista de ativos; invCat guarda a categoria aberta.
+ * ========================================================================== */
+
+var invCat = '';
+var INV_CATS = [
+  ['caixinhas', 'Caixinhas', '🐷', 'Guarde com nome, resgate quando quiser'],
+  ['Renda fixa', 'Renda fixa', '🏦', 'Poupança, Tesouro Selic e CDB'],
+  ['Ação', 'Ações', '📈', 'Pedaços de empresas'],
+  ['ETF', 'ETFs', '🧺', 'Uma cesta numa cota só'],
+  ['Fundo imobiliário', 'Fundos imobiliários', '🏢', 'Imóveis e aluguéis em cotas'],
+  ['Cripto', 'Cripto', '🪙', 'Sobe e desce muito'],
+];
+var BOX_IR = 0.15;
+
+function boxes() {
+  if (!S.boxes) S.boxes = [];
+  return S.boxes;
+}
+function boxesVal() {
+  return (S && S.boxes ? S.boxes : []).reduce(function (a, b) {
+    return a + b.v;
+  }, 0);
+}
+/* valor líquido (já descontado o IR do rendimento), para o patrimônio */
+function boxesNet() {
+  return (S && S.boxes ? S.boxes : []).reduce(function (a, b) {
+    return a + b.v - Math.max(0, b.v - b.cost) * BOX_IR;
+  }, 0);
+}
+function boxById(id) {
+  var r = null;
+  boxes().forEach(function (b) {
+    if (b.id === id) r = b;
+  });
+  return r;
+}
+/* rendimento do mês (chamado na virada do mês) */
+function boxesYield() {
+  var sm = Math.pow(1 + S.selic, 1 / 12) - 1;
+  boxes().forEach(function (b) {
+    b.v = Math.round(b.v * (1 + sm) * 100) / 100;
+  });
+}
+function boxCreate() {
+  var el = document.getElementById('boxname'),
+    n = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim().slice(0, 24);
+  if (n.length < 2) {
+    toast('Dê um nome com pelo menos 2 letras.');
+    return;
+  }
+  if (boxes().length >= 8) {
+    toast('Limite de 8 caixinhas.');
+    return;
+  }
+  var b = { id: 'x' + Date.now().toString(36), n: n, v: 0, cost: 0 };
+  boxes().push(b);
+  save();
+  cur = { type: 'box', id: b.id };
+  drawModal();
+}
+function boxMove(dir) {
+  var b = boxById(cur.id),
+    amt = Math.round(readAmt() * 100) / 100;
+  if (!b) return;
+  if (!(amt > 0)) {
+    toast('Digite um valor.');
+    return;
+  }
+  if (dir === 'in') {
+    if (amt > S.cash + 0.01) {
+      toast('Você só tem ' + fmt2(S.cash) + ' no caixa.');
+      return;
+    }
+    amt = Math.min(amt, S.cash);
+    S.cash -= amt;
+    b.v += amt;
+    b.cost += amt;
+    S.everInvested = true;
+    unlock('selic');
+    addLog('🐷 Guardou ' + fmt(amt) + ' na caixinha ' + b.n + '.');
+    toast('Guardou ' + fmt(amt) + ' em ' + b.n);
+  } else {
+    if (amt > b.v + 0.01) {
+      toast('A caixinha tem ' + fmt2(b.v) + '.');
+      return;
+    }
+    amt = Math.min(amt, b.v);
+    var f = b.v > 0 ? amt / b.v : 0,
+      ganho = Math.max(0, b.v - b.cost) * f,
+      ir = Math.round(ganho * BOX_IR * 100) / 100;
+    b.cost -= b.cost * f;
+    b.v -= amt;
+    if (b.v < 0.005) {
+      b.v = 0;
+      b.cost = 0;
+    }
+    S.cash += amt - ir;
+    S.stats.taxes = (S.stats.taxes || 0) + ir;
+    addLog('🐷 Resgatou ' + fmt(amt) + ' da caixinha ' + b.n + (ir ? ' (IR ' + fmt(ir) + ')' : '') + '.');
+    toast('Resgatou ' + fmt(amt - ir) + (ir ? ' (IR ' + fmt2(ir) + ')' : ''));
+  }
+  save();
+  drawModal();
+}
+function boxDelete() {
+  var b = boxById(cur.id);
+  if (!b) return;
+  if (b.v > 0) {
+    toast('Resgate o saldo antes de apagar.');
+    return;
+  }
+  S.boxes = boxes().filter(function (x) {
+    return x !== b;
+  });
+  save();
+  closeModal();
+}
+
+function boxNewHtml() {
+  return (
+    '<div class="em">🐷</div><h2>Nova caixinha</h2><p class="muted sm">Separe o dinheiro por objetivo. Rende 100% do CDI, você resgata quando quiser e o IR de 15% é só sobre o rendimento.</p>' +
+    '<div class="field"><label for="boxname">Nome</label><input id="boxname" class="input" maxlength="24" placeholder="Ex.: Reserva de emergência" autocomplete="off"></div>' +
+    '<div class="chips">' +
+    ['Reserva de emergência', 'Viagem', 'Entrada da casa', 'Carro novo']
+      .map(function (s) {
+        return '<button class="chip" data-act="box_sug" data-n="' + s + '">' + s + '</button>';
+      })
+      .join('') +
+    '</div><div class="stack"><button class="btn primary center" data-act="box_create">Criar caixinha</button><button class="btn center" data-act="close">Cancelar</button></div>'
+  );
+}
+function boxHtml(m) {
+  var b = boxById(m.id);
+  if (!b) return '<p>Caixinha não encontrada.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  var rend = b.v - b.cost;
+  return (
+    '<div class="em">🐷</div><h2>' +
+    esc(b.n) +
+    '</h2><div class="card" style="margin:6px 0 10px">' +
+    '<div class="kv"><span>Saldo</span><b>' +
+    fmt2(b.v) +
+    '</b></div><div class="kv"><span>Rendimento</span><b class="' +
+    (rend >= 0 ? 'up' : 'dn') +
+    '">' +
+    fmt2(rend) +
+    '</b></div><div class="kv"><span>Rende</span><b>100% do CDI · ' +
+    (S.selic * 100).toFixed(2).replace('.', ',') +
+    '% ao ano</b></div></div>' +
+    '<div class="field"><label for="amt">Valor</label><input id="amt" class="input" inputmode="decimal" placeholder="0,00" autocomplete="off"></div>' +
+    '<div class="chips"><button class="chip" data-act="box_all" data-w="in">Todo o caixa (' +
+    fmt(S.cash) +
+    ')</button><button class="chip" data-act="box_all" data-w="out">Tudo da caixinha</button></div>' +
+    '<div class="grid2"><button class="btn primary center" data-act="box_in">Guardar</button><button class="btn center" data-act="box_out">Resgatar</button></div>' +
+    '<div class="stack" style="margin-top:8px">' +
+    (b.v > 0 ? '' : '<button class="btn center" data-act="box_del">Apagar caixinha</button>') +
+    '<button class="btn center" data-act="close">Fechar</button></div><p class="muted sm">Na hora do resgate, paga 15% de IR só sobre o rendimento. Conta como reserva de emergência.</p>'
+  );
+}
+function boxAll(w) {
+  var el = document.getElementById('amt'),
+    b = boxById(cur.id);
+  if (!el || !b) return;
+  var v = w === 'in' ? S.cash : b.v;
+  el.value = (Math.floor(v * 100) / 100).toFixed(2).replace('.', ',');
+}
+
+/* ---------- agregador da aba Investir do jogo ---------- */
+function invGridHtml() {
+  var h = '<div class="bq-cats" style="margin-bottom:12px">';
+  INV_CATS.forEach(function (c) {
+    var n =
+      c[0] === 'caixinhas'
+        ? boxes().length
+        : ASSETS.filter(function (a) {
+            return a.tipo === c[0] && S.port[a.id];
+          }).length;
+    h +=
+      '<button class="bq-cat" data-act="inv_cat" data-c="' +
+      c[0] +
+      '"><span class="bq-emo" aria-hidden="true">' +
+      c[2] +
+      '</span><b>' +
+      c[1] +
+      '</b><small>' +
+      (n ? (c[0] === 'caixinhas' ? n + (n === 1 ? ' caixinha' : ' caixinhas') + ' · ' + fmt(boxesVal()) : 'Você tem ' + n) : c[3]) +
+      '</small></button>';
+  });
+  return h + '</div>';
+}
+function invCatTopHtml() {
+  var c = null;
+  INV_CATS.forEach(function (x) {
+    if (x[0] === invCat) c = x;
+  });
+  return (
+    '<div class="bq-cat-top"><button class="chip" data-act="inv_cat" data-c="">← Categorias</button><b><span class="bq-emo" aria-hidden="true">' +
+    (c ? c[2] : '') +
+    '</span> ' +
+    (c ? c[1] : '') +
+    '</b></div>'
+  );
+}
+function invBoxesHtml() {
+  var h = '';
+  if (!boxes().length)
+    h +=
+      '<div class="card"><h3>Separe o seu dinheiro</h3><p class="muted sm">Crie uma caixinha para cada objetivo. A primeira costuma ser a reserva de emergência: 3 a 6 meses de gastos, sempre à mão.</p></div>';
+  boxes().forEach(function (b) {
+    h +=
+      '<button class="arow held" data-act="box_open" data-id="' +
+      b.id +
+      '"><div class="an"><b>🐷 ' +
+      esc(b.n) +
+      '</b><small>Rendeu ' +
+      fmt2(b.v - b.cost) +
+      '</small></div><div class="ap"><b>' +
+      fmt2(b.v) +
+      '</b><span class="muted">100% CDI</span></div></button>';
+  });
+  return h + '<button class="btn gold center" style="width:100%" data-act="box_new">＋ Nova caixinha</button>';
+}
+/* ==========================================================================
+ * 30 · VERSÃO PRO: ANÁLISE DE AÇÕES (Bolsa de verdade)
+ * --------------------------------------------------------------------------
+ * Indicadores fundamentalistas (tabela "fundamentos", gravada 1 vez por semana pela bolsa-sync com
+ * os dados da HG), fórmula de Graham e uma nota de preço de 0 (cara) a 10 (barata), com a conta aberta.
+ *
+ * Unidades da HG: margens, ROE, ROIC e DY em %; múltiplos (P/L, P/VP, EV/EBITDA...) como número.
+ * Os indicadores que dependem do preço são recalculados com a cotação de agora:
+ *   P/L = preço ÷ LPA · P/VP = preço ÷ VPA · DY = dividendos por ação dos 12 meses ÷ preço
+ *   EV = EV da HG + valor de mercado × (preço ÷ preço da HG − 1) · EV/EBITDA = EV ÷ EBITDA
+ *   Graham: valor justo = √(22,5 × LPA × VPA); margem = valor justo ÷ preço − 1
+ * Bancos, seguradoras e holdings financeiras não usam EBITDA nem dívida líquida/EBITDA.
+ *
+ * É educativo: a nota mede só "preço", não qualidade nem risco, e não é recomendação.
+ * ========================================================================== */
+
+var BF = {}; // ticker → { periodo, dados }
+var B_FINANCEIRAS = { ITUB4: 1, BBDC4: 1, BBAS3: 1, SANB11: 1, BPAC11: 1, ITSA4: 1, BBSE3: 1, CXSE3: 1 };
+
+/* interpolação linear por pontos [x, nota]; fora da faixa, fica na nota da ponta */
+function bEscala(x, pts) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (var i = 1; i < pts.length; i++)
+    if (x <= pts[i][0]) {
+      var a = pts[i - 1],
+        b = pts[i];
+      return a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
+    }
+  return pts[pts.length - 1][1];
+}
+function bNum(x) {
+  var n = Number(x);
+  return x == null || !isFinite(n) ? null : n;
+}
+
+/* indicadores com o preço de agora; null quando não se aplica */
+function bIndicadores(t) {
+  var f = BF[t],
+    px = bPx(t);
+  if (!f || !f.dados || !px) return null;
+  var d = f.dados,
+    v = d.valuation || {},
+    lev = d.leverage || {},
+    mg = d.margins || {},
+    pr = d.profitability || {},
+    dv = d.dividends || {},
+    fin = !!B_FINANCEIRAS[t],
+    lpa = bNum(v.earnings_per_share),
+    vpa = bNum(v.book_value_per_share),
+    plRef = bNum(v.price_to_earnings_ratio),
+    pxRef = lpa && plRef ? lpa * plRef : null,
+    ebitda = bNum(v.ebitda),
+    ev = bNum(v.enterprise_value),
+    mcap = bNum(d.market_cap),
+    evAgora = ev != null && mcap != null && pxRef ? ev + mcap * (px / pxRef - 1) : ev,
+    dpa = bNum(dv.yield_currency),
+    vi = lpa > 0 && vpa > 0 ? Math.sqrt(22.5 * lpa * vpa) : null;
+  return {
+    fin: fin,
+    periodo: f.periodo || '',
+    lpa: lpa,
+    vpa: vpa,
+    pl: lpa ? px / lpa : null,
+    pvp: vpa > 0 ? px / vpa : null,
+    evEbitda: !fin && ebitda > 0 && evAgora != null ? evAgora / ebitda : null,
+    dy: dpa != null ? (dpa / px) * 100 : bNum(dv.yield_percent),
+    roe: bNum(pr.return_on_equity),
+    roic: fin ? null : bNum(pr.return_on_invested_capital),
+    margem: bNum(mg.net_profit_margin),
+    divEbitda: fin ? null : bNum(lev.net_debt_to_ebitda_ratio),
+    graham: vi,
+    grahamMargem: vi ? vi / px - 1 : null,
+  };
+}
+
+/* nota de preço: média das notas de cada indicador disponível */
+function bNotaPreco(I) {
+  var partes = [];
+  function add(nome, valor, nota, txt) {
+    partes.push({ n: nome, v: valor, nota: Math.max(0, Math.min(10, nota)), txt: txt });
+  }
+  if (I.lpa != null)
+    add('P/L', I.pl, I.lpa <= 0 ? 0 : bEscala(I.pl, [[5, 10], [8, 8], [12, 6], [18, 4], [25, 2], [35, 0]]),
+      I.lpa <= 0 ? 'empresa com prejuízo: não há lucro para pagar o preço' : 'anos de lucro para pagar o preço da ação');
+  if (I.pvp != null)
+    add('P/VP', I.pvp, bEscala(I.pvp, [[0.7, 10], [1, 8], [1.5, 6], [2.5, 4], [4, 2], [6, 0]]), 'preço comparado ao patrimônio da empresa');
+  if (I.evEbitda != null)
+    add('EV/EBITDA', I.evEbitda, bEscala(I.evEbitda, [[4, 10], [6, 8], [8, 6], [11, 4], [15, 2], [20, 0]]), 'valor da empresa (com dívidas) sobre a geração de caixa');
+  if (I.dy != null)
+    add('Dividend yield', I.dy, bEscala(I.dy, [[0, 0], [2, 2], [4, 4], [6, 6], [8, 8], [10, 10]]), 'dividendos dos últimos 12 meses sobre o preço');
+  if (I.grahamMargem != null)
+    add('Graham', I.grahamMargem, bEscala(I.grahamMargem, [[-0.6, 0], [-0.3, 2.5], [0, 5], [0.3, 7.5], [0.6, 10]]), 'quanto o valor justo de Graham está acima (ou abaixo) do preço');
+  var media = partes.length
+    ? partes.reduce(function (a, p) {
+        return a + p.nota;
+      }, 0) / partes.length
+    : null;
+  return { media: media, partes: partes };
+}
+
+function bFmtInd(nome, v) {
+  if (v == null) return '—';
+  if (nome === 'Dividend yield') return v.toFixed(1).replace('.', ',') + '%';
+  if (nome === 'Graham') return (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
+  return v.toFixed(1).replace('.', ',');
+}
+function bRotuloNota(n) {
+  return n >= 8 ? 'barata' : n >= 6 ? 'preço atrativo' : n >= 4 ? 'preço justo' : n >= 2 ? 'cara' : 'muito cara';
+}
+function bQualTxt(v, bom, ruim, inverso, suf) {
+  if (v == null) return '<b>—</b>';
+  var cls = inverso ? (v <= bom ? 'up' : v >= ruim ? 'dn' : '') : v >= bom ? 'up' : v <= ruim ? 'dn' : '';
+  return '<b class="' + cls + '">' + v.toFixed(1).replace('.', ',') + (suf || '') + '</b>';
+}
+
+/* seção da ficha da ação: completa para assinantes, convite para os demais */
+function bProHtml(t) {
+  if (bTipo(t) !== 'acao') return '';
+  if (!premiumAtivo()) {
+    // prévia borrada: a estrutura da análise aparece, os números ficam escondidos (não vão nem para a tela)
+    var convite = planoDisponivel()
+      ? '<button class="btn gold center" data-act="energia_plano">💎 Desbloquear com a versão Pro</button>'
+      : '<p class="sm" style="margin:0"><b>Disponível no app, na versão Pro.</b></p>';
+    var linhas = ['P/L', 'P/VP', 'EV/EBITDA', 'Dividend yield', 'Graham']
+      .map(function (n, i) {
+        return '<div class="bq-crit"><span>' + n + ' <small class="muted">?</small></span><div class="bar"><i style="width:' + [70, 45, 85, 60, 30][i] + '%"></i></div><b>?</b></div>';
+      })
+      .join('');
+    return (
+      '<div class="bq-pro bloqueado"><div class="bq-previa" aria-hidden="true"><div class="bq-nota-top"><b>📊 Nota de preço</b><b class="bq-nota-n">?,?</b></div>' +
+      linhas +
+      '<div class="bq-qual"><b>Qualidade</b><div class="kv"><span>ROE</span><b>??%</b></div><div class="kv"><span>Margem líquida</span><b>??%</b></div></div></div>' +
+      '<div class="bq-cadeado"><b>🔒 Análise da ação</b><p class="sm" style="margin:4px 0 8px">Nota de 0 (cara) a 10 (barata), P/L, P/VP, EV/EBITDA, dividendos, Graham e a qualidade da empresa.</p>' +
+      convite +
+      '</div></div>'
+    );
+  }
+  var I = bIndicadores(t);
+  if (!I) return '<div class="bq-pro"><b>📊 Análise da ação</b><p class="muted sm">Ainda sem dados desta empresa. Eles são atualizados uma vez por semana.</p></div>';
+  var N = bNotaPreco(I),
+    h =
+      '<div class="bq-pro"><div class="bq-nota-top"><div><b>📊 Nota de preço</b><p class="muted sm" style="margin:2px 0 0">' +
+      (N.media == null ? 'Sem dados suficientes' : bRotuloNota(N.media)) +
+      '</p></div><b class="bq-nota-n ' +
+      (N.media >= 6 ? 'up' : N.media < 4 ? 'dn' : '') +
+      '">' +
+      (N.media == null ? '—' : N.media.toFixed(1).replace('.', ',')) +
+      '</b></div>';
+  N.partes.forEach(function (p) {
+    h +=
+      '<div class="bq-crit"><span>' +
+      p.n +
+      ' <small class="muted">' +
+      bFmtInd(p.n, p.v) +
+      '</small></span><div class="bar"><i style="width:' +
+      p.nota * 10 +
+      '%"></i></div><b>' +
+      p.nota.toFixed(1).replace('.', ',') +
+      '</b></div>';
+  });
+  h +=
+    '<details class="sm" style="margin:6px 0"><summary>Como chegamos nessa nota</summary><p>Cada indicador vira uma nota de 0 a 10 e a nota final é a média. ' +
+    N.partes
+      .map(function (p) {
+        return '<b>' + p.n + '</b>: ' + p.txt + '.';
+      })
+      .join(' ') +
+    (I.graham
+      ? ' Valor justo de Graham: √(22,5 × LPA ' +
+        bFmtInd('', I.lpa) +
+        ' × VPA ' +
+        bFmtInd('', I.vpa) +
+        ') = ' +
+        fmt2(I.graham) +
+        '.'
+      : '') +
+    (I.fin ? ' Em bancos e seguradoras, EV/EBITDA e dívida/EBITDA não se aplicam.' : '') +
+    '</p></details>' +
+    '<div class="bq-qual"><b>Qualidade</b> <small class="muted">(não entra na nota de preço)</small>' +
+    '<div class="kv"><span>ROE</span>' +
+    bQualTxt(I.roe, 15, 8, false, '%') +
+    '</div><div class="kv"><span>Margem líquida</span>' +
+    bQualTxt(I.margem, 15, 5, false, '%') +
+    '</div>' +
+    (I.fin
+      ? ''
+      : '<div class="kv"><span>ROIC</span>' +
+        bQualTxt(I.roic, 12, 6, false, '%') +
+        '</div><div class="kv"><span>Dívida líquida / EBITDA</span>' +
+        bQualTxt(I.divEbitda, 1.5, 3.5, true) +
+        '</div>') +
+    '</div><p class="muted sm" style="margin:6px 0 0">Dados de ' +
+    esc(
+      I.periodo.replace(/^ttm\s*/i, '12 meses até ').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1')
+    ) +
+    '. Ação "barata" pode estar barata por um motivo: confira a qualidade e os riscos. Exercício educativo, não é recomendação de investimento.</p></div>';
+  return h;
+}
+
+/* busca os fundamentos uma vez por abertura (mudam só uma vez por semana) */
+var bFundBusca = 0;
+function bFundCarregar() {
+  if (!useSB() || bFundBusca) return;
+  bFundBusca = Date.now();
+  sb('fundamentos?select=ticker,periodo,dados').then(
+    function (rows) {
+      (rows || []).forEach(function (r) {
+        BF[r.ticker] = r;
+      });
+      if (cur && cur.type === 'btrade') drawModal();
+    },
+    function () {
+      bFundBusca = 0;
+    }
+  );
 }
 })();
 </script>
