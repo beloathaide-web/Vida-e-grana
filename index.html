@@ -525,7 +525,7 @@ main {
 .energia-bar {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 6px;
   padding: 0 2px;
 }
@@ -539,11 +539,21 @@ main {
 .ep.on {
   background: var(--brand);
 }
+.energia-bar.ilimitada {
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand);
+  min-height: 6px;
+}
 .ep-b {
   font-size: 11px;
   font-weight: 700;
   color: var(--brand);
   margin-left: 2px;
+}
+.advance.sem-energia .btn {
+  opacity: 0.55;
 }
 .advance {
   display: grid;
@@ -692,6 +702,95 @@ main {
   line-height: 1.35;
 }
 @media (max-width: 360px) { .av-npc { flex-direction: column; } }
+/* ===== GUIAS DENTRO DO JOGO ===== */
+.guia {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--brand-soft);
+  border: 3px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 0 0 12px;
+  text-align: left;
+}
+.guia-img {
+  flex: none;
+  width: 68px;
+  height: 60px;
+  border: 3px solid var(--line);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+.guia-t b {
+  font-size: 15px;
+}
+.guia-t small {
+  font-size: 12px;
+}
+.guia-t p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.guia-nome {
+  display: block;
+  font-weight: 800;
+  font-size: 12px;
+  margin-bottom: 2px;
+}
+.mav.g {
+  width: 58px;
+  height: 52px;
+  background: none;
+  border: 3px solid var(--line);
+}
+.mav .guia-img {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.top-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.top-av {
+  flex: none;
+  width: 39px;
+  height: 37px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+}
+.sheet .guia {
+  margin: 8px 0 10px;
+}
+/* avatar nas linhas dos rankings */
+.rk-av {
+  flex: none;
+  width: 36px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-soft);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+}
+.rk-avimg {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  display: block;
+}
+.rk-av0 {
+  font-size: 18px;
+  opacity: 0.6;
+}
 /* JANELAS: bottom sheet, campos e avisos (toast) */
 
 /* modal */
@@ -6018,8 +6117,36 @@ function act(a, d, inModal) {
     case 'google_login':
       googleSignIn();
       break;
+    case 'energia_ad':
+      energiaVerAnuncio();
+      break;
+    case 'energia_plano':
+      planosAbrir(cur && cur.type === 'energia' ? 'energia' : '');
+      break;
+    case 'plano_comprar':
+      energiaAssinar(d.p);
+      break;
+    case 'planos_voltar':
+      planosVoltar();
+      break;
+    case 'plano_gerenciar':
+      planoGerenciar();
+      break;
     case 'auth_logout':
       authLogout();
+      break;
+    case 'del_open':
+      startView = 'del_account';
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case 'del_cancel':
+      startView = 'home';
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case 'del_confirm':
+      authDeleteAccount();
       break;
     case 'cloud_save':
       cloudSave();
@@ -6196,41 +6323,25 @@ function act(a, d, inModal) {
       render();
       window.scrollTo(0, 0);
       break;
-    case 'b_chip':
-      var bi = document.getElementById('bstart');
-      if (bi) bi.value = Number(d.v).toLocaleString('pt-BR');
-      break;
     case 'b_create':
-      var bs = document.getElementById('bstart'),
-        bv0 = bs
-          ? parseFloat(
-              String(bs.value)
-                .replace(/[^\d,]/g, '')
-                .replace(',', '.')
-            )
-          : 0;
-      if (!(bv0 >= 100)) {
-        toast('Comece com pelo menos R$ 100.');
-        break;
-      }
-      if (bv0 > 10000000) {
-        toast('No máximo R$ 10 milhões.');
-        break;
-      }
       bSave({
-        start: bv0,
-        cash: bv0,
+        start: B_INICIAL,
+        cash: B_INICIAL,
         pos: {},
         trades: [],
         taxes: 0,
         sold: {},
         ts0: Date.now(),
         bench0: bPx('BOVA11') || null,
+        cid: bNovoCid(),
+        seq: 0,
+        fila: [],
       });
       bTab = 'mkt';
       BQ.at = 0;
       render();
       bFetch();
+      bolsaSync();
       break;
     case 'b_cat':
       bCat = d.c || '';
@@ -6240,6 +6351,13 @@ function act(a, d, inModal) {
       bTab = d.t;
       render();
       window.scrollTo(0, 0);
+      if (d.t === 'rank') bRkAbrir();
+      break;
+    case 'b_rk_reload':
+      bRkAbrir();
+      break;
+    case 'b_nick':
+      bNickSalvar();
       break;
     case 'b_refresh':
       bFetch();
@@ -6819,7 +6937,7 @@ function act(a, d, inModal) {
 function go(n) {
   if (cur || S.over) return;
   if (energiaCarga() <= 0) {
-    toast('Energia esgotada! Faça uma lição para ganhar +1 mês, ou volte amanhã. ⚡');
+    energiaAcabou();
     return;
   }
   S.auto = n;
@@ -6828,7 +6946,11 @@ function go(n) {
 }
 function runAuto() {
   while (S.auto > 0 && !cur && !modalQ.length && !S.over) {
-    if (energiaCarga() <= 0) break;
+    if (energiaCarga() <= 0) {
+      S.auto = 0;
+      energiaAcabou();
+      break;
+    }
     if (!S.billsOk && needBillsNow()) {
       modalQ.push({ type: 'bills', skip: {}, card: S.debt > 0.5 ? 'total' : 'none' });
       break;
@@ -7011,7 +7133,7 @@ var IS_APP = /VidaGranaApp/.test(navigator.userAgent || '');
 var SB_URL = 'https://seqphijchuuwkkovvojb.supabase.co',
   SB_KEY = 'sb_publishable_yKEI0nQBr_pebwbRa8WUuQ_kjYEORYV',
   APP_VER = 'web',
-  PLAY_URL = '';
+  PLAY_URL = 'https://play.google.com/store/apps/details?id=com.vidaegrana.app';
 function useSB() {
   return !!SB_URL && !!SB_KEY;
 }
@@ -7044,7 +7166,7 @@ function sb(path, opt) {
   if (SB_KEY.indexOf('sb_') !== 0) h.Authorization = 'Bearer ' + SB_KEY;
   if (opt.body) {
     h['Content-Type'] = 'application/json';
-    h.Prefer = 'return=minimal';
+    h.Prefer = opt.prefer || 'return=minimal';
   }
   return fetch(SB_URL.replace(/\/$/, '') + '/rest/v1/' + path, {
     method: opt.method || 'GET',
@@ -7070,6 +7192,60 @@ function sbPos(k, months) {
     }
   );
 }
+/* Segredo do aparelho: só quem o tem consegue trocar o avatar ligado ao id do aparelho no ranking. */
+function deviceSecret() {
+  var k = 'vidagrana-device-secret',
+    v = lsGet(k);
+  if (!v) {
+    var a = new Uint8Array(16);
+    try {
+      crypto.getRandomValues(a);
+    } catch (e) {
+      for (var i = 0; i < 16; i++) a[i] = Math.floor(Math.random() * 256);
+    }
+    v = [].map
+      .call(a, function (x) {
+        return ('0' + x.toString(16)).slice(-2);
+      })
+      .join('');
+    try {
+      localStorage.setItem(k, v);
+    } catch (e) {}
+  }
+  return v;
+}
+function rankAvatarSalvar() {
+  if (!useSB() || !avatarExiste()) return;
+  sb('rpc/ranking_avatar_salvar', {
+    method: 'POST',
+    body: { p_device: deviceId(), p_segredo: deviceSecret(), p_avatar: avEncode(avSt) },
+  }).catch(function () {});
+}
+function rankAvatarBuscar(rows) {
+  var ids = rows.map(function (r) {
+    return r.id;
+  });
+  if (!ids.length) return Promise.resolve(rows);
+  return sb('rpc/ranking_avatar_buscar', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: { p_ids: ids },
+  }).then(
+    function (av) {
+      var por = {};
+      (av || []).forEach(function (x) {
+        por[x.device_id] = x.avatar;
+      });
+      rows.forEach(function (r) {
+        r.av = por[r.id] || '';
+      });
+      return rows;
+    },
+    function () {
+      return rows; // sem avatar: o ranking aparece do mesmo jeito
+    }
+  );
+}
 function loadRankSB(k, tok) {
   var me = deviceId();
   return sb(
@@ -7080,11 +7256,13 @@ function loadRankSB(k, tok) {
     rows = (rows || []).map(function (x) {
       return { id: x.device_id, nick: String(x.nick || 'Jogador'), m: x.months };
     });
-    return sb('ranking?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (mine) {
-      var mm = mine && mine[0] ? mine[0].months : null;
-      if (!mm) return { rows: rows, uid: me };
-      return sbPos(k, mm).then(function (pos) {
-        return { rows: rows, uid: me, mine: mm, pos: pos };
+    return rankAvatarBuscar(rows).then(function (rows) {
+      return sb('ranking?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (mine) {
+        var mm = mine && mine[0] ? mine[0].months : null;
+        if (!mm) return { rows: rows, uid: me };
+        return sbPos(k, mm).then(function (pos) {
+          return { rows: rows, uid: me, mine: mm, pos: pos };
+        });
       });
     });
   });
@@ -7106,6 +7284,7 @@ function sendRankSB(nick) {
         app_version: APP_VER,
       },
     }).then(function () {
+      rankAvatarSalvar();
       var best = prev ? Math.min(prev, months) : months;
       return sbPos(k, best).then(function (pos) {
         return { pos: pos, best: best, improved: !prev || months < prev };
@@ -7405,6 +7584,10 @@ function loadRank() {
       render();
     });
 }
+/* caixinha do avatar nas linhas dos rankings (sem avatar, um rostinho neutro) */
+function rankAv(code) {
+  return '<div class="rk-av">' + (avatarImg(code, 'rk-avimg') || '<span class="rk-av0">🙂</span>') + '</div>';
+}
 function rankBody() {
   var h =
     '<div class="card"><h3>Ranking global</h3><p class="muted sm">Menor tempo para chegar a R$ 1 milhão de patrimônio líquido. Cada dificuldade tem a sua tabela.</p><div class="chips" style="margin-top:8px">' +
@@ -7447,7 +7630,9 @@ function rankBody() {
       (me ? ' me' : '') +
       '"><div class="rk-pos">' +
       (pos <= 3 ? medal[pos - 1] : pos) +
-      '</div><div class="rk-name">' +
+      '</div>' +
+      rankAv(r.av) +
+      '<div class="rk-name">' +
       esc(r.nick) +
       (me ? ' <span class="muted sm">(você)</span>' : '') +
       '</div><div class="rk-time">' +
@@ -8067,6 +8252,7 @@ function modalHTML(m) {
   } else if (m.type === 'contracts') {
     h =
       '<div class="em">📑</div><h2>Como comprar um imóvel</h2>' +
+      guiaBox('lu', 'Antes de assinar, faça a conta do total que você vai pagar, e não só da parcela. Juros pequenos por muitos anos viram muito dinheiro.') +
       '<h3 class="sec">À vista</h3><p>Você paga tudo de uma vez e costuma conseguir desconto. Não paga juros, mas tira de uma vez um dinheiro que poderia render.</p>' +
       '<h3 class="sec">Financiamento</h3><p>O banco paga o imóvel e você devolve em parcelas com juros. A entrada mínima costuma ser 20% e a parcela não pode passar de 30% da renda. Quanto maior a entrada e menor o prazo, menos juros.</p>' +
       '<div class="ex"><b>SAC × Price</b><p>R$ 200 mil a 1% ao mês por 20 anos. SAC: parcelas de R$ 2.833 caindo até R$ 842, R$ 241 mil de juros. Price: parcela fixa de R$ 2.202, R$ 328 mil de juros. O SAC pesa mais no começo e sai mais barato no total.</p></div>' +
@@ -8268,7 +8454,9 @@ function modalHTML(m) {
     var pa = S.props[m.i],
       La = pa.loan;
     h =
-      '<div class="em">✂️</div><h2>Amortizar ' +
+      '<div class="em">✂️</div>' +
+      guiaBox('lu', 'Amortizar reduz os juros que você ainda vai pagar. Só vale se a sua reserva de emergência já estiver montada.') +
+      '<h2>Amortizar ' +
       pa.n +
       '</h2><p class="muted">Saldo devedor: ' +
       fmt2(La.bal) +
@@ -8289,6 +8477,10 @@ function modalHTML(m) {
       '</h2><p>' +
       L.b +
       '</p><div class="stack"><button class="btn primary center" data-act="lesson_ok">Entendi</button></div>';
+  } else if (m.type === 'energia') {
+    h = energiaModalHtml();
+  } else if (m.type === 'planos') {
+    h = planosModalHtml();
   } else if (m.type === 'info') {
     h =
       '<div class="em">' +
@@ -8530,7 +8722,9 @@ function modalHTML(m) {
   } else if (m.type === 'debts') {
     var capL = Math.max(0, (S.debtOrig || S.debt) - (S.debtChg || 0));
     h =
-      '<div class="em">🧾</div><h2>Suas dívidas</h2><div class="card" style="margin:10px 0 0">' +
+      '<div class="em">🧾</div><h2>Suas dívidas</h2>' +
+      guiaBox('lu', 'O rotativo do cartão é a dívida mais cara que existe. Quite primeiro: nenhum investimento rende mais do que os juros dele.') +
+      '<div class="card" style="margin:10px 0 0">' +
       kvr('Cartão (rotativo)', fmt(S.debt), S.debt > 0.5 ? 'dn' : '') +
       (S.debt > 0.5
         ? kvr('Valor original', fmt(S.debtOrig || S.debt)) +
@@ -8565,7 +8759,9 @@ function modalHTML(m) {
     var tt = S.debt + (S.arrears || 0),
       ops = renegOpts();
     h =
-      '<div class="em">🤝</div><h2>Renegociar</h2><p>Você deve <b>' +
+      '<div class="em">🤝</div><h2>Renegociar</h2>' +
+      guiaBox('lu', 'Renegociar limpa o seu nome, mas olhe o total que você vai pagar no fim. E não volte a usar o rotativo depois do acordo.') +
+      '<p>Você deve <b>' +
       fmt(tt) +
       '</b>. O banco troca isso por parcelas fixas com juros menores, e o seu nome fica limpo com o acordo.</p><div class="stack">' +
       (S.cash >= tt * 0.7
@@ -9049,6 +9245,10 @@ function nwChart() {
 var BKEY = 'vidagrana-bolsa',
   BQ = { quotes: [], news: [], at: 0, err: null, loading: false },
   bTab = 'port';
+/* ranking diário: o servidor executa as ordens pelo preço de fechamento e calcula o rendimento (arquivo 27) */
+var B_INICIAL = 100000,
+  bRk = { rows: null, loading: false, err: '', at: 0 },
+  bSyncing = false;
 var BCAT = {
   'Bancos e finanças': 'ITUB4 BBDC4 BBAS3 SANB11 BPAC11 ITSA4 B3SA3 BBSE3 CXSE3',
   'Petróleo e gás': 'PETR4 PETR3 PRIO3 UGPA3 VBBR3 RECV3',
@@ -9155,6 +9355,7 @@ function bFetch() {
       }
       if (!BQ.quotes.length) BQ.err = 'vazio';
       render();
+      bolsaSync();
     },
     function (e) {
       BQ.loading = false;
@@ -9171,16 +9372,10 @@ function bolsaScreen() {
   if (!B) {
     return (
       '<div class="hero" style="padding-bottom:28px"><h1 style="font-size:40px">📡 Bolsa<br><em>de verdade</em></h1><p>Ações reais da B3, dinheiro de mentira. Descubra se você ganharia ou perderia.</p></div><div class="diffs">' +
-      '<div class="card"><h3>Como funciona</h3><p class="sm">📈 Preços reais, com atraso de até 30 minutos.<br>🧾 Compra por ação inteira, sem corretagem.<br>🦁 Imposto sobre o lucro na venda: 15% em ações e ETFs, 20% em fundos imobiliários. Ações são isentas se você vender até R$ 20 mil no mês; ETFs e FIIs não.<br>⏳ O tempo é o da vida real: volte amanhã para ver como foi.</p></div>' +
-      '<div class="card"><h3>Com quanto você quer começar?</h3><input id="bstart" class="input" inputmode="numeric" placeholder="R$ 1.000" autocomplete="off"><div class="chips" style="margin-top:8px">' +
-      [1000, 5000, 10000, 100000]
-        .map(function (v) {
-          return (
-            '<button class="chip" data-act="b_chip" data-v="' + v + '">' + fmtK(v) + '</button>'
-          );
-        })
-        .join('') +
-      '</div></div>' +
+      '<div class="card"><h3>Como funciona</h3><p class="sm">📈 Preços reais, com atraso de até 30 minutos.<br>🧾 Compra por ação inteira, sem corretagem.<br>🏆 Ranking todo dia, depois do fechamento da B3.<br>🦁 Imposto sobre o lucro na venda: 15% em ações e ETFs, 20% em fundos imobiliários. Ações são isentas se você vender até R$ 20 mil no mês; ETFs e FIIs não.<br>⏳ O tempo é o da vida real: volte amanhã para ver como foi.</p></div>' +
+      '<div class="card"><h3>Todo mundo começa igual</h3><p class="sm">Você recebe <b>' +
+      fmt(B_INICIAL) +
+      '</b> de dinheiro de mentira. É o mesmo valor para todos, então o ranking diário compara só o rendimento: quem investiu melhor.</p><p class="sm muted">Para entrar no ranking é preciso estar com a conta Google conectada.</p></div>' +
       '<button class="btn gold center" style="padding:15px;font-size:17px" data-act="b_create">Criar carteira</button><button class="btn center" data-act="b_exit">Voltar</button></div>' +
       '<p class="small-print">Simulação educativa com dados de mercado reais. Nada aqui é recomendação de investimento.</p>'
     );
@@ -9222,6 +9417,7 @@ function bolsaScreen() {
       bAgo(last) +
       ' · <button class="chip" style="padding:2px 9px;font-size:12px" data-act="b_refresh">atualizar</button></p>';
   if (bTab === 'port') {
+    h += bStatusLinha(B);
     var ts = Object.keys(B.pos);
     if (!ts.length)
       h +=
@@ -9292,7 +9488,7 @@ function bolsaScreen() {
       '</div>';
     BQ.quotes
       .filter(function (q) {
-        return !bCat || BSEC[q.ticker] === bCat;
+        return BSEC[q.ticker] && (!bCat || BSEC[q.ticker] === bCat);
       })
       .forEach(function (q) {
         var c = q.change_pct;
@@ -9315,6 +9511,8 @@ function bolsaScreen() {
               '% hoje</small>') +
           '</span></button>';
       });
+  } else if (bTab === 'rank') {
+    h += bRankHtml(B);
   } else {
     if (!BQ.news.length) h += '<p class="muted">Sem notícias ainda.</p>';
     BQ.news.forEach(function (n) {
@@ -9331,10 +9529,11 @@ function bolsaScreen() {
     h += '<p class="muted sm">As notícias abrem no site de origem.</p>';
   }
   h +=
-    '</main><footer class="bar-bottom"><nav class="tabs" style="grid-template-columns:repeat(3,1fr);margin:0">' +
+    '</main><footer class="bar-bottom"><nav class="tabs" style="grid-template-columns:repeat(4,1fr);margin:0">' +
     [
       ['port', '🧺', 'Carteira'],
       ['mkt', '📈', 'Ações'],
+      ['rank', '🏆', 'Ranking'],
       ['news', '📰', 'Notícias'],
     ]
       .map(function (t) {
@@ -9433,7 +9632,11 @@ function bTradeHTML(m) {
     (n > 0 && px ? '' : ' disabled') +
     '>' +
     (buy ? 'Confirmar compra' : 'Confirmar venda') +
-    '</button><button class="btn center" data-act="close">Cancelar</button></div><p class="muted sm">Executa pelo último preço do servidor. Simulação: nenhum dinheiro real é usado.</p>';
+    '</button><button class="btn center" data-act="close">Cancelar</button></div><p class="muted sm">Executa pelo último preço do servidor. Simulação: nenhum dinheiro real é usado.' +
+    (B.cid
+      ? '<br>No ranking, a ordem vale pelo preço de fechamento: do dia, se for antes das 18h, ou do próximo pregão.'
+      : '') +
+    '</p>';
   return h;
 }
 function bExec() {
@@ -9477,9 +9680,15 @@ function bExec() {
     toast('Vendeu ' + n + ' ' + m.t);
   }
   if (B.trades.length > 50) B.trades.length = 50;
+  if (B.cid) {
+    B.seq = (B.seq || 0) + 1;
+    B.fila = B.fila || [];
+    B.fila.push({ seq: B.seq, t: m.t, side: m.side, q: n });
+  }
   bSave(B);
   cur = null;
   closeModal();
+  bolsaSync();
 }
 /* ==========================================================================
  * 16 · MENTOR EM PIXEL ART
@@ -11765,6 +11974,9 @@ function lHTML(m) {
       (m.bonus
         ? '<p class="sm" style="margin:10px 0 0">😊 +2 de humor na sua partida salva.</p>'
         : '') +
+      (m.primeira && !premiumAtivo()
+        ? '<p class="sm" style="margin:6px 0 0">⚡ +1 mês de energia para hoje.</p>'
+        : '') +
       (!m.rev && !m.primeira
         ? '<p class="muted sm" style="margin:10px 0 0">A sequência já contou hoje. Lição extra é aprendizado a mais!</p>'
         : '') +
@@ -11800,17 +12012,60 @@ function lListHTML() {
     });
   return h + '<button class="btn center" data-act="close">Fechar</button></div>';
 }
-/* ENERGIA: limita a 6 meses avançados por dia; lição dá +1 carga extra */
+/* ==========================================================================
+ * ENERGIA
+ * --------------------------------------------------------------------------
+ * Cada mês avançado gasta 1 de energia. Todo dia a pessoa começa com ENERGIA_DIA (12) meses
+ * grátis: um ano inteiro antes de qualquer cobrança. Acabou? Três saídas:
+ *   - lição do dia: +1 mês (uma vez por dia);
+ *   - anúncio em vídeo: +6 meses, quantas vezes quiser (só no app, quando o Android oferece);
+ *   - plano ilimitado: assinatura da Play Store, mensal ou anual (só no app).
+ *
+ * Anúncio e plano dependem do app Android. O jogo conversa com ele assim:
+ *   jogo → app:  VGNative.showRewardedAd()
+ *                VGNative.premiumCheck()          confere a assinatura e busca os preços
+ *                VGNative.buyPremium('mensal' | 'anual')
+ *                VGNative.manageSubscription()    abre a página de assinaturas da Play Store
+ *   app → jogo:  window.vgAdResult('{"rewarded":true}')
+ *                window.vgPlansResult('{"plans":[{"id":"mensal","price":"R$ 5,00"},…]}')
+ *                window.vgPremiumResult('{"active":true}')  ou  '{"pending":true}'  ou  '{"error":"cancelled"}'
+ * Se o app não tiver essas funções (site, versões antigas), os botões nem aparecem.
+ * ========================================================================== */
 
 var ENERGIA_KEY = 'vidagrana-energia';
+var PREMIUM_KEY = 'vidagrana-premium';
+var ENERGIA_DIA = 12;
+var ENERGIA_ANUNCIO = 6;
+/* Planos da assinatura "jogo_ilimitado" (Play Console). O preço mostrado vem da Play Store quando ela responde;
+ * estes valores só aparecem antes disso. O id precisa ser igual ao do "plano básico" cadastrado lá. */
+var PLANOS = [
+  { id: 'mensal', price: 'R$ 5,00', per: 'mês' },
+  { id: 'anual', price: 'R$ 25,00', per: 'ano' },
+];
 
+/* ---------- plano ilimitado ---------- */
+function premiumAtivo() {
+  try {
+    var p = JSON.parse(localStorage.getItem(PREMIUM_KEY) || 'null');
+    return !!(p && p.ativo);
+  } catch (x) {
+    return false;
+  }
+}
+function premiumPut(ativo) {
+  try {
+    localStorage.setItem(PREMIUM_KEY, JSON.stringify({ ativo: !!ativo, em: Date.now() }));
+  } catch (x) {}
+}
+
+/* ---------- carga do dia ---------- */
 function energiaGet() {
   try {
     var e = JSON.parse(localStorage.getItem(ENERGIA_KEY) || 'null');
-    if (!e || e.dia !== hoje()) return { carga: 6, dia: hoje() };
+    if (!e || e.dia !== hoje()) return { carga: ENERGIA_DIA, dia: hoje() };
     return e;
   } catch (x) {
-    return { carga: 6, dia: hoje() };
+    return { carga: ENERGIA_DIA, dia: hoje() };
   }
 }
 
@@ -11819,29 +12074,207 @@ function energiaPut(e) {
 }
 
 function energiaCarga() {
-  return energiaGet().carga;
+  return premiumAtivo() ? Infinity : energiaGet().carga;
 }
 
 function energiaUsar(n) {
+  if (premiumAtivo()) return;
   var e = energiaGet();
   e.carga = Math.max(0, e.carga - (n || 1));
   energiaPut(e);
 }
 
-function energiaRecarregar() {
+function energiaSomar(n) {
   var e = energiaGet();
-  e.carga += 1;
+  e.carga += n;
   energiaPut(e);
 }
 
+/* a lição do dia dá +1 mês */
+function energiaRecarregar() {
+  energiaSomar(1);
+}
+
+/* ---------- quando acaba ---------- */
+function energiaAcabou() {
+  if (cur && cur.type === 'energia') return;
+  modalQ.push({ type: 'energia' });
+  flush();
+}
+
+function anuncioDisponivel() {
+  return !!(window.VGNative && VGNative.showRewardedAd);
+}
+function planoDisponivel() {
+  return !!(window.VGNative && VGNative.buyPremium);
+}
+function planoGerenciavel() {
+  return !!(window.VGNative && VGNative.manageSubscription);
+}
+
+function energiaVerAnuncio() {
+  if (!anuncioDisponivel() || window._adBusy) return;
+  window._adBusy = true;
+  try {
+    VGNative.showRewardedAd();
+  } catch (x) {
+    window._adBusy = false;
+    toast('Não deu para abrir o anúncio agora. Tente de novo daqui a pouco.');
+  }
+}
+
+/* abre a janela com os dois planos (do fim da energia ou da tela inicial) */
+function planosAbrir(de) {
+  if (!planoDisponivel()) return;
+  try {
+    if (VGNative.premiumCheck) VGNative.premiumCheck();
+  } catch (x) {}
+  if (cur) {
+    cur = { type: 'planos', de: de || '' };
+    drawModal();
+  } else {
+    modalQ.push({ type: 'planos', de: de || '' });
+    flush();
+  }
+}
+function planosVoltar() {
+  if (cur && cur.de === 'energia') {
+    cur = { type: 'energia' };
+    drawModal();
+  } else closeModal();
+}
+function energiaAssinar(plano) {
+  if (!planoDisponivel() || window._buyBusy) return;
+  window._buyBusy = true;
+  setTimeout(function () {
+    window._buyBusy = false; // se a Play Store nem abrir, libera o botão
+  }, 4000);
+  try {
+    VGNative.buyPremium(plano === 'anual' ? 'anual' : 'mensal');
+  } catch (x) {
+    window._buyBusy = false;
+    toast('Não deu para abrir a compra agora. Tente de novo daqui a pouco.');
+  }
+}
+function planoGerenciar() {
+  if (!planoGerenciavel()) return;
+  try {
+    VGNative.manageSubscription();
+  } catch (x) {}
+}
+function planoPreco(id) {
+  for (var i = 0; i < PLANOS.length; i++) if (PLANOS[i].id === id) return PLANOS[i];
+  return null;
+}
+
+/* o app chama estas quando chegam os preços, termina o anúncio ou muda a assinatura */
+window.vgPlansResult = function (json) {
+  var r;
+  try { r = JSON.parse(json); } catch (x) { r = null; }
+  if (!r || !r.plans || !r.plans.length) return;
+  r.plans.forEach(function (p) {
+    var q = planoPreco(p.id);
+    if (q && typeof p.price === 'string' && p.price.length < 30) q.price = p.price;
+  });
+  if (cur && cur.type === 'planos') drawModal();
+};
+
+window.vgAdResult = function (json) {
+  window._adBusy = false;
+  var r;
+  try { r = JSON.parse(json); } catch (x) { r = null; }
+  if (r && r.rewarded) {
+    energiaSomar(ENERGIA_ANUNCIO);
+    toast('⚡ +' + ENERGIA_ANUNCIO + ' meses de energia!');
+    if (cur && cur.type === 'energia') closeModal();
+    else refresh();
+  } else if (!r || r.error !== 'cancelled') {
+    toast('O anúncio não carregou. Tente de novo daqui a pouco.');
+  }
+};
+
+window.vgPremiumResult = function (json) {
+  window._buyBusy = false;
+  var r;
+  try { r = JSON.parse(json); } catch (x) { r = null; }
+  if (!r) return;
+  if (typeof r.active !== 'boolean') {
+    // compra não concluída: a assinatura que a pessoa já tinha continua como está
+    if (r.pending) toast('⏳ Pagamento pendente. O jogo ilimitado libera assim que a Play Store confirmar.');
+    else if (r.error && r.error !== 'cancelled')
+      toast(
+        r.error === 'unavailable'
+          ? 'A assinatura ainda não está disponível. Tente de novo mais tarde.'
+          : 'Não deu para concluir a compra agora. Nada foi cobrado.'
+      );
+    return;
+  }
+  var era = premiumAtivo();
+  premiumPut(r.active);
+  if (r.active && !era) toast('💎 Jogo ilimitado ativado. Obrigado por apoiar!');
+  if (r.active && cur && (cur.type === 'energia' || cur.type === 'planos')) closeModal();
+  else if (era !== r.active) refresh();
+};
+
+/* ---------- barra e janela ---------- */
 function energiaBarHtml() {
-  var e = energiaGet();
-  var c = e.carga, base = 6, pips = '';
-  for (var i = 0; i < base; i++) {
+  if (premiumAtivo()) {
+    return '<div class="energia-bar ilimitada" title="Jogo ilimitado">♾️ Jogo ilimitado</div>';
+  }
+  var c = energiaGet().carga,
+    pips = '';
+  for (var i = 0; i < ENERGIA_DIA; i++) {
     pips += '<span class="ep' + (i < c ? ' on' : '') + '"></span>';
   }
-  var extra = c > base ? '<span class="ep-b">+' + (c - base) + '</span>' : '';
+  var extra = c > ENERGIA_DIA ? '<span class="ep-b">+' + (c - ENERGIA_DIA) + '</span>' : '';
   return '<div class="energia-bar" title="' + c + ' meses disponíveis hoje">' + pips + extra + '</div>';
+}
+
+function energiaModalHtml() {
+  var licao = lGet().last !== hoje();
+  return (
+    '<div class="em">⚡</div><h2>Energia esgotada</h2>' +
+    '<p>Você avançou ' + ENERGIA_DIA + ' meses hoje. Para continuar agora:</p><div class="stack">' +
+    (anuncioDisponivel()
+      ? '<button class="btn primary center" data-act="energia_ad">▶ Assistir um anúncio<br><small>+' + ENERGIA_ANUNCIO + ' meses</small></button>'
+      : '') +
+    (planoDisponivel()
+      ? '<button class="btn gold center" data-act="energia_plano">💎 Jogo ilimitado<br><small>a partir de ' +
+        PLANOS[0].price + ' por mês</small></button>'
+      : '') +
+    (licao
+      ? '<button class="btn center" data-act="licao">📖 Fazer a lição do dia<br><small>+1 mês</small></button>'
+      : '') +
+    '<button class="btn center" data-act="close">Voltar amanhã</button></div>' +
+    '<p class="muted sm">Amanhã a energia volta para ' + ENERGIA_DIA + ' meses.</p>'
+  );
+}
+
+function planosModalHtml() {
+  var m = planoPreco('mensal'),
+    a = planoPreco('anual');
+  return (
+    '<div class="em">💎</div><h2>Jogo ilimitado</h2>' +
+    '<p>Avance quantos meses quiser, sem esperar a energia voltar. Escolha um plano:</p><div class="stack">' +
+    '<button class="btn gold center" data-act="plano_comprar" data-p="anual">Anual: ' +
+    esc(a.price) +
+    ' por ano<br><small>sai mais barato que 5 meses do mensal</small></button>' +
+    '<button class="btn primary center" data-act="plano_comprar" data-p="mensal">Mensal: ' +
+    esc(m.price) +
+    ' por mês</button>' +
+    '<button class="btn center" data-act="planos_voltar">Agora não</button></div>' +
+    '<p class="muted sm">A assinatura é cobrada pela Google Play e renova sozinha no fim de cada período. ' +
+    'Cancele quando quiser em Play Store → Pagamentos e assinaturas; o jogo ilimitado continua até o fim do período já pago.</p>'
+  );
+}
+
+/* ao abrir o app: confere se a assinatura ainda vale (venceu? foi cancelada?) e já busca os preços */
+if (window.VGNative && VGNative.premiumCheck) {
+  setTimeout(function () {
+    try {
+      VGNative.premiumCheck();
+    } catch (x) {}
+  }, 0);
 }
 /* ==========================================================================
  * 21 · JANELA "VIDA PESSOAL"
@@ -11994,13 +12427,18 @@ function startScreen() {
   if (!IS_APP)
     h +=
       '<button class="btn center" style="background:#fde7b0;color:#3b2414" data-act="pix">💛 Apoie o jogo com um Pix</button>';
+  if (IS_APP && premiumAtivo() && planoGerenciavel())
+    h += '<button class="btn center sm" data-act="plano_gerenciar">💎 Jogo ilimitado ativo · gerenciar assinatura</button>';
+  else if (IS_APP && planoDisponivel())
+    h += '<button class="btn gold center" data-act="energia_plano">💎 Jogo ilimitado</button>';
   if (IS_APP) {
     if (authLogged()) {
       h +=
         '<div class="grid2">' +
         '<button class="btn center sm" data-act="cloud_save">☁️ Salvar na nuvem</button>' +
         '<button class="btn center sm" data-act="auth_logout">Sair: ' + esc(authName()) + '</button>' +
-        '</div>';
+        '</div>' +
+        '<button class="btn center sm" data-act="del_open">🗑️ Excluir minha conta</button>';
     } else {
       h +=
         '<button class="btn center" data-act="google_login" style="background:#4285F4;color:#fff;font-weight:700">🔑 Entrar com Google</button>';
@@ -12098,12 +12536,14 @@ function header() {
     nw = netWorth(),
     pc = clamp((nw / GOAL) * 100, 0, 100);
   return (
-    '<header class="top"><div class="top-row"><div><b>' +
+    '<header class="top"><div class="top-row"><div class="top-who">' +
+    jogadorImg() +
+    '<span><b>' +
     (s.nick ? esc(s.nick) + ', ' : '') +
     age() +
     ' anos</b> <span class="muted">· ' +
     MESES[s.month % 12] +
-    '</span></div><button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
+    '</span></span></div><button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
     '<div class="stats"><div class="stat"><span>💵 Caixa</span><b>' +
     fmtS(s.cash) +
     '</b></div><div class="stat"><span>📈 Investido</span><b>' +
@@ -12196,9 +12636,12 @@ function viewHome() {
         return '<i class="' + (x.done ? 'on' : '') + '"></i>';
       })
       .join('') +
-    '</div><p class="mtip"><span class="mav">' +
-    pxMentor() +
+    '</div><p class="mtip"><span class="mav' +
+    (GUIAS_OK ? ' g' : '') +
+    '">' +
+    (GUIAS_OK ? guiaImg('lu') : pxMentor()) +
     '</span><span>' +
+    (GUIAS_OK ? '<small class="guia-nome">Dona Lu</small> ' : '') +
     tip() +
     '</span></p></div>';
   if (s.won && !s.submitted && s.key !== 'r')
@@ -12402,6 +12845,7 @@ function viewInvest() {
   if (!s.phone)
     return '<div class="card lock"><div class="big">🔒</div><h3>Você ainda não tem celular</h3><p class="muted">As corretoras funcionam pelo aplicativo. Compre um celular na aba Vida para liberar os investimentos.</p><div class="stack"><button class="btn gold center" data-act="buyphone">Comprar celular</button></div></div>';
   var h =
+    guiaBox('bento', bentoDica()) +
     '<div class="mini"><span>💵 ' +
     fmt(s.cash) +
     '</span><span>Selic ' +
@@ -12474,7 +12918,7 @@ function viewNews() {
   var s = S;
   if (!s.phone)
     return '<div class="card lock"><div class="big">📰</div><h3>Sem celular, sem notícias</h3><p class="muted">Compre um celular para acompanhar o mercado.</p></div>';
-  var h = '';
+  var h = guiaBox('caio', caioChamada());
   if (s.news) {
     h +=
       '<div class="card"><div class="lbl" style="margin:0 0 4px"><h3>Manchetes de hoje</h3></div><p class="muted sm">Podem antecipar o próximo mês, mas nem tudo se confirma.</p>';
@@ -12569,6 +13013,8 @@ function render() {
     $app.innerHTML =
       startView === 'avatar'
         ? avatarScreen()
+        : startView === 'del_account'
+        ? deleteAccountScreen()
         : startView === 'cloud_sync'
         ? cloudSyncScreen()
         : startView === 'renda'
@@ -12635,12 +13081,14 @@ function render() {
     v +
     '</main><footer class="bar-bottom">' +
     energiaBarHtml() +
-    '<div class="advance"><button class="btn primary center" ' +
-    (busy || semEnergia ? 'disabled' : '') +
+    '<div class="advance' +
+    (semEnergia ? ' sem-energia' : '') +
+    '"><button class="btn primary center" ' +
+    (busy ? 'disabled' : '') +
     ' data-act="go" data-n="1">Próximo mês ▶</button><button class="btn center" ' +
-    (busy || semEnergia ? 'disabled' : '') +
+    (busy ? 'disabled' : '') +
     ' data-act="go" data-n="3">+3 meses</button><button class="btn center" ' +
-    (busy || semEnergia ? 'disabled' : '') +
+    (busy ? 'disabled' : '') +
     ' data-act="go" data-n="12">+1 ano</button></div>' +
     '<nav class="tabs">' +
     tabs
@@ -12830,20 +13278,24 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     pv: pv,
     goal: goal,
     render: render,
+    avEncode: avEncode,
+    avDecode: avDecode,
+    rankAvatarSalvar: rankAvatarSalvar,
   };
 }
 /* AUTH: Google Sign-In via VGNative + Supabase Auth + cloud save/load */
 
-var AUTH_KEY = 'vidagrana-auth';
+/* função (e não var): o arquivo 23 já desenha a tela inicial antes de este arquivo executar, e uma var ainda estaria vazia */
+function authKey() { return 'vidagrana-auth'; }
 
 function authGet() {
-  try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (x) { return null; }
+  try { return JSON.parse(localStorage.getItem(authKey()) || 'null'); } catch (x) { return null; }
 }
 function authPut(s) {
-  try { localStorage.setItem(AUTH_KEY, JSON.stringify(s)); } catch (x) {}
+  try { localStorage.setItem(authKey(), JSON.stringify(s)); } catch (x) {}
 }
 function authClear() {
-  try { localStorage.removeItem(AUTH_KEY); } catch (x) {}
+  try { localStorage.removeItem(authKey()); } catch (x) {}
 }
 function authUser()   { var s = authGet(); return s ? s.user_id : null; }
 function authToken()  { var s = authGet(); return s ? s.access_token : null; }
@@ -12868,6 +13320,7 @@ window.vgGoogleLoginResult = function (json) {
     .then(function (session) {
       authPut({
         access_token: session.access_token,
+        refresh_token: session.refresh_token,
         user_id: session.user.id,
         name: (session.user.user_metadata || {}).full_name || session.user.email || 'Usuário',
       });
@@ -12880,12 +13333,31 @@ window.vgGoogleLoginResult = function (json) {
     });
 };
 
-function sbAuth(path, opt) {
+/* O token de acesso do Supabase vale cerca de 1 hora. Com o refresh_token, o jogo pega um novo
+ * sem pedir login de novo. Se o refresh_token também não vale mais, a pessoa precisa entrar outra vez. */
+function authRefresh() {
+  var s = authGet();
+  if (!s || !s.refresh_token) return Promise.reject(401);
+  return fetch(SB_URL.replace(/\/$/, '') + '/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+    body: JSON.stringify({ refresh_token: s.refresh_token }),
+  })
+    .then(function (res) { return res.ok ? res.json() : Promise.reject(401); })
+    .then(function (n) {
+      s.access_token = n.access_token;
+      s.refresh_token = n.refresh_token || s.refresh_token;
+      authPut(s);
+      return s;
+    });
+}
+
+function sbAuthOnce(path, opt) {
   opt = opt || {};
   var h = { apikey: SB_KEY, Authorization: 'Bearer ' + authToken() };
   if (opt.body) {
     h['Content-Type'] = 'application/json';
-    h['Prefer'] = 'resolution=merge-duplicates';
+    h['Prefer'] = opt.prefer || 'resolution=merge-duplicates';
   }
   return fetch(SB_URL.replace(/\/$/, '') + '/rest/v1/' + path, {
     method: opt.method || 'GET',
@@ -12893,6 +13365,12 @@ function sbAuth(path, opt) {
     body: opt.body ? JSON.stringify(opt.body) : undefined,
   }).then(function (r) {
     return r.ok ? (r.status === 204 ? null : r.json()) : Promise.reject(r.status);
+  });
+}
+function sbAuth(path, opt) {
+  return sbAuthOnce(path, opt).catch(function (st) {
+    if (st !== 401) return Promise.reject(st);
+    return authRefresh().then(function () { return sbAuthOnce(path, opt); });
   });
 }
 
@@ -12959,9 +13437,63 @@ function googleSignIn() {
 
 function authLogout() {
   authClear();
+  if (window.VGNative && VGNative.googleSignOut) VGNative.googleSignOut();
   startView = 'home';
   render();
   toast('Conta desconectada.');
+}
+
+/* ---------- excluir a conta ----------
+ * Chama a função delete_my_account do Supabase (o SQL está em docs/supabase-excluir-conta.sql),
+ * que apaga o save da nuvem e o usuário. Não basta "desativar": a Play Store exige apagar de fato. */
+function rpcDeleteAccount() {
+  return fetch(SB_URL.replace(/\/$/, '') + '/rest/v1/rpc/delete_my_account', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + authToken() },
+    body: '{}',
+  }).then(function (r) { return r.ok ? true : Promise.reject(r.status); });
+}
+
+function deleteAccountScreen() {
+  var busy = !!window._delBusy;
+  return (
+    '<div class="start-wrap"><div class="start-card">' +
+    '<button class="btn center" data-act="del_cancel">← Voltar</button>' +
+    '<h2 style="margin:12px 0 10px">🗑️ Excluir minha conta</h2>' +
+    '<p>Isto apaga de vez a sua conta do Vida &amp; Grana' + (authName() ? ' (' + esc(authName()) + ')' : '') +
+    ': o login com o Google e o progresso salvo na nuvem. <b>Não dá para desfazer.</b></p>' +
+    '<p class="muted sm">O jogo salvo neste aparelho continua aqui. As posições do ranking não ficam ligadas à sua conta: ' +
+    'usam só o apelido que você escolheu.</p>' +
+    '<button class="btn center" data-act="del_confirm"' + (busy ? ' disabled' : '') +
+    ' style="margin-top:8px;background:var(--bad);color:#fff;font-weight:700">' +
+    (busy ? 'Excluindo…' : 'Excluir minha conta para sempre') + '</button>' +
+    '</div></div>'
+  );
+}
+
+function authDeleteAccount() {
+  if (!authLogged() || window._delBusy) return;
+  window._delBusy = true;
+  render();
+  rpcDeleteAccount()
+    .catch(function (st) {
+      if (st !== 401) return Promise.reject(st);
+      return authRefresh().then(rpcDeleteAccount);
+    })
+    .then(function () {
+      authClear();
+      if (window.VGNative && VGNative.googleSignOut) VGNative.googleSignOut();
+      window._delBusy = false;
+      window._cloudRemote = null;
+      startView = 'home';
+      render();
+      toast('✅ Conta excluída. Os dados da nuvem foram apagados.');
+    })
+    .catch(function () {
+      window._delBusy = false;
+      render();
+      toast('Não deu para excluir agora. Confira a internet e tente de novo; se continuar, saia e entre de novo na conta.');
+    });
 }
 /* ==========================================================================
  * 25 · CRIADOR DE PERSONAGEM (pixel-art)
@@ -13361,6 +13893,23 @@ function avatarLoad() {
 function avatarSave() {
   try { localStorage.setItem(AVATAR_KEY, JSON.stringify(avSt)); } catch (e) {}
 }
+/* Código do personagem para o servidor: "v1" + 9 caracteres (um por escolha, em base 36). Ex.: v1010203040 */
+var AV_ORDEM = ['face', 'skinG', 'skinT', 'hair', 'hairC', 'top', 'topC', 'bottom', 'bottomC'];
+function avEncode(st) {
+  var s = 'v1';
+  for (var i = 0; i < AV_ORDEM.length; i++) s += (st[AV_ORDEM[i]] | 0).toString(36);
+  return s;
+}
+function avDecode(code) {
+  if (!/^v1[0-9a-z]{9}$/.test(code || '')) return null;
+  var st = {};
+  for (var i = 0; i < AV_ORDEM.length; i++) {
+    var v = parseInt(code.charAt(2 + i), 36);
+    if (!(v >= 0 && v < avLim[AV_ORDEM[i]])) return null;
+    st[AV_ORDEM[i]] = v;
+  }
+  return st;
+}
 function avCfg(o) {
   var s = {}, k;
   for (k in avSt) s[k] = avSt[k];
@@ -13479,6 +14028,447 @@ function initAvatarScreen() {
   avRenderAll();
   avBuildNpcs();
   window.addEventListener('resize', avFitStage);
+}
+/* ==========================================================================
+ * 26 · GUIAS DENTRO DO JOGO (retratos dos tutores e rosto do jogador)
+ * --------------------------------------------------------------------------
+ * Os desenhos vêm do arquivo 25 (NPCS, portraitBuf, renderChar). Aqui eles viram imagens
+ * pequenas (data URL, guardadas em cache) para entrar nas telas que são montadas como texto.
+ *
+ *   Dona Lu  → aba Vida (dica da missão) e janelas de financiamento e dívida
+ *   Prof. Bento → aba Investir
+ *   Caio Furo → aba Notícias
+ *   o rosto do jogador → cabeçalho
+ *
+ * ATENÇÃO À ORDEM: a primeira tela é desenhada no fim do arquivo 23, antes de este arquivo e o 25
+ * rodarem. Por isso GUIAS_OK começa falso: até o fim deste arquivo as funções devolvem texto vazio,
+ * e o fim do arquivo desenha a tela de novo.
+ * ========================================================================== */
+
+var GUIAS_OK = false;
+var guiaCache = {};
+
+function guiaEmCache(chave, fazer) {
+  if (!guiaCache[chave]) guiaCache[chave] = fazer();
+  return guiaCache[chave];
+}
+function npcPorId(id) {
+  for (var i = 0; i < NPCS.length; i++) if (NPCS[i].id === id) return NPCS[i];
+  return null;
+}
+
+/* busto do guia (cabeça e ombros, com o fundo da cor dele) */
+function guiaImg(id) {
+  var n = GUIAS_OK && npcPorId(id);
+  if (!n) return '';
+  var url = guiaEmCache('g:' + id, function () {
+    var cv = document.createElement('canvas');
+    avPaint(cv, portraitBuf(n.cfg, n.cor), 4, 2, 34, 30);
+    return cv.toDataURL();
+  });
+  return '<img class="px guia-img" alt="' + esc(n.nome) + '" src="' + url + '">';
+}
+
+/* rosto do jogador: só aparece se ele criou o personagem */
+function avatarExiste() {
+  try {
+    return !!localStorage.getItem(AVATAR_KEY);
+  } catch (e) {
+    return false;
+  }
+}
+function jogadorImg() {
+  if (!GUIAS_OK || !avatarExiste()) return '';
+  var url = guiaEmCache('p:' + JSON.stringify(avSt), function () {
+    var cv = document.createElement('canvas');
+    avPaint(cv, renderChar(avCfg()), 4, 0, 26, 25);
+    return cv.toDataURL();
+  });
+  return '<img class="px top-av" alt="" src="' + url + '">';
+}
+
+/* rosto de OUTRO jogador (vem do servidor como código); sem código válido não desenha nada */
+function avatarImg(code, cls) {
+  var st = GUIAS_OK && avDecode(code);
+  if (!st) return '';
+  var url = guiaEmCache('a:' + code, function () {
+    var cv = document.createElement('canvas');
+    avPaint(cv, renderChar(avCfg(st)), 4, 0, 26, 25);
+    return cv.toDataURL();
+  });
+  return '<img class="px ' + (cls || 'top-av') + '" alt="" src="' + url + '">';
+}
+
+/* cartão do guia: retrato, nome, função e a fala */
+function guiaBox(id, texto) {
+  var n = GUIAS_OK && npcPorId(id);
+  if (!n) return '';
+  return (
+    '<div class="guia" data-guia="' + id + '">' +
+    guiaImg(id) +
+    '<div class="guia-t"><b>' + n.nome + '</b> <small class="muted">' + n.papel + '</small><p>' + texto + '</p></div></div>'
+  );
+}
+
+/* ---------- o que cada guia diz ---------- */
+function bentoDica() {
+  var s = S,
+    exp = monthlyExp(),
+    tot = pv();
+  if (s.cash < exp * 3)
+    return 'Antes de arriscar, monte a reserva de emergência: uns 3 meses de gastos (' + fmt(exp * 3) + ') em algo seguro, como o Tesouro Selic. Primeiro a base, depois o risco.';
+  if (tot < 1)
+    return 'Comece simples: Tesouro Selic ou CDB com liquidez diária. Entenda o risco de cada coisa antes de partir para as ações.';
+  var maior = null,
+    mv = 0;
+  for (var id in s.port) {
+    var v = hv(id);
+    if (v > mv) {
+      mv = v;
+      maior = id;
+    }
+  }
+  if (maior && mv / tot > 0.5 && Object.keys(s.port).length > 0)
+    return Math.round((mv / tot) * 100) + '% da sua carteira está em ' + ASSET[maior].n + '. Se esse ativo cair, a carteira inteira sente. Diversificar reduz o estrago.';
+  var gerais = [
+    'Risco e retorno andam juntos. Quem promete muito ganho sem risco está vendendo ilusão.',
+    'Aportar todo mês, mesmo pouco, vale mais do que tentar adivinhar o melhor dia para comprar.',
+    'Juros compostos precisam de tempo. Quanto mais cedo você começa, menos precisa guardar.',
+    'Compare o rendimento com a inflação. Render menos que ela faz o seu dinheiro perder poder de compra.',
+  ];
+  return gerais[s.month % gerais.length];
+}
+function caioChamada() {
+  var s = S;
+  if (s.news && s.nextNews && s.nextNews.length)
+    return 'Plantão! ' + s.nextNews.length + ' manchetes saíram agora. Toque numa para ver como ela pode mexer com a bolsa. Nem tudo se confirma.';
+  return 'Sem o Jornal Financeiro eu só posso contar o que já aconteceu. Assinando, você lê as manchetes antes do mercado se mexer.';
+}
+
+GUIAS_OK = true;
+avatarLoad();
+render();
+/* ==========================================================================
+ * 27 · RANKING DIÁRIO DA BOLSA DE VERDADE
+ * --------------------------------------------------------------------------
+ * Como funciona (o SQL está em docs/supabase-bolsa-ranking.sql):
+ *   - O jogo NUNCA manda o resultado. Manda só as ORDENS (comprar/vender, ativo, quantidade).
+ *   - Cada ordem entra na fila local (B.fila) e é enviada por bolsaSync(). O servidor só a apaga da fila
+ *     quando confirma o recebimento; se a internet cair, ela vai no próximo envio.
+ *   - À noite, depois do fechamento da B3, o servidor executa as ordens pelo preço de fechamento, cobra o
+ *     imposto igual ao do jogo e recalcula o rendimento. Por isso o número do ranking pode diferir um pouco
+ *     da tela da carteira, que usa o último preço.
+ *   - Só entra quem está com a conta Google conectada. Todo mundo começa com B_INICIAL (arquivo 15).
+ * As funções são declaradas com "function" (não "var") por causa da ordem dos arquivos: ver 26-guias.
+ * ========================================================================== */
+
+/* identificador da carteira: muda quando a pessoa zera e recomeça (o servidor então começa uma nova) */
+function bNovoCid() {
+  var a = new Uint8Array(8),
+    s = 'c';
+  try {
+    crypto.getRandomValues(a);
+  } catch (e) {
+    for (var i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+  }
+  for (var j = 0; j < a.length; j++) s += ('0' + a[j].toString(16)).slice(-2);
+  return s;
+}
+
+/* mesma regra do servidor */
+function bNickOk(n) {
+  return /^[A-Za-zÀ-ÿ0-9 ._-]{2,16}$/.test(n);
+}
+function bolsaNick() {
+  return String(lsGet(NICK) || (S && S.nick) || '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 16);
+}
+function bNickSalvar() {
+  var el = document.getElementById('bnick'),
+    n = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (!bNickOk(n)) {
+    toast('Use de 2 a 16 letras, números, espaço, ponto ou hífen.');
+    return;
+  }
+  try {
+    localStorage.setItem(NICK, n);
+  } catch (e) {}
+  toast('Apelido salvo.');
+  bRkAbrir();
+}
+
+function bErroTxt(e) {
+  return (
+    {
+      apelido: 'Escolha um apelido de 2 a 16 letras, números, espaço, ponto ou hífen para aparecer no ranking.',
+      apelido_invalido: 'Escolha um apelido de 2 a 16 letras, números, espaço, ponto ou hífen para aparecer no ranking.',
+      reinicio_cedo:
+        'Você zerou a carteira há pouco. O ranking aceita uma carteira nova por dia; suas ordens ficam na fila e entram depois.',
+      limite_diario: 'O ranking aceita até 200 ordens por dia. As outras entram amanhã.',
+      login: 'Sua conexão com a conta expirou. Entre de novo para continuar no ranking.',
+      srv: 'Não deu para falar com o servidor agora. Tentamos de novo mais tarde.',
+    }[e] || 'Não foi possível sincronizar com o ranking agora.'
+  );
+}
+function bMotivoTxt(m) {
+  return (
+    {
+      caixa_insuficiente: 'faltou caixa no preço de fechamento',
+      sem_posicao: 'você não tinha essas ações',
+      sem_cotacao: 'sem cotação de fechamento',
+    }[m] || 'não foi possível executar'
+  );
+}
+function bDataCurta(iso) {
+  var p = String(iso || '').split('-');
+  return p.length === 3 ? p[2] + '/' + p[1] : '';
+}
+
+/* Envia as ordens da fila, o apelido e o avatar; guarda o estado que o servidor devolve. cb roda no fim. */
+function bolsaSync(cb) {
+  var B = bLoad();
+  function fim() {
+    if (cb) cb();
+  }
+  if (!B || !B.cid || !authLogged() || !useSB() || bSyncing) return fim();
+  var nick = bolsaNick();
+  if (!bNickOk(nick)) {
+    B.srvErr = 'apelido';
+    bSave(B);
+    return fim();
+  }
+  var lote = (B.fila || [])
+      .filter(function (o) {
+        return BSEC[o.t];
+      })
+      .slice(0, 50),
+    ate = lote.length ? lote[lote.length - 1].seq : 0;
+  bSyncing = true;
+  sbAuth('rpc/bolsa_sincronizar', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: {
+      p_cid: B.cid,
+      p_ordens: lote,
+      p_nick: nick,
+      p_avatar: avatarExiste() ? avEncode(avSt) : null,
+    },
+  }).then(
+    function (r) {
+      bSyncing = false;
+      var Bn = bLoad();
+      if (!Bn || Bn.cid !== B.cid) return fim();
+      var sobrou = false;
+      if (r && r.ok) {
+        Bn.fila = (Bn.fila || []).filter(function (o) {
+          return o.seq > ate;
+        });
+        Bn.srv = {
+          fech: r.fechamentos,
+          n: r.n_exec,
+          total: +r.total,
+          rent: +r.rent,
+          dia: r.ultimo_dia,
+          pend: r.pendentes,
+          rec: r.recusadas || [],
+        };
+        Bn.srvErr = '';
+        sobrou = Bn.fila.length > 0;
+      } else {
+        Bn.srvErr = (r && r.erro) || 'srv';
+        if (r && (r.erro === 'ordem_invalida' || r.erro === 'ordens_invalidas')) Bn.fila = [];
+      }
+      bSave(Bn);
+      if (startView === 'bolsa') render();
+      if (sobrou) return bolsaSync(cb);
+      fim();
+    },
+    function (st) {
+      bSyncing = false;
+      var Bn = bLoad();
+      if (Bn && Bn.cid === B.cid && st === 401) {
+        Bn.srvErr = 'login';
+        bSave(Bn);
+      }
+      fim();
+    }
+  );
+}
+
+/* abrir a aba: manda o que está na fila e busca o ranking */
+function bRkAbrir() {
+  bolsaSync(bRkLoad);
+}
+function bRkLoad() {
+  if (!authLogged() || !useSB()) return;
+  if (bRk.loading) return;
+  bRk.loading = true;
+  bRk.err = '';
+  if (startView === 'bolsa') render();
+  sbAuth('rpc/bolsa_ranking', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: { p_limit: 50 },
+  }).then(
+    function (rows) {
+      bRk.rows = rows || [];
+      bRk.loading = false;
+      bRk.at = Date.now();
+      if (startView === 'bolsa') render();
+    },
+    function (st) {
+      bRk.loading = false;
+      bRk.err = st === 401 ? 'login' : 'srv';
+      if (startView === 'bolsa') render();
+    }
+  );
+}
+
+/* uma linha na aba Carteira com o resultado oficial do ranking */
+function bStatusLinha(B) {
+  if (!B.cid) return '';
+  var s = B.srv,
+    n = (B.fila || []).length;
+  var h = '';
+  if (s && s.dia)
+    h +=
+      '<p class="muted sm" style="text-align:center;margin:0 0 8px">🏆 No ranking, no fechamento de ' +
+      bDataCurta(s.dia) +
+      ': <b>' +
+      pct(s.rent) +
+      '</b></p>';
+  if (n)
+    h +=
+      '<p class="muted sm" style="text-align:center;margin:0 0 8px">' +
+      (authLogged()
+        ? n + (n === 1 ? ' ordem' : ' ordens') + ' esperando para ir ao ranking.'
+        : IS_APP
+        ? 'Entre com sua conta Google (aba Ranking) para as suas ordens valerem no ranking.'
+        : 'O ranking diário é só no app Android.') +
+      '</p>';
+  return h;
+}
+
+function bRankHtml(B) {
+  var h =
+    '<div class="card"><h3>🏆 Ranking diário</h3><p class="muted sm">Todo mundo começa com ' +
+    fmt(B_INICIAL) +
+    '. A classificação é pelo rendimento e atualiza uma vez por dia, depois do fechamento da B3. As ordens valem pelo preço de fechamento. Para aparecer: 3 fechamentos e pelo menos 1 ordem executada.</p></div>';
+  if (!IS_APP)
+    return (
+      h +
+      '<div class="card"><h3>O ranking é só no app</h3><p class="muted sm">O login com Google, que liga o ranking à sua conta, existe só no app Android. Aqui no site você pode jogar a Bolsa normalmente, mas as suas ordens não entram na classificação.</p>' +
+      (PLAY_URL
+        ? '<div class="stack"><a class="btn primary center" style="display:block;text-decoration:none" href="' +
+          PLAY_URL +
+          '" target="_blank" rel="noopener">📲 Baixar na Play Store</a></div>'
+        : '') +
+      '</div>'
+    );
+  if (!authLogged())
+    return (
+      h +
+      '<div class="card"><h3>Entre na sua conta</h3><p class="muted sm">O ranking é só para quem entrou com o Google. Assim a sua posição fica com você, em qualquer aparelho.</p><div class="stack"><button class="btn primary center" data-act="google_login">Entrar com Google</button></div></div>'
+    );
+  if (!B.cid)
+    return (
+      h +
+      '<div class="card"><h3>Sua carteira é de antes do ranking</h3><p class="muted sm">Ela começou com ' +
+      fmt2(B.start) +
+      ' e não dá para conferir as ordens antigas. Para disputar, zere e comece de novo com ' +
+      fmt(B_INICIAL) +
+      '.</p><div class="stack"><button class="btn center" data-act="b_menu">Zerar a carteira…</button></div></div>'
+    );
+
+  var s = B.srv,
+    st = '';
+  if (!s) st = '<p class="muted sm">Sincronizando com o servidor…</p>';
+  else {
+    st +=
+      '<div class="kv"><span>Seu resultado no ranking</span><b>' +
+      (s.dia ? pct(s.rent) : '—') +
+      '</b></div>' +
+      '<div class="kv"><span>Fechamentos</span><b>' +
+      s.fech +
+      '</b></div>';
+    if (!s.dia)
+      st +=
+        '<p class="muted sm">A primeira avaliação sai hoje à noite, depois do fechamento do mercado.</p>';
+    else if (s.fech < 3)
+      st +=
+        '<p class="muted sm">Faltam ' +
+        (3 - s.fech) +
+        (3 - s.fech === 1 ? ' fechamento' : ' fechamentos') +
+        ' para você aparecer.</p>';
+    else if (s.n < 1)
+      st += '<p class="muted sm">Faça pelo menos uma compra para aparecer no ranking.</p>';
+    if (s.pend)
+      st +=
+        '<p class="muted sm">' +
+        s.pend +
+        (s.pend === 1 ? ' ordem executa' : ' ordens executam') +
+        ' no próximo fechamento.</p>';
+    (s.rec || []).forEach(function (o) {
+      st +=
+        '<p class="sm">⚠️ ' +
+        (o.side === 'buy' ? 'Compra' : 'Venda') +
+        ' de ' +
+        o.q +
+        ' ' +
+        esc(o.t) +
+        ' recusada: ' +
+        bMotivoTxt(o.motivo) +
+        '.</p>';
+    });
+  }
+  if (B.srvErr) st += '<div class="err">' + esc(bErroTxt(B.srvErr)) + '</div>';
+  h += '<div class="card">' + st + '</div>';
+
+  h +=
+    '<div class="card"><div class="field"><label for="bnick">Seu apelido no ranking</label><input id="bnick" class="input" maxlength="16" autocomplete="off" value="' +
+    esc(bolsaNick()) +
+    '"></div><div class="stack"><button class="btn center" data-act="b_nick">Salvar apelido</button></div></div>';
+
+  if (bRk.loading && !bRk.rows) return h + '<div class="card"><p class="muted">Carregando o ranking…</p></div>';
+  if (bRk.err)
+    return (
+      h +
+      '<div class="card"><p>' +
+      esc(bErroTxt(bRk.err)) +
+      '</p><div class="stack"><button class="btn center" data-act="b_rk_reload">Tentar de novo</button></div></div>'
+    );
+  var rows = bRk.rows || [],
+    medal = ['🥇', '🥈', '🥉'];
+  h += '<div class="card">';
+  if (!rows.length)
+    h +=
+      '<p class="muted">Ninguém no ranking ainda. Os primeiros aparecem depois de 3 fechamentos.</p>';
+  rows.forEach(function (r) {
+    if (r.sou_eu && r.pos > 50) h += '<p class="muted sm" style="text-align:center;margin:2px 0">⋯</p>';
+    h +=
+      '<div class="rk-row' +
+      (r.sou_eu ? ' me' : '') +
+      '"><div class="rk-pos">' +
+      (r.pos <= 3 ? medal[r.pos - 1] : r.pos) +
+      '</div>' +
+      rankAv(r.avatar) +
+      '<div class="rk-name">' +
+      esc(r.nick) +
+      (r.sou_eu ? ' <span class="muted sm">(você)</span>' : '') +
+      '</div><div class="rk-time">' +
+      pct(+r.rent) +
+      '<small>' +
+      r.fechamentos +
+      (r.fechamentos === 1 ? ' fechamento' : ' fechamentos') +
+      '</small></div></div>';
+  });
+  h += '</div>';
+  if (bRk.at)
+    h +=
+      '<div class="stack"><button class="btn center" data-act="b_rk_reload">Atualizar</button></div>';
+  return h;
 }
 })();
 </script>
