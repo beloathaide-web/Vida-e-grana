@@ -1966,6 +1966,30 @@ select,
   text-align: center;
   background: color-mix(in srgb, var(--card) 55%, transparent);
 }
+/* botão "?" dos indicadores e janela de explicação */
+.ind-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: middle;
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1.5px solid var(--brand);
+  border-radius: 50%;
+}
+.ind-card p {
+  margin: 0 0 8px;
+}
+.ind-card p:last-child {
+  margin: 0;
+}
 /* LAYOUT DE COMPUTADOR: colunas e janelas centrais em telas largas */
 
 /* ===== Layout de computador (tela larga) ===== */
@@ -3393,6 +3417,36 @@ var LESSONS = {
     t: 'Liberdade financeira',
     b: 'É quando seus investimentos pagam seus gastos sem você precisar trabalhar. Conta prática: com um patrimônio de 300 vezes os gastos mensais dá para retirar uns 4% ao ano sem acabar com o dinheiro. R$ 1 milhão rende cerca de R$ 3.300 por mês nessa conta: para quem gasta R$ 3.000 já é liberdade, para quem gasta R$ 8.000 ainda falta chão.',
     k: 'Chegue a R$ 1 milhão.',
+  },
+  ind_pl: {
+    e: '🔎',
+    t: 'Preço não é valor',
+    b: 'Ação cara ou barata não se mede pelo preço em reais, e sim pelo que a empresa lucra. O P/L divide o preço pelo lucro por ação: P/L 8 quer dizer 8 anos de lucro. Toque no "?" ao lado de cada indicador para ver a conta.',
+    k: 'Abra os detalhes de uma ação.',
+  },
+  ind_dy: {
+    e: '💸',
+    t: 'Dividend yield',
+    b: 'O DY mostra quanto a ação pagou de dividendos no ano, comparado ao preço. Ação a R$ 40 que pagou R$ 2,40 tem DY de 6%. Compare com a Selic: se a renda fixa paga mais, o risco da ação compensa?',
+    k: 'Compre uma ação que paga dividendos.',
+  },
+  ind_pvp_roe: {
+    e: '🏗️',
+    t: 'P/VP e ROE',
+    b: 'O P/VP compara o preço com o patrimônio da empresa: abaixo de 1, você paga menos que ela tem. O ROE mostra quanto ela lucra sobre esse patrimônio: acima de 15% é bom. Uma empresa com P/VP baixo e ROE alto é rara e interessante.',
+    k: 'Abra os detalhes de 3 ações.',
+  },
+  ind_graham: {
+    e: '🧓',
+    t: 'A fórmula de Graham',
+    b: 'Benjamin Graham, professor de Warren Buffett, propôs um valor justo simples: raiz de 22,5 × LPA × VPA. Se o preço está bem abaixo, há margem de segurança. Funciona para empresas estáveis e lucrativas; para as que crescem rápido ou dão prejuízo, não.',
+    k: 'Abra os detalhes de 5 ações.',
+  },
+  ind_armadilha: {
+    e: '🪤',
+    t: 'A armadilha da ação barata',
+    b: 'Ação com nota de preço alta pode estar barata por um motivo: lucro em queda, dívida grande, setor em crise. Antes de comprar, olhe a qualidade (ROE, margem, dívida) e as notícias. Barato pode ficar mais barato.',
+    k: 'Compre uma ação com nota de preço 8 ou mais.',
   },
 };
 /* ==========================================================================
@@ -5834,9 +5888,11 @@ function market() {
     else if (a.id === 'cdb') r = sm * 1.05;
     else if (a.id === 'poup') r = s.selic < 0.085 ? sm * 0.7 : 0.005;
     else r = a.alpha + a.beta * M + (a.sector && sh[a.sector] ? sh[a.sector] : 0) + a.sig * gauss();
+    if (FUND0[a.id]) r += fundPuxa(a.id); // o preço "lembra" do lucro da empresa (31-indicadores.js)
     r = Math.max(r, a.id === 'crpc' ? -0.5 : -0.4);
     s.prices[a.id] *= 1 + r;
     s.last[a.id] = r;
+    if (FUND0[a.id]) fundMes(a.id, a.sector && sh[a.sector] ? sh[a.sector] : 0);
     var hs = s.hist[a.id];
     hs.push(s.prices[a.id]);
     if (hs.length > 36) hs.shift();
@@ -6733,7 +6789,21 @@ function act(a, d, inModal) {
       break;
     case 'asset':
       modalQ.unshift({ type: 'asset', id: d.id });
+      if (FUND0[d.id]) {
+        S.indViews = S.indViews || {};
+        S.indViews[d.id] = 1;
+        var nv = Object.keys(S.indViews).length;
+        if (nv >= 1) unlock('ind_pl');
+        if (nv >= 3) unlock('ind_pvp_roe');
+        if (nv >= 5) unlock('ind_graham');
+      }
       refresh();
+      break;
+    case 'ind_help':
+      indAbrir(d.k);
+      break;
+    case 'ind_voltar':
+      indVoltar();
       break;
     case 'lessonv':
       modalQ.unshift({ type: 'lessonv', id: d.id });
@@ -7363,7 +7433,12 @@ function doTrade() {
     S.everInvested = true;
     unlock('juros_compostos');
     if (a.id === 'poup' || a.id === 'selic') unlock('selic');
-    else if (a.tipo === 'Ação') unlock('acao');
+    else if (a.tipo === 'Ação') {
+      unlock('acao');
+      if (a.div) unlock('ind_dy');
+      var ni = FUND0[a.id] ? bNotaPreco(jogoIndicadores(a.id)).media : null;
+      if (ni != null && ni >= 8) unlock('ind_armadilha');
+    }
     else if (a.tipo === 'ETF') unlock('etf');
     else if (a.tipo === 'Fundo imobiliário') unlock('fii');
     else if (a.tipo === 'Cripto') unlock('risco');
@@ -8485,6 +8560,7 @@ function modalHTML(m) {
       aa.desc +
       (aa.div ? ' Paga dividendos.' : '') +
       '</p>' +
+      jogoAnaliseHtml(m.id) +
       (hd
         ? '<div class="hold">Você tem <b>' +
           fmt(va) +
@@ -9231,6 +9307,8 @@ function modalHTML(m) {
       ' com ' +
       fmt2(Bm.start) +
       '.</p><div class="stack"><button class="btn center" data-act="b_exit_m">Voltar ao início</button><button class="btn center" data-act="b_reset">Zerar carteira e começar de novo</button><button class="btn primary center" data-act="close">Continuar</button></div>';
+  } else if (m.type === 'ind') {
+    h = indHelpHtml(m);
   } else if (m.type === 'box_new') {
     h = boxNewHtml();
   } else if (m.type === 'box') {
@@ -14002,6 +14080,10 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     avEncode: avEncode,
     avDecode: avDecode,
     rankAvatarSalvar: rankAvatarSalvar,
+    jogoIndicadores: jogoIndicadores,
+    puxa: function (x) {
+      FUND_PUXA = x;
+    },
     bqEnvelhecer: function (ms) {
       BQ.at -= ms;
     },
@@ -14031,7 +14113,10 @@ window.vgGoogleLoginResult = function (json) {
   var r;
   try { r = JSON.parse(json); } catch (x) { r = { error: 'parse' }; }
   if (!r || !r.idToken) {
-    if (!r || r.error !== 'cancelled') toast('Erro ao entrar. Tente novamente.');
+    // "cancelado" também é o que o Android devolve quando o SHA-1 da chave da Play não está
+    // no Google Cloud; por isso mostra sempre uma mensagem, com o detalhe para diagnóstico.
+    var det = r && r.detail ? ' (' + String(r.detail).slice(0, 80) + ')' : '';
+    toast(r && r.error === 'cancelled' ? 'Login não concluído' + det : 'Erro ao entrar' + det + '. Tente novamente.');
     render();
     return;
   }
@@ -14049,10 +14134,11 @@ window.vgGoogleLoginResult = function (json) {
         name: (session.user.user_metadata || {}).full_name || session.user.email || 'Usuário',
       });
       toast('✅ Conectado: ' + authName());
+      render();
       cloudSync();
     })
-    .catch(function () {
-      toast('Erro ao conectar conta. Tente novamente.');
+    .catch(function (st) {
+      toast('Erro ao conectar conta (' + (typeof st === 'number' ? 'servidor ' + st : 'rede') + '). Tente novamente.');
       render();
     });
 };
@@ -15667,33 +15753,32 @@ function bQualTxt(v, bom, ruim, inverso, suf) {
   return '<b class="' + cls + '">' + v.toFixed(1).replace('.', ',') + (suf || '') + '</b>';
 }
 
-/* seção da ficha da ação: completa para assinantes, convite para os demais */
-function bProHtml(t) {
-  if (bTipo(t) !== 'acao') return '';
-  if (!premiumAtivo()) {
-    // prévia borrada: a estrutura da análise aparece, os números ficam escondidos (não vão nem para a tela)
-    var convite = planoDisponivel()
-      ? '<button class="btn gold center" data-act="energia_plano">💎 Desbloquear com a versão Pro</button>'
-      : '<p class="sm" style="margin:0"><b>Disponível no app, na versão Pro.</b></p>';
-    var linhas = ['P/L', 'P/VP', 'EV/EBITDA', 'Dividend yield', 'Graham']
-      .map(function (n, i) {
-        return '<div class="bq-crit"><span>' + n + ' <small class="muted">?</small></span><div class="bar"><i style="width:' + [70, 45, 85, 60, 30][i] + '%"></i></div><b>?</b></div>';
-      })
-      .join('');
-    return (
-      '<div class="bq-pro bloqueado"><div class="bq-previa" aria-hidden="true"><div class="bq-nota-top"><b>📊 Nota de preço</b><b class="bq-nota-n">?,?</b></div>' +
-      linhas +
-      '<div class="bq-qual"><b>Qualidade</b><div class="kv"><span>ROE</span><b>??%</b></div><div class="kv"><span>Margem líquida</span><b>??%</b></div></div></div>' +
-      '<div class="bq-cadeado"><b>🔒 Análise da ação</b><p class="sm" style="margin:4px 0 8px">Nota de 0 (cara) a 10 (barata), P/L, P/VP, EV/EBITDA, dividendos, Graham e a qualidade da empresa.</p>' +
-      convite +
-      '</div></div>'
-    );
-  }
-  var I = bIndicadores(t);
-  if (!I) return '<div class="bq-pro"><b>📊 Análise da ação</b><p class="muted sm">Ainda sem dados desta empresa. Eles são atualizados uma vez por semana.</p></div>';
+/* prévia borrada: a estrutura da análise aparece, os números ficam escondidos (não vão nem para a tela) */
+function bAnalisePrevia() {
+  var convite = planoDisponivel()
+    ? '<button class="btn gold center" data-act="energia_plano">💎 Desbloquear com a versão Pro</button>'
+    : '<p class="sm" style="margin:0"><b>Disponível no app, na versão Pro.</b></p>';
+  var linhas = ['P/L', 'P/VP', 'EV/EBITDA', 'Dividend yield', 'Graham']
+    .map(function (n, i) {
+      return '<div class="bq-crit"><span>' + n + ' <small class="muted">?</small></span><div class="bar"><i style="width:' + [70, 45, 85, 60, 30][i] + '%"></i></div><b>?</b></div>';
+    })
+    .join('');
+  return (
+    '<div class="bq-pro bloqueado"><div class="bq-previa" aria-hidden="true"><div class="bq-nota-top"><b>📊 Nota de preço</b><b class="bq-nota-n">?,?</b></div>' +
+    linhas +
+    '<div class="bq-qual"><b>Qualidade</b><div class="kv"><span>ROE</span><b>??%</b></div><div class="kv"><span>Margem líquida</span><b>??%</b></div></div></div>' +
+    '<div class="bq-cadeado"><b>🔒 Análise da ação</b><p class="sm" style="margin:4px 0 8px">Nota de 0 (cara) a 10 (barata), P/L, P/VP, EV/EBITDA, dividendos, Graham e a qualidade da empresa.</p>' +
+    convite +
+    '</div></div>'
+  );
+}
+/* análise completa (versão Pro): nota de preço, cada indicador com a sua nota e o "?", e o quadro de qualidade */
+function bAnaliseCorpo(I) {
   var N = bNotaPreco(I),
     h =
-      '<div class="bq-pro"><div class="bq-nota-top"><div><b>📊 Nota de preço</b><p class="muted sm" style="margin:2px 0 0">' +
+      '<div class="bq-pro"><div class="bq-nota-top"><div><b>📊 Nota de preço</b> ' +
+      indQ('nota_preco') +
+      '<p class="muted sm" style="margin:2px 0 0">' +
       (N.media == null ? 'Sem dados suficientes' : bRotuloNota(N.media)) +
       '</p></div><b class="bq-nota-n ' +
       (N.media >= 6 ? 'up' : N.media < 4 ? 'dn' : '') +
@@ -15706,7 +15791,9 @@ function bProHtml(t) {
       p.n +
       ' <small class="muted">' +
       bFmtInd(p.n, p.v) +
-      '</small></span><div class="bar"><i style="width:' +
+      '</small> ' +
+      indQ(IND_DE_NOME[p.n]) +
+      '</span><div class="bar"><i style="width:' +
       p.nota * 10 +
       '%"></i></div><b>' +
       p.nota.toFixed(1).replace('.', ',') +
@@ -15731,24 +15818,37 @@ function bProHtml(t) {
     (I.fin ? ' Em bancos e seguradoras, EV/EBITDA e dívida/EBITDA não se aplicam.' : '') +
     '</p></details>' +
     '<div class="bq-qual"><b>Qualidade</b> <small class="muted">(não entra na nota de preço)</small>' +
-    '<div class="kv"><span>ROE</span>' +
+    '<div class="kv"><span>ROE ' +
+    indQ('roe') +
+    '</span>' +
     bQualTxt(I.roe, 15, 8, false, '%') +
-    '</div><div class="kv"><span>Margem líquida</span>' +
+    '</div><div class="kv"><span>Margem líquida ' +
+    indQ('margem') +
+    '</span>' +
     bQualTxt(I.margem, 15, 5, false, '%') +
     '</div>' +
     (I.fin
       ? ''
-      : '<div class="kv"><span>ROIC</span>' +
-        bQualTxt(I.roic, 12, 6, false, '%') +
-        '</div><div class="kv"><span>Dívida líquida / EBITDA</span>' +
+      : (I.roic != null
+          ? '<div class="kv"><span>ROIC ' + indQ('roic') + '</span>' + bQualTxt(I.roic, 12, 6, false, '%') + '</div>'
+          : '') +
+        '<div class="kv"><span>Dívida líquida / EBITDA ' +
+        indQ('divida') +
+        '</span>' +
         bQualTxt(I.divEbitda, 1.5, 3.5, true) +
         '</div>') +
     '</div><p class="muted sm" style="margin:6px 0 0">Dados de ' +
-    esc(
-      I.periodo.replace(/^ttm\s*/i, '12 meses até ').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1')
-    ) +
+    esc(I.periodo.replace(/^ttm\s*/i, '12 meses até ').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2/$1')) +
     '. Ação "barata" pode estar barata por um motivo: confira a qualidade e os riscos. Exercício educativo, não é recomendação de investimento.</p></div>';
   return h;
+}
+/* seção da ficha da ação na Bolsa de verdade: completa para assinantes, prévia para os demais */
+function bProHtml(t) {
+  if (bTipo(t) !== 'acao') return '';
+  if (!premiumAtivo()) return bAnalisePrevia();
+  var I = bIndicadores(t);
+  if (!I) return '<div class="bq-pro"><b>📊 Análise da ação</b><p class="muted sm">Ainda sem dados desta empresa. Eles são atualizados uma vez por semana.</p></div>';
+  return bAnaliseCorpo(I);
 }
 
 /* busca os fundamentos uma vez por abertura (mudam só uma vez por semana) */
@@ -15767,6 +15867,260 @@ function bFundCarregar() {
       bFundBusca = 0;
     }
   );
+}
+/* ==========================================================================
+ * 31 · INDICADORES: EXPLICAÇÕES E EMPRESAS SIMULADAS DO JOGO PRINCIPAL
+ * --------------------------------------------------------------------------
+ * 1) IND_INFO: o que é cada indicador, a conta, como ler, um exemplo resolvido e os cuidados.
+ *    Abre pelo botão "?" (ind_help) no jogo e na Bolsa de verdade.
+ * 2) Empresas simuladas: cada ação do jogo tem um "balanço" (S.fund[id]) com lucro por ação (LPA),
+ *    patrimônio por ação (VPA), EBITDA e dívida por ação, que mudam todo mês:
+ *      lucro  ← crescimento da empresa + metade do choque do setor (notícias) + sorte
+ *      VPA    ← soma o lucro que a empresa não distribui (ou desconta o prejuízo)
+ *    E o preço "lembra" do valor: fora do P/L justo do setor, ele volta devagar (meia-vida de uns
+ *    5 anos). Assim ler indicadores vale a pena no jogo, como na vida real, mas sem garantia.
+ * 3) Análise na janela do ativo: P/L, LPA e DY para todos; o resto (nota de preço, P/VP,
+ *    EV/EBITDA, Graham, qualidade) na versão Pro, com prévia borrada para quem não assina.
+ * ========================================================================== */
+
+var IND_INFO = {
+  pl: {
+    t: 'P/L: preço sobre lucro',
+    que: 'Quantos anos de lucro da empresa você paga ao comprar a ação, se o lucro ficasse igual.',
+    conta: 'P/L = preço da ação ÷ lucro por ação (LPA)',
+    ler: 'Abaixo de 10 costuma ser barato. De 10 a 20, normal. Acima de 20, caro, ou uma empresa que o mercado acha que vai crescer muito.',
+    ex: 'Ação a R$ 40 e lucro de R$ 5 por ação: 40 ÷ 5 = P/L 8. Você paga 8 anos de lucro.',
+    cuidado: 'Com prejuízo, o P/L não faz sentido. Um ano de lucro fora do normal engana. Compare com empresas do mesmo setor.',
+  },
+  lpa: {
+    t: 'LPA e VPA',
+    que: 'LPA é o lucro dos últimos 12 meses dividido pelo número de ações. VPA é o patrimônio líquido (o que sobra dos bens depois de pagar as dívidas) dividido pelo número de ações.',
+    conta: 'LPA = lucro líquido ÷ nº de ações · VPA = patrimônio líquido ÷ nº de ações',
+    ler: 'São a base de quase todos os outros indicadores. LPA crescendo ano após ano é bom sinal.',
+    ex: 'Lucro de R$ 1 bilhão e 200 milhões de ações: LPA = R$ 5. Patrimônio de R$ 6 bilhões: VPA = R$ 30.',
+    cuidado: 'LPA negativo é prejuízo. Recompra ou emissão de ações muda o número de ações e mexe nos dois.',
+  },
+  pvp: {
+    t: 'P/VP: preço sobre valor patrimonial',
+    que: 'Quanto você paga por cada real de patrimônio da empresa.',
+    conta: 'P/VP = preço da ação ÷ VPA',
+    ler: 'Abaixo de 1, você paga menos que o patrimônio contábil. Entre 1 e 2, normal. Muito acima, caro ou empresa que vale pelo que sabe fazer, não pelo que tem.',
+    ex: 'Ação a R$ 30 e VPA de R$ 20: 30 ÷ 20 = P/VP 1,5.',
+    cuidado: 'Empresas de tecnologia e serviços têm poucos bens, então P/VP alto é natural. Em bancos, é um dos indicadores mais usados.',
+  },
+  ev_ebitda: {
+    t: 'EV/EBITDA',
+    que: 'Compara o valor da empresa inteira, incluindo as dívidas, com o caixa que a operação gera.',
+    conta: 'EV = valor de mercado + dívida líquida · EV/EBITDA = EV ÷ EBITDA (lucro antes de juros, impostos, depreciação e amortização)',
+    ler: 'Abaixo de 6 costuma ser barato. De 6 a 10, normal. Acima de 10, caro.',
+    ex: 'Valor de mercado de R$ 80 bi e dívida líquida de R$ 20 bi: EV = R$ 100 bi. EBITDA de R$ 20 bi: EV/EBITDA = 5.',
+    cuidado: 'Não serve para bancos e seguradoras. A vantagem sobre o P/L é que enxerga a dívida.',
+  },
+  dy: {
+    t: 'Dividend yield (DY)',
+    que: 'Quanto a ação pagou de dividendos nos últimos 12 meses, comparado ao preço.',
+    conta: 'DY = dividendos por ação em 12 meses ÷ preço da ação',
+    ler: 'Acima de 6% ao ano é alto. Compare com a Selic: renda fixa sem risco paga isso hoje?',
+    ex: 'A empresa pagou R$ 2,40 por ação no ano e a ação custa R$ 40: 2,40 ÷ 40 = 6%.',
+    cuidado: 'DY alto pode vir de um preço que despencou ou de um dividendo extra que não se repete.',
+  },
+  roe: {
+    t: 'ROE: retorno sobre o patrimônio',
+    que: 'Quanto a empresa lucra para cada real de patrimônio dos acionistas. Mede eficiência.',
+    conta: 'ROE = lucro líquido ÷ patrimônio líquido',
+    ler: 'Acima de 15% é bom. Abaixo de 8%, fraco: a renda fixa paga quase isso sem risco.',
+    ex: 'Lucro de R$ 3 bi e patrimônio de R$ 15 bi: 3 ÷ 15 = ROE de 20%.',
+    cuidado: 'Muita dívida infla o ROE. Olhe junto com a dívida.',
+  },
+  margem: {
+    t: 'Margem líquida',
+    que: 'Quanto sobra de lucro de cada R$ 100 vendidos.',
+    conta: 'Margem líquida = lucro líquido ÷ receita',
+    ler: 'Varia muito por setor: varejo costuma ter 2% a 5%, software passa de 20%. Compare dentro do setor.',
+    ex: 'Receita de R$ 10 bi e lucro de R$ 1,5 bi: margem de 15%.',
+    cuidado: 'Margem caindo ano após ano é sinal de concorrência apertando.',
+  },
+  divida: {
+    t: 'Dívida líquida / EBITDA',
+    que: 'Quantos anos de geração de caixa a empresa levaria para pagar a dívida.',
+    conta: 'Dívida líquida = dívidas − caixa · indicador = dívida líquida ÷ EBITDA',
+    ler: 'Abaixo de 1,5, confortável. Acima de 3,5, preocupante, principalmente com juros altos. Negativo: tem mais caixa que dívida.',
+    ex: 'Dívida líquida de R$ 6 bi e EBITDA de R$ 3 bi: 6 ÷ 3 = 2 anos.',
+    cuidado: 'Não serve para bancos, que vivem de emprestar dinheiro.',
+  },
+  roic: {
+    t: 'ROIC: retorno sobre o capital investido',
+    que: 'Quanto a empresa lucra sobre todo o dinheiro investido nela, dos sócios e dos credores.',
+    conta: 'ROIC = lucro operacional depois de impostos ÷ (patrimônio + dívida)',
+    ler: 'Acima de 12% é bom: a empresa cria valor. Abaixo do custo da dívida, destrói valor.',
+    ex: 'Lucro operacional de R$ 1,2 bi e capital investido de R$ 10 bi: ROIC de 12%.',
+    cuidado: 'Muda bastante entre setores; compare empresas parecidas.',
+  },
+  graham: {
+    t: 'Fórmula de Graham',
+    que: 'Um "valor justo" simples criado por Benjamin Graham, o professor de Warren Buffett, para empresas estáveis e lucrativas.',
+    conta: 'Valor justo = √(22,5 × LPA × VPA). O 22,5 vem de P/L 15 × P/VP 1,5, os limites que Graham aceitava pagar.',
+    ler: 'Se o valor justo está bem acima do preço, há uma "margem de segurança". Abaixo do preço, a ação está cara pela fórmula.',
+    ex: 'LPA de R$ 4 e VPA de R$ 25: √(22,5 × 4 × 25) = √2.250 = R$ 47,43. Com a ação a R$ 35, a margem é de +35%.',
+    cuidado: 'Não funciona com prejuízo nem para empresas que crescem rápido. É um ponto de partida, não uma resposta.',
+  },
+  nota_preco: {
+    t: 'Nota de preço (0 a 10)',
+    que: 'Uma nota do jogo que junta os indicadores de preço numa escala: 10 é barata, 0 é cara.',
+    conta: 'Cada indicador (P/L, P/VP, EV/EBITDA, DY e Graham) vira uma nota de 0 a 10 por faixas, e a nota final é a média.',
+    ler: '8 ou mais: barata. 6 a 8: preço atrativo. 4 a 6: preço justo. Abaixo de 4: cara.',
+    ex: 'P/L 4 (nota 10), P/VP 1 (nota 8), EV/EBITDA 3 (10), DY 9% (9) e Graham +100% (10): média 9,4, "barata".',
+    cuidado: 'Barata não quer dizer boa. Muitas vezes o mercado sabe de um problema: dívida, lucro em queda, governo. Por isso a qualidade vem separada.',
+  },
+};
+
+function indHelpHtml(m) {
+  var I = IND_INFO[m.k];
+  if (!I) return '<div class="stack"><button class="btn center" data-act="ind_voltar">Voltar</button></div>';
+  return (
+    '<div class="em">📐</div><h2>' +
+    I.t +
+    '</h2><p>' +
+    I.que +
+    '</p><div class="card ind-card"><p><b>A conta</b><br>' +
+    I.conta +
+    '</p><p><b>Como ler</b><br>' +
+    I.ler +
+    '</p><p><b>Exemplo</b><br>' +
+    I.ex +
+    '</p><p><b>Cuidado</b><br>' +
+    I.cuidado +
+    '</p></div><div class="stack"><button class="btn primary center" data-act="ind_voltar">Entendi</button></div>'
+  );
+}
+/* botão "?" ao lado de um indicador */
+function indQ(k) {
+  return '<button class="ind-q" data-act="ind_help" data-k="' + k + '" aria-label="O que é isso?">?</button>';
+}
+var IND_DE_NOME = { 'P/L': 'pl', 'P/VP': 'pvp', 'EV/EBITDA': 'ev_ebitda', 'Dividend yield': 'dy', Graham: 'graham' };
+
+/* ---------- empresas simuladas ---------- */
+/* perfil de cada ação do jogo: P/L justo do setor, P/VP inicial, EV/EBITDA inicial, dívida líq./EBITDA,
+ * fatia do lucro paga em dividendos, margem líquida (%), crescimento do lucro ao ano, sorte do lucro ao ano,
+ * fin = banco (sem EBITDA) */
+var FUND0 = {
+  ensl3: { pl: 9, pvp: 1.4, eve: 7, div: 3, payout: 0.6, mg: 18, g: 0.03, sig: 0.08 },
+  itna4: { pl: 8, pvp: 1.6, eve: 0, div: 0, payout: 0.45, mg: 15, g: 0.05, sig: 0.12, fin: true },
+  petl4: { pl: 5, pvp: 1.1, eve: 3.5, div: 1.2, payout: 0.5, mg: 22, g: 0.02, sig: 0.25 },
+  vlvd3: { pl: 7, pvp: 1.3, eve: 4.5, div: 0.8, payout: 0.5, mg: 25, g: 0.02, sig: 0.25 },
+  mgln3: { pl: 40, pvp: 2, eve: 12, div: 3.5, payout: 0, mg: 1.5, g: 0.1, sig: 0.45 },
+  nuvm3: { pl: 45, pvp: 8, eve: 30, div: -0.5, payout: 0, mg: 12, g: 0.2, sig: 0.3 },
+  rdvd3: { pl: 22, pvp: 3, eve: 11, div: 2.2, payout: 0.3, mg: 9, g: 0.08, sig: 0.12 },
+  agro3: { pl: 10, pvp: 1.5, eve: 6, div: 1.8, payout: 0.4, mg: 12, g: 0.04, sig: 0.3 },
+};
+var FUND_PUXA = 0.012; // força com que o preço volta para o valor (por mês, sobre o log da diferença)
+
+/* balanço da empresa (cria na hora, inclusive em saves antigos, a partir do preço atual) */
+function fundOf(id) {
+  var P = FUND0[id];
+  if (!P || !S) return null;
+  if (!S.fund) S.fund = {};
+  var f = S.fund[id];
+  if (!f) {
+    var px = S.prices[id];
+    f = S.fund[id] = {
+      lpa: px / P.pl,
+      ref: px / P.pl, // lucro "de tendência", sem a sorte do mês
+      vpa: px / P.pvp,
+      eb: P.fin ? 0 : px / (P.eve - P.div), // EBITDA por ação
+      mg: P.mg,
+    };
+  }
+  return f;
+}
+/* puxa o retorno do mês para o valor justo (P/L do setor × lucro de tendência) */
+function fundPuxa(id) {
+  var P = FUND0[id],
+    f = fundOf(id);
+  if (!f || f.ref <= 0) return 0;
+  var justo = P.pl * f.ref;
+  return FUND_PUXA * Math.log(justo / S.prices[id]);
+}
+/* um mês de vida da empresa; choque = efeito do setor no preço (notícias) */
+function fundMes(id, choque) {
+  var P = FUND0[id],
+    f = fundOf(id);
+  if (!f) return;
+  var tendencia = P.g / 12 + 0.5 * (choque || 0);
+  f.ref = Math.max(f.ref * (1 + tendencia), 0.01);
+  // sorte do mês: em empresas de margem baixa, pode virar prejuízo
+  f.lpa = f.lpa * (1 + tendencia) + (P.sig / Math.sqrt(12)) * f.ref * gauss();
+  f.lpa = f.lpa * 0.85 + f.ref * 0.15; // o lucro volta para a tendência
+  f.vpa += (f.lpa > 0 ? f.lpa * (1 - P.payout) : f.lpa) / 12;
+  if (f.vpa < 0.5) f.vpa = 0.5;
+  if (!P.fin) f.eb = Math.max(f.eb * (1 + tendencia) + 0.3 * (P.sig / Math.sqrt(12)) * f.eb * gauss(), 0.01);
+  f.mg = Math.max(-20, P.mg * (f.lpa / Math.max(f.ref, 0.01)));
+}
+
+/* indicadores no formato usado pela nota de preço (mesmo da Bolsa de verdade) */
+function jogoIndicadores(id) {
+  var P = FUND0[id],
+    f = fundOf(id),
+    px = S.prices[id],
+    a = ASSET[id];
+  if (!f) return null;
+  var divLiq = P.fin ? 0 : P.div * f.eb,
+    vi = f.lpa > 0 && f.vpa > 0 ? Math.sqrt(22.5 * f.lpa * f.vpa) : null;
+  return {
+    fin: !!P.fin,
+    periodo: 'últimos 12 meses',
+    lpa: f.lpa,
+    vpa: f.vpa,
+    pl: px / f.lpa,
+    pvp: px / f.vpa,
+    evEbitda: P.fin ? null : (px + divLiq) / f.eb,
+    dy: (a.div || 0) * 12 * 100,
+    roe: (f.lpa / f.vpa) * 100,
+    roic: null,
+    margem: f.mg,
+    divEbitda: P.fin ? null : P.div,
+    graham: vi,
+    grahamMargem: vi ? vi / px - 1 : null,
+  };
+}
+
+/* seção da janela do ativo no jogo */
+function jogoAnaliseHtml(id) {
+  if (!FUND0[id]) return '';
+  var I = jogoIndicadores(id);
+  if (!I) return '';
+  var dec = function (x, suf) {
+    return x == null ? '—' : x.toFixed(1).replace('.', ',') + (suf || '');
+  };
+  var h =
+    '<div class="bq-pro"><b>📊 Indicadores</b>' +
+    '<div class="kv"><span>P/L ' +
+    indQ('pl') +
+    '</span><b>' +
+    (I.lpa <= 0 ? 'prejuízo' : dec(I.pl)) +
+    '</b></div><div class="kv"><span>Lucro por ação (LPA) ' +
+    indQ('lpa') +
+    '</span><b>' +
+    fmt2(I.lpa) +
+    '</b></div><div class="kv"><span>Dividend yield ' +
+    indQ('dy') +
+    '</span><b>' +
+    dec(I.dy, '%') +
+    '</b></div></div>';
+  return h + (premiumAtivo() ? bAnaliseCorpo(I) : bAnalisePrevia());
+}
+
+/* ações do controlador */
+function indAbrir(k) {
+  cur = { type: 'ind', k: k, volta: cur };
+  drawModal();
+}
+function indVoltar() {
+  var v = cur && cur.volta;
+  if (v) {
+    cur = v;
+    drawModal();
+  } else closeModal();
 }
 })();
 </script>
