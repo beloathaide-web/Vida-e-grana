@@ -13913,13 +13913,13 @@ function refresh() {
   flush();
 }
 var tt = null;
-function toast(t) {
+function toast(t, ms) {
   $toast.textContent = t;
   $toast.classList.add('show');
   clearTimeout(tt);
   tt = setTimeout(function () {
     $toast.classList.remove('show');
-  }, 2600);
+  }, ms || 2600);
 }
 
 document.addEventListener('click', function (e) {
@@ -14108,6 +14108,64 @@ function authToken()  { var s = authGet(); return s ? s.access_token : null; }
 function authName()   { var s = authGet(); return s ? s.name : ''; }
 function authLogged() { return !!authToken(); }
 
+/* ---------- cada conta com o seu progresso no aparelho ----------
+ * O save do jogo, a carteira da Bolsa, o histórico, o avatar e o apelido são da conta.
+ * Ao sair, eles vão para uma "gaveta" da conta (chave@id) e o aparelho fica limpo;
+ * ao entrar, a gaveta daquela conta volta. Progresso de convidado (sem dono) segue para
+ * a primeira conta que entrar, como antes. */
+var CONTA_DONO = 'vidagrana-dono';
+function contaChaves() {
+  return [SAVE, BKEY, HKEY, AVATAR_KEY, 'vidagrana-nick'];
+}
+function contaGuardar(uid) {
+  contaChaves().forEach(function (k) {
+    try {
+      var v = localStorage.getItem(k);
+      if (uid) {
+        if (v != null) localStorage.setItem(k + '@' + uid, v);
+        else localStorage.removeItem(k + '@' + uid);
+      }
+      localStorage.removeItem(k);
+    } catch (e) {}
+  });
+  try { localStorage.removeItem(CONTA_DONO); } catch (e) {}
+  contaMemoriaLimpa();
+}
+function contaRestaurar(uid) {
+  contaChaves().forEach(function (k) {
+    try {
+      var v = localStorage.getItem(k + '@' + uid);
+      if (v != null) localStorage.setItem(k, v);
+    } catch (e) {}
+  });
+  contaMemoriaLimpa();
+}
+function contaApagarGaveta(uid) {
+  contaChaves().forEach(function (k) {
+    try { localStorage.removeItem(k + '@' + uid); } catch (e) {}
+  });
+}
+/* o que está em memória precisa acompanhar o aparelho */
+function contaMemoriaLimpa() {
+  S = null;
+  cur = null;
+  modalQ = [];
+  window._cloudRemote = null;
+  avatarReset();
+  avatarLoad();
+}
+/* chamado quando uma conta acaba de entrar */
+function contaEntrou(uid) {
+  var dono = lsGet(CONTA_DONO);
+  if (dono && dono !== uid) {
+    contaGuardar(dono); // progresso de outra conta: guarda na gaveta dela
+    contaRestaurar(uid);
+  } else if (!dono && !load()) {
+    contaRestaurar(uid);
+  }
+  try { localStorage.setItem(CONTA_DONO, uid); } catch (e) {}
+}
+
 /* Chamado pelo Android nativo após o fluxo do Google */
 window.vgGoogleLoginResult = function (json) {
   var r;
@@ -14115,8 +14173,8 @@ window.vgGoogleLoginResult = function (json) {
   if (!r || !r.idToken) {
     // "cancelado" também é o que o Android devolve quando o SHA-1 da chave da Play não está
     // no Google Cloud; por isso mostra sempre uma mensagem, com o detalhe para diagnóstico.
-    var det = r && r.detail ? ' (' + String(r.detail).slice(0, 80) + ')' : '';
-    toast(r && r.error === 'cancelled' ? 'Login não concluído' + det : 'Erro ao entrar' + det + '. Tente novamente.');
+    var det = r && r.detail ? ' (' + String(r.detail).slice(0, 240) + ')' : '';
+    toast(r && r.error === 'cancelled' ? 'Login não concluído' + det : 'Erro ao entrar' + det + '. Tente novamente.', det ? 12000 : 0);
     render();
     return;
   }
@@ -14127,6 +14185,7 @@ window.vgGoogleLoginResult = function (json) {
   })
     .then(function (res) { return res.ok ? res.json() : Promise.reject(res.status); })
     .then(function (session) {
+      contaEntrou(session.user.id);
       authPut({
         access_token: session.access_token,
         refresh_token: session.refresh_token,
@@ -14271,6 +14330,9 @@ function loginConvidado() {
 }
 
 function authLogout() {
+  if (S) save();
+  cloudSave(load()); // última cópia na nuvem antes de limpar o aparelho
+  contaGuardar(authUser());
   authClear();
   if (window.VGNative && VGNative.googleSignOut) VGNative.googleSignOut();
   startView = 'home';
@@ -14316,6 +14378,9 @@ function authDeleteAccount() {
       return authRefresh().then(rpcDeleteAccount);
     })
     .then(function () {
+      var uid = authUser();
+      contaGuardar(null);
+      if (uid) contaApagarGaveta(uid);
       authClear();
       if (window.VGNative && VGNative.googleSignOut) VGNative.googleSignOut();
       window._delBusy = false;
@@ -14719,6 +14784,9 @@ var avTab = 'skin';
 var avLim = { face: 6, skinG: 3, skinT: 3, hair: 5, hairC: HAIRC.length, top: 3, topC: TOPC.length, bottom: 3, bottomC: BOTC.length };
 var $avStage, $avWrap, $avPanel, $avNpcs;
 
+function avatarReset() {
+  avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0 };
+}
 function avatarLoad() {
   try {
     var r = JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null');
