@@ -16,12 +16,12 @@
 /* o visual (pixel, banco, jogo) vai no <html> antes de qualquer desenho, para a tela não piscar.
    Quem já tinha partida salva continua no pixel; quem chega agora começa no gamificado. 34-visuais.js cuida do resto. */
 (function () {
-  var v = 'jogo';
+  var v = 'pixel';
   try {
-    v = localStorage.getItem('vidagrana-visual') || (localStorage.getItem('vidagrana-v2') ? 'pixel' : 'jogo');
+    v = localStorage.getItem('vidagrana-visual') || 'pixel';
     localStorage.setItem('vidagrana-visual', v);
   } catch (e) {}
-  if (v !== 'pixel' && v !== 'banco' && v !== 'jogo') v = 'jogo';
+  if (v !== 'pixel' && v !== 'banco' && v !== 'jogo') v = 'pixel';
   document.documentElement.setAttribute('data-visual', v);
   var f = { banco: 'Source+Serif+4:wght@600;700', jogo: 'Fredoka:wght@500;600;700' }[v];
   if (f) document.write('<link id="fonte-visual" href="https://fonts.googleapis.com/css2?family=' + f + '&display=swap" rel="stylesheet">');
@@ -19405,9 +19405,9 @@ function errosHtml() {
 /* funções (não var): a tela inicial é desenhada antes deste arquivo rodar */
 function visuais() {
   return [
+  { id: 'pixel', n: 'Pixel', d: 'O pixel aconchegante de sempre, com jeito de videogame antigo.' },
   { id: 'jogo', n: 'Gamificado', d: 'Colorido, redondo e com botões que dá vontade de apertar.' },
   { id: 'banco', n: 'Sério', d: 'Cara de banco de investimentos: azul-marinho, papel e números em destaque.' },
-  { id: 'pixel', n: 'Pixel', d: 'O pixel aconchegante de sempre, com jeito de videogame antigo.' },
   ];
 }
 function visualFonte(v) {
@@ -19416,7 +19416,7 @@ function visualFonte(v) {
 
 function visualAtual() {
   var v = document.documentElement.getAttribute('data-visual');
-  return v === 'banco' || v === 'pixel' ? v : 'jogo';
+  return v === 'banco' || v === 'jogo' ? v : 'pixel';
 }
 
 function visualNome(v) {
