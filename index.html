@@ -3410,6 +3410,153 @@ body {
     margin-top: 8px;
   }
 }
+
+/* "A casa sempre ganha" (35-casa-sempre-ganha.js) */
+.casa-graf {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 8px 0 4px;
+  background: var(--surface2);
+  border-radius: 10px;
+}
+.casa-graf polyline {
+  fill: none;
+  stroke: var(--brand-hi);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.casa-graf .casa-media {
+  stroke: var(--bad);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 5;
+}
+.casa-graf .casa-ini {
+  stroke: var(--muted);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.casa-leg {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.casa-leg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.casa-leg i {
+  display: inline-block;
+  width: 18px;
+  height: 0;
+  border-top: 3px solid var(--brand-hi);
+}
+.casa-leg i.casa-l2 {
+  border-top: 3px dashed var(--bad);
+}
+
+/* card de conquista (37-conquistas.js) */
+.conq-img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: min(52vh, 460px);
+  margin: 10px auto 4px;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+
+/* liga semanal e escudos (38-liga-e-ofensiva.js) */
+.escudos {
+  white-space: nowrap;
+}
+.liga-mov {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.liga-mov.sobe {
+  background: rgba(34, 197, 94, 0.16);
+}
+.liga-mov.desce {
+  background: var(--warn-soft);
+}
+.liga-tab {
+  padding: 6px 10px;
+  margin-top: 10px;
+}
+.liga-tab .rk-row.sobe .rk-pos {
+  color: var(--good);
+}
+.liga-tab .rk-row.desce .rk-pos {
+  color: var(--bad);
+}
+.liga-cartao {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 16px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.liga-cartao .liga-em {
+  font-size: 30px;
+  text-align: center;
+}
+.liga-cartao b {
+  display: block;
+  font-size: 17px;
+}
+.liga-cartao small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.liga-cartao .seta {
+  color: var(--muted);
+  font-size: 22px;
+}
+
+/* prêmios do personagem (39-premios.js) */
+.premio-fechado {
+  opacity: 0.6;
+  cursor: default;
+  border-style: dashed;
+}
+.premio-fechado small {
+  font-size: 11px;
+  margin-left: 2px;
+}
+.card.bau {
+  background: var(--gold-soft);
+}
+.sheet .av-stagewrap {
+  margin: 8px 0 10px;
+}
+.sheet .av-tabs {
+  flex-wrap: wrap;
+}
+
+/* certificado de trilha (40-certificado.js) */
+.cert-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 10px 0 4px;
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+.cert-faixa {
+  margin-bottom: 12px;
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
 /* LAYOUT DE COMPUTADOR: colunas e janelas centrais em telas largas */
 
 /* ===== Layout de computador (tela larga) ===== */
@@ -7397,12 +7544,14 @@ function tick() {
     s.wonAge = age();
     s.auto = 0;
     unlock('liberdade');
+    conqGuardar('milhao');
     modalQ.push({ type: 'win' });
   }
   // objetivo 1: casa própria (comprou e mora nela, mesmo financiada)
   if (!s.houseMonth && s.home === 'propria') {
     s.houseMonth = s.month;
     s.houseAge = age();
+    conqGuardar('casa');
     modalQ.push({ type: 'objetivo_casa' });
   }
   // objetivo 3: viver de renda; com os três objetivos cumpridos, o jogo termina
@@ -7412,6 +7561,7 @@ function tick() {
     s.auto = 0;
     s.over = true;
     unlock('liberdade');
+    conqGuardar('fim');
     modalQ.push({ type: 'fim' });
   }
   // histórico do patrimônio para o gráfico (guarda os últimos 600 meses)
@@ -7421,6 +7571,7 @@ function tick() {
   if (age() >= END_AGE && !s.over) {
     s.over = true;
     s.auto = 0;
+    conqGuardar('fim');
     modalQ.push({ type: 'end' });
   }
 }
@@ -7569,11 +7720,11 @@ function offerJobs() {
     .slice(0, 3);
   modalQ.push({ type: 'offers', offers: offers });
 }
-function drawEvent(soc) {
+function drawEvent(soc, forcar) {
   var s = S;
-  if (!soc && !chance(s.evProb)) return false;
+  if (!soc && !forcar && !chance(s.evProb)) return false;
   var pool = EV.filter(function (e) {
-    return e.ok(s) && e.id !== s.lastEv && (!soc || e.soc);
+    return forcar ? e.id === forcar : e.ok(s) && e.id !== s.lastEv && (!soc || e.soc);
   });
   if (!pool.length) return false;
   var e = pickW(
@@ -7794,6 +7945,9 @@ function act(a, d, inModal) {
       cur = { type: 'pix' };
       drawModal();
       break;
+    case 'casa_de_novo':
+      drawModal();
+      break;
     case 'visual_abrir':
       cur = { type: 'visual' };
       drawModal();
@@ -7959,6 +8113,59 @@ function act(a, d, inModal) {
     case 'erros_abrir':
       cur = { type: 'erros' };
       drawModal();
+      break;
+    case 'conq_abrir':
+      conqAbrir(d.k);
+      break;
+    case 'conqs_abrir':
+      cur = { type: 'conqs' };
+      drawModal();
+      break;
+    case 'conq_share':
+      conqCompartilhar(cur);
+      break;
+    case 'conq_baixar':
+      conqBaixar(cur);
+      break;
+    case 'cert_abrir':
+      certAbrir(d.t);
+      break;
+    case 'cert_emitir':
+      certEmitir();
+      break;
+    case 'cert_baixar':
+      certBaixar();
+      break;
+    case 'cert_share':
+      certCompartilhar();
+      break;
+    case 'personagem':
+      personagemAbrir();
+      break;
+    case 'personagem_ok':
+      personagemFechar();
+      break;
+    case 'premio_vestir':
+      premioVestir(d.k, d.v);
+      break;
+    case 'liga_abrir':
+      ligaAbrir();
+      break;
+    case 'liga_nick':
+      ligaNickSalvar();
+      break;
+    case 'liga_aula':
+      cur = null;
+      act('licao', {});
+      break;
+    case 'revisao_abrir':
+      revisaoAbrir();
+      break;
+    case 'r_pick':
+      revisaoPick(+d.i);
+      break;
+    case 'r_next':
+      revisaoNext();
       break;
     case 'l_praticar': // sem vidas: refazer uma aula já feita devolve 1 vida
       var lp = lGet();
@@ -10993,6 +11200,22 @@ function modalHTML(m) {
     h = lHTML(m);
   } else if (m.type === 'lics') {
     h = lListHTML();
+  } else if (m.type === 'cert') {
+    h = certHtml(m);
+  } else if (m.type === 'cert_conf') {
+    h = certConfHtml(m);
+  } else if (m.type === 'personagem') {
+    h = personagemHtml();
+  } else if (m.type === 'liga') {
+    h = ligaHtml();
+  } else if (m.type === 'conq') {
+    h = conqHtml(m);
+  } else if (m.type === 'conqs') {
+    h = conqListaHtml();
+  } else if (m.type === 'revisao') {
+    h = revisaoHtml(m);
+  } else if (m.type === 'casa') {
+    h = casaHtml(m);
   } else if (m.type === 'visual') {
     h = visualHtml();
   } else if (m.type === 'pix') {
@@ -11085,7 +11308,7 @@ function modalHTML(m) {
       '</button><button class="btn center" data-act="close">Cancelar</button></div>';
   } else if (m.type === 'menu') {
     h =
-      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="visual_abrir">🎨 Visual do jogo</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
+      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button><button class="btn center" data-act="visual_abrir">🎨 Visual do jogo</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
   } else if (m.type === 'submit') {
     var Dd = DIFFS[S.key],
       eRenda = m.meta === 'renda';
@@ -11131,6 +11354,7 @@ function modalHTML(m) {
         '>Agora não</button></div>';
     }
   } else if (m.type === 'win') {
+    conqGuardar('milhao');
     h =
       '<div class="em">🏆</div><h2>R$ 1 milhão!</h2><p>Aos <b>' +
       age() +
@@ -11152,18 +11376,23 @@ function modalHTML(m) {
         ? '<p class="muted sm">O modo Sua realidade não entra no ranking: aqui você compete com você mesmo.</p>'
         : '') +
       '<div class="stack">' +
+      conqBotao('milhao') +
       (S.submitted || S.key === 'r'
         ? ''
         : '<button class="btn primary center" data-act="submit_open">Entrar no ranking</button>') +
       '<button class="btn center" data-act="win_continue">Continuar jogando</button><button class="btn center" data-act="win_end">Ver resultado final</button></div>';
   } else if (m.type === 'objetivo_casa') {
+    conqGuardar('casa');
     h =
       '<div class="em">🏡</div><h2>Objetivo 1: casa própria!</h2><p>Aos <b>' +
       S.houseAge +
       ' anos</b> você mora no que é seu. ' +
       (S.won ? 'Agora falta viver de renda.' : 'Próximo objetivo: chegar a R$ 1 milhão de patrimônio.') +
-      '</p><div class="stack"><button class="btn primary center" data-act="close">Continuar</button></div>';
+      '</p><div class="stack">' +
+      conqBotao('casa') +
+      '<button class="btn primary center" data-act="close">Continuar</button></div>';
   } else if (m.type === 'fim') {
+    conqGuardar('fim');
     h =
       '<div class="em">🌴</div><h2>Você vive de renda!</h2><p>Aos <b>' +
       S.rendaAge +
@@ -11187,6 +11416,7 @@ function modalHTML(m) {
       fmt(monthlyExp()) +
       '</b></div></div>' +
       '<div class="stack">' +
+      conqBotao('fim') +
       (S.submittedRenda || S.key === 'r' || !useSB()
         ? ''
         : '<button class="btn primary center" data-act="submit_renda">Entrar no ranking de viver de renda</button>') +
@@ -11195,6 +11425,7 @@ function modalHTML(m) {
         : '') +
       '<button class="btn center" data-act="fim_end">Ver resultado final</button></div>';
   } else if (m.type === 'end') {
+    conqGuardar('fim');
     var g = grade();
     h =
       '<div class="em">' +
@@ -11245,8 +11476,9 @@ function modalHTML(m) {
       Object.keys(LESSONS).length +
       '</b></div></div>' +
       '<div class="stack">' +
+      conqBotao('fim') +
       (S.won && !S.submitted && S.key !== 'r'
-        ? '<button class="btn gold center" data-act="submit_open">Entrar no ranking</button>'
+        ? '<button class="btn center" data-act="submit_open">Entrar no ranking</button>'
         : '') +
       '<button class="btn primary center" data-act="end_again">Jogar de novo</button><button class="btn center" data-act="end_rank">Ver ranking global</button></div>';
   }
@@ -14489,6 +14721,8 @@ function lFinish() {
   var o = lGet(),
     x = lById(cur.id),
     primeira = o.last !== hoje();
+  ligaGanhar(cur.rev ? 'pratica' : o.done.indexOf(x.id) < 0 ? 'aula' : 'pratica');
+  o = lGet(); // ligaGanhar gravou o XP guardado
   if (cur.rev && !vidasIlimitadas() && vidas(o) < VIDAS_MAX) {
     vidasMudar(1); // praticar devolve uma vida
     cur.vidaPratica = true;
@@ -14667,7 +14901,7 @@ function lListHTML() {
 /* ---------- a aula do dia dentro do jogo ---------- */
 /* faixa compacta na aba Vida: o próximo passo da trilha, só enquanto a aula de hoje não foi feita */
 function aulaFaixa() {
-  var o = lGet();
+  var o = ofensivaProteger();
   if (o.last === hoje()) return '';
   var t = trilhaAtual(o),
     no = trilhaProximo(o);
@@ -15178,6 +15412,7 @@ function avatarScreen() {
     '<button class="av-tab" role="tab" data-act="av_tab" data-t="face">Rosto</button>' +
     '<button class="av-tab" role="tab" data-act="av_tab" data-t="hair">Cabelo</button>' +
     '<button class="av-tab" role="tab" data-act="av_tab" data-t="clothes">Roupa</button>' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="acc">Prêmios</button>' +
     '</nav>' +
     '<section class="av-panel" id="av-panel"></section>' +
     '<button class="btn gold center" style="width:100%;margin-top:12px;padding:14px;font-size:17px" data-act="av_confirm">Começar o jogo →</button>' +
@@ -15761,7 +15996,7 @@ function render() {
         : tab === 'learn'
           ? viewLearn()
           : tab === 'rank'
-            ? rankBody()
+            ? ligaCartao() + rankBody()
             : viewHome();
   var busy = S.over;
   var semEnergia = energiaCarga() <= 0;
@@ -15849,6 +16084,14 @@ window.__vgBack = function () {
     'erros',
     'pix',
     'visual',
+    'casa',
+    'revisao',
+    'conq',
+    'conqs',
+    'liga',
+    'personagem',
+    'cert',
+    'cert_conf',
     'htrade',
     'hexpl',
     'hend',
@@ -15961,6 +16204,7 @@ try {
   });
 } catch (e) {}
 render();
+setTimeout(certConferirDaUrl, 0); // SITE/?certificado=CODIGO abre a conferência (40-certificado.js)
 if (typeof window !== 'undefined' && window.__TEST__) {
   window.__TEST__ = {
     R: function () {
@@ -15983,11 +16227,46 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     render: render,
     avEncode: avEncode,
     licao: lById,
+    trilha: trilhaById,
+    ofensivaProteger: ofensivaProteger,
+    ligaGanhar: ligaGanhar,
+    premioDoBau: premioDoBau,
+    avatarLoad: function () {
+      avatarLoad();
+      return JSON.parse(JSON.stringify(avSt));
+    },
     avDecode: avDecode,
     rankAvatarSalvar: rankAvatarSalvar,
     jogoIndicadores: jogoIndicadores,
     puxa: function (x) {
       FUND_PUXA = x;
+    },
+    // gera o card de uma conquista (guarda a foto do momento se ainda não houver) e devolve a imagem
+    // folha com o personagem em várias combinações de acessórios (para conferir o desenho)
+    avatarTeste: function (lista) {
+      var cv = document.createElement('canvas'),
+        c = cv.getContext('2d'),
+        tmp = document.createElement('canvas');
+      cv.width = 6 * 64 * 4;
+      cv.height = Math.ceil(lista.length / 6) * 64 * 4;
+      c.imageSmoothingEnabled = false;
+      lista.forEach(function (o, i) {
+        avPaint(tmp, stageBuf(avCfg(o)), 0, 0, 64, 64);
+        c.drawImage(tmp, (i % 6) * 256, Math.floor(i / 6) * 256, 256, 256);
+      });
+      return cv.toDataURL();
+    },
+    certUrl: function () {
+      certConferirDaUrl();
+    },
+    casaSimular: function (ini, v, n) {
+      return casaSimular(ini, v, n);
+    },
+    conq: function (k, cb) {
+      conqGuardar(k);
+      conqGerar(k, function (cv) {
+        cb(cv.toDataURL('image/png'));
+      });
     },
     // conferir_telas.py: abre qualquer janela direto, e sorteia evento e ofertas de emprego
     janela: function (m) {
@@ -15995,8 +16274,8 @@ if (typeof window !== 'undefined' && window.__TEST__) {
       modalQ.unshift(m);
       flush();
     },
-    evento: function () {
-      drawEvent(true);
+    evento: function (id) {
+      drawEvent(true, id);
       cur = null;
       flush();
     },
@@ -16611,6 +16890,62 @@ function pxBadge(b) {
   b.set(15, 30, '#8b90b0'); b.set(16, 30, '#8b90b0');
   b.set(15, 27, '#f5b800'); b.set(16, 27, '#f5b800');
 }
+/* --- Acessórios ganhos nos baús das trilhas (39-premios.js). Desenhados por cima, antes do contorno. --- */
+function pxBone(b) {
+  var c = '#2a3fd6', s = '#1c2a99', h = '#5a6ff0';
+  b.rows([[2, 11, 20], [3, 9, 22], [4, 8, 23], [5, 8, 23], [6, 7, 24], [7, 7, 24]], c);
+  b.rect(9, 3, 3, 1, h); b.rect(8, 4, 2, 2, h);
+  b.rect(15, 4, 2, 2, '#ffffff');
+  b.rect(6, 8, 20, 1, s); b.rect(7, 9, 18, 1, pxDark(c, .5));
+}
+function pxFone(b) {
+  var c = '#2a2a38', cup = '#e0344b', cs = '#a0222f';
+  b.rows([[1, 11, 20], [2, 9, 10], [2, 21, 22], [3, 8, 8], [3, 23, 23]], c);
+  for (var y = 4; y <= 9; y++) { b.mir(7, y, c); }
+  b.rect(4, 10, 4, 7, cup); b.rect(24, 10, 4, 7, cup);
+  b.rect(4, 15, 4, 2, cs); b.rect(24, 15, 4, 2, cs); b.rect(5, 11, 1, 3, '#ff7a8a'); b.rect(26, 11, 1, 3, '#ff7a8a');
+}
+function pxCoroa(b) {
+  var g = '#f5b800', s = '#c98a00';
+  b.rect(10, 3, 12, 3, g); b.rect(10, 5, 12, 1, s);
+  [[10, 11], [15, 16], [20, 21]].forEach(function (p) { b.rect(p[0], 0, 2, 3, g); });
+  b.set(11, 0, '#ffe27a'); b.set(16, 0, '#ffe27a'); b.set(21, 0, '#ffe27a');
+  b.rect(15, 3, 2, 2, '#e0344b'); b.set(12, 4, '#2a9df4'); b.set(19, 4, '#2a9df4');
+}
+function pxOculosEscuros(b) {
+  var c = '#1d1d2b';
+  pxGlasses(b, c);
+  for (var y = 11; y <= 14; y++) for (var x = 10; x <= 13; x++) b.mir(x, y, c);
+  b.mir(11, 11, '#5a6a9a'); b.mir(10, 12, '#3a4a7a');
+}
+function pxMochila(b) {
+  var c = '#e07b1f', s = '#a5570f';
+  b.rect(4, 24, 3, 9, s); b.rect(25, 24, 3, 9, s); b.rect(4, 24, 3, 1, c); b.rect(25, 24, 3, 1, c);
+  for (var y = 23; y <= 33; y++) { b.set(11, y, c); b.set(20, y, c); }
+  b.set(11, 23, s); b.set(20, 23, s);
+  b.rect(10, 28, 3, 2, s); b.rect(19, 28, 3, 2, s); b.set(11, 28, '#d8d8e0'); b.set(20, 28, '#d8d8e0');
+}
+function pxRelogio(b) {
+  b.rect(6, 31, 4, 3, '#f5b800'); b.rect(7, 31, 2, 3, '#2a2a38'); b.set(7, 32, '#9fe0ff'); b.set(8, 32, '#5fb0d8');
+  b.rect(22, 31, 4, 3, '#f5b800'); b.rect(23, 31, 2, 3, '#2a2a38'); b.set(23, 32, '#9fe0ff'); b.set(24, 32, '#5fb0d8');
+}
+/* bichos no chão do cenário (buffer 64 × 64 de stageBuf): gato laranja e cachorro caramelo */
+function pxGato(s) {
+  var c = '#e8862a', d = '#a85a12', l = '#ffd2a0', o = '#3b2414';
+  s.rows([[50, 47, 47], [50, 50, 50], [51, 46, 51], [52, 46, 51], [53, 46, 51], [54, 47, 56], [55, 47, 56], [56, 47, 56], [57, 47, 56]], c);
+  s.rect(52, 52, 4, 1, c); s.rect(56, 51, 1, 3, c); s.set(57, 50, c);
+  s.set(47, 52, o); s.set(50, 52, o); s.set(48, 53, '#ff8fa3'); s.set(49, 53, '#ff8fa3');
+  s.rect(49, 55, 4, 1, d); s.rect(48, 57, 2, 1, l); s.rect(54, 57, 2, 1, l); s.set(46, 50, o); s.set(51, 50, o);
+}
+function pxCachorro(s) {
+  var c = '#c98a4a', d = '#8a5523', l = '#f3d9b0', o = '#3b2414';
+  s.rows([[49, 45, 49], [50, 44, 50], [51, 44, 50], [52, 45, 49], [53, 46, 57], [54, 46, 58], [55, 46, 57], [56, 46, 57], [57, 46, 57]], c);
+  s.rect(43, 50, 2, 4, d); s.rect(50, 50, 2, 4, d);
+  s.set(46, 51, o); s.set(48, 51, o); s.rect(46, 53, 3, 1, l); s.set(47, 52, o);
+  s.rect(58, 51, 1, 3, c); s.set(59, 50, c); s.rect(52, 55, 4, 1, d);
+  s.rect(46, 58, 2, 1, d); s.rect(55, 58, 2, 1, d); s.rect(46, 54, 2, 1, '#e0344b');
+}
+
 function renderChar(cfgObj) {
   var skin = cfgObj.skin, hairCc = cfgObj.hairC, g = FACES[cfgObj.face].g, sh = pxMix(skin, '#5a2330', .28);
   var b = new Buf(32, 48), hs = pxDark(hairCc, .3), hh = pxLite(hairCc, .3), acc = cfgObj.acc || {};
@@ -16637,6 +16972,13 @@ function renderChar(cfgObj) {
   if (acc.prop === 'tablet') pxTablet(b, skin);
   if (acc.prop === 'clip') pxClip(b, skin);
   if (acc.prop === 'mic') pxMic(b, skin);
+  if (cfgObj.olh === 1) pxGlasses(b, '#2a2a38');
+  if (cfgObj.olh === 2) pxOculosEscuros(b);
+  if (cfgObj.cor === 1) pxMochila(b);
+  if (cfgObj.cor === 2) pxRelogio(b);
+  if (cfgObj.cab === 1) pxBone(b);
+  if (cfgObj.cab === 2) pxFone(b);
+  if (cfgObj.cab === 3) pxCoroa(b);
   return pxOutline(b);
 }
 function renderBg() {
@@ -16687,6 +17029,13 @@ function stageBuf(cfgObj) {
   var s = renderBg();
   pxEllipse(s, 32, 58.3, 9.5, 2.1, function (x, y) { s.set(x, y, '#c98a2c'); });
   s.blit(renderChar(cfgObj), 15, 13);
+  if (cfgObj.pet) {
+    var bicho = new Buf(64, 64);
+    if (cfgObj.pet === 1) pxGato(bicho);
+    else pxCachorro(bicho);
+    pxEllipse(s, 51, 58.5, 6, 1.4, function (x, y) { s.set(x, y, '#c98a2c'); });
+    s.blit(pxOutline(bicho), 0, 0);
+  }
   return s;
 }
 function portraitBuf(cfgObj, bgc) {
@@ -16700,37 +17049,49 @@ function portraitBuf(cfgObj, bgc) {
 
 /* --- Estado do criador --- */
 var AVATAR_KEY = 'vidagrana-avatar-v1';
-var avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0 };
+var avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0, cab: 0, olh: 0, cor: 0, pet: 0 };
 var avTab = 'skin';
-var avLim = { face: 6, skinG: 3, skinT: 3, hair: 5, hairC: HAIRC.length, top: 3, topC: TOPC.length, bottom: 3, bottomC: BOTC.length };
+var avLim = { face: 6, skinG: 3, skinT: 3, hair: 5, hairC: HAIRC.length, top: 3, topC: TOPC.length, bottom: 3, bottomC: BOTC.length, cab: 4, olh: 3, cor: 3, pet: 3 };
+var AV_ACC = ['cab', 'olh', 'cor', 'pet']; // acessórios: só valem os que o jogador já ganhou (39-premios.js)
 var $avStage, $avWrap, $avPanel, $avNpcs;
 
 function avatarReset() {
-  avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0 };
+  avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0, cab: 0, olh: 0, cor: 0, pet: 0 };
 }
 function avatarLoad() {
   try {
     var r = JSON.parse(localStorage.getItem(AVATAR_KEY) || 'null');
     if (r) for (var k in avLim) if (typeof r[k] === 'number' && r[k] >= 0 && r[k] < avLim[k]) avSt[k] = Math.floor(r[k]);
   } catch (e) {}
+  AV_ACC.forEach(function (k) {
+    if (avSt[k] && !premioLiberado(k, avSt[k])) avSt[k] = 0;
+  });
 }
 function avatarSave() {
   try { localStorage.setItem(AVATAR_KEY, JSON.stringify(avSt)); } catch (e) {}
 }
-/* Código do personagem para o servidor: "v1" + 9 caracteres (um por escolha, em base 36). Ex.: v1010203040 */
+/* Código do personagem para o servidor (um caractere por escolha, em base 36):
+ *   "v1" + 9 escolhas (ex.: v1010203040), quando não usa acessório (o mesmo código de antes);
+ *   "v2" + 9 escolhas + 4 acessórios (cabeça, olhos, corpo, bicho), quando usa algum. */
 var AV_ORDEM = ['face', 'skinG', 'skinT', 'hair', 'hairC', 'top', 'topC', 'bottom', 'bottomC'];
 function avEncode(st) {
-  var s = 'v1';
-  for (var i = 0; i < AV_ORDEM.length; i++) s += (st[AV_ORDEM[i]] | 0).toString(36);
+  var comAcc = AV_ACC.some(function (k) {
+      return st[k] | 0;
+    }),
+    ordem = comAcc ? AV_ORDEM.concat(AV_ACC) : AV_ORDEM,
+    s = comAcc ? 'v2' : 'v1';
+  for (var i = 0; i < ordem.length; i++) s += (st[ordem[i]] | 0).toString(36);
   return s;
 }
 function avDecode(code) {
-  if (!/^v1[0-9a-z]{9}$/.test(code || '')) return null;
-  var st = {};
-  for (var i = 0; i < AV_ORDEM.length; i++) {
+  var v2 = /^v2[0-9a-z]{13}$/.test(code || '');
+  if (!v2 && !/^v1[0-9a-z]{9}$/.test(code || '')) return null;
+  var st = { cab: 0, olh: 0, cor: 0, pet: 0 },
+    ordem = v2 ? AV_ORDEM.concat(AV_ACC) : AV_ORDEM;
+  for (var i = 0; i < ordem.length; i++) {
     var v = parseInt(code.charAt(2 + i), 36);
-    if (!(v >= 0 && v < avLim[AV_ORDEM[i]])) return null;
-    st[AV_ORDEM[i]] = v;
+    if (!(v >= 0 && v < avLim[ordem[i]])) return null;
+    st[ordem[i]] = v;
   }
   return st;
 }
@@ -16738,7 +17099,7 @@ function avCfg(o) {
   var s = {}, k;
   for (k in avSt) s[k] = avSt[k];
   if (o) for (k in o) s[k] = o[k];
-  return { face: s.face, skin: SKINS[s.skinG].t[s.skinT], hair: s.hair, hairC: HAIRC[s.hairC].c, top: s.top, topC: TOPC[s.topC].c, bottom: s.bottom, bottomC: BOTC[s.bottomC].c };
+  return { face: s.face, skin: SKINS[s.skinG].t[s.skinT], hair: s.hair, hairC: HAIRC[s.hairC].c, top: s.top, topC: TOPC[s.topC].c, bottom: s.bottom, bottomC: BOTC[s.bottomC].c, cab: s.cab | 0, olh: s.olh | 0, cor: s.cor | 0, pet: s.pet | 0 };
 }
 function avPaint(cv, buf, cx, cy, cw, ch) {
   cv.width = cw; cv.height = ch;
@@ -16789,6 +17150,8 @@ function avPanelHtml() {
   } else if (avTab === 'hair') {
     h += '<div class="av-grp"><h3>Estilo</h3>' + avOpts('hair', HAIRN, avSt.hair) + '</div>';
     h += '<div class="av-grp"><h3>Cor do cabelo</h3>' + avSws('hairC', HAIRC, avSt.hairC) + '</div>';
+  } else if (avTab === 'acc') {
+    h += premiosPainelHtml();
   } else {
     h += '<div class="av-grp"><h3>Parte de cima</h3>' + avOpts('top', TOPN, avSt.top) + '<p style="margin-top:10px">Cor</p>' + avSws('topC', TOPC, avSt.topC) + '</div>';
     h += '<div class="av-grp"><h3>Parte de baixo</h3>' + avOpts('bottom', BOTN, avSt.bottom) + '<p style="margin-top:10px">Cor</p>' + avSws('bottomC', BOTC, avSt.bottomC) + '</div>';
@@ -16825,6 +17188,9 @@ function avRenderAll() {
 }
 function avRand() {
   for (var k in avLim) avSt[k] = Math.floor(Math.random() * avLim[k]);
+  AV_ACC.forEach(function (k) {
+    if (avSt[k] && !premioLiberado(k, avSt[k])) avSt[k] = 0;
+  });
   avRenderAll();
 }
 function avBuildNpcs() {
@@ -18534,13 +18900,14 @@ function subAtivo(a) {
  *
  * Vidas: 5. Cada erro numa aula nova ou num desafio tira 1. Volta 1 vida a cada 4 horas, e refazer uma
  * aula já feita (praticar) devolve 1. Sem vidas, não dá para começar aula nova.
- * Versão Pro (o plano pago): vidas ilimitadas e "Meus erros" (cada erro com a explicação e a chance de
- * refazer).
+ * Versão Pro (o plano pago): vidas ilimitadas e "Meus erros" (cada erro com a explicação, a chance de
+ * refazer e a revisão espaçada de 36-revisao.js).
  *
  * Tudo fica no mesmo registro das aulas ("vidagrana-licoes", lGet/lPut em 20-licao-do-dia.js):
  *   trilha  id da trilha escolhida        des   desafios vencidos ("trilha:unidade": 1)
  *   vidas   vidas guardadas               vt    quando começou a contar a próxima vida (ms)
- *   erros   [{ l: id da aula, q: pergunta, p: alternativa marcada }], os últimos 60
+ *   erros   [{ l: id da aula, q: pergunta, p: alternativa marcada, n: etapa da revisão, d: dia em que
+ *           volta }], os últimos 60 (a revisão está em 36-revisao.js)
  * ========================================================================== */
 
 var TRILHAS = [
@@ -18707,7 +19074,7 @@ function errou(lid, qi, pick) {
   o.erros = (o.erros || []).filter(function (e) {
     return !(e.l === lid && e.q === qi);
   });
-  o.erros.unshift({ l: lid, q: qi, p: pick });
+  o.erros.unshift({ l: lid, q: qi, p: pick, n: 0, d: diasDepois(1) });
   if (o.erros.length > 60) o.erros.length = 60;
   lPut(o);
   if (!vidasIlimitadas()) vidasMudar(-1);
@@ -18731,7 +19098,7 @@ function semVidasHtml() {
 /* ---------- abrir o próximo passo ---------- */
 function trilhaAbrir(no) {
   if (!no) {
-    toast('Trilha completa! Escolha outra em Aprender.');
+    certAbrir(); // trilha completa: o certificado (40-certificado.js)
     return;
   }
   if (semVidas()) {
@@ -18774,8 +19141,12 @@ function desafioHtml(m) {
       '</b>. ' +
       (passou ? 'A próxima unidade está aberta.' : 'Para vencer o desafio é preciso errar no máximo uma. Revise as aulas e tente de novo.') +
       '</p>' +
-      (passou && m.premio ? '<div class="card" style="margin:10px 0 0;background:var(--gold-soft)"><b>🎁 Baú da unidade</b><p class="sm" style="margin:4px 0 0">' + m.premio + '</p></div>' : '') +
-      '<div class="stack"><button class="btn primary center" data-act="close">Continuar</button></div>'
+      (passou && m.premio ? '<div class="card bau" style="margin:10px 0 0"><b>🎁 Baú da unidade</b><p class="sm" style="margin:4px 0 0">' + m.premio + '</p></div>' : '') +
+      '<div class="stack">' +
+      (passou && m.premioItem
+        ? '<button class="btn gold center" data-act="premio_vestir" data-k="' + m.premioItem.k + '" data-v="' + m.premioItem.v + '">Vestir agora</button>'
+        : '') +
+      '<button class="btn primary center" data-act="close">Continuar</button></div>'
     );
   }
   var it = m.qs[m.i],
@@ -18842,16 +19213,22 @@ function desafioNext() {
     return;
   }
   m.fim = true;
+  ligaGanhar(m.hits >= m.qs.length - 1 ? 'desafio' : 'tentativa');
   if (m.hits >= m.qs.length - 1) {
     var o = lGet();
     o.des = o.des || {};
     if (!o.des[m.t + ':' + m.ui]) {
       o.des[m.t + ':' + m.ui] = 1;
       lPut(o);
+      var pr = premioDoBau(Object.keys(o.des).length); // 39-premios.js
+      m.premioItem = pr;
+      m.premio = pr
+        ? '<b>' + pr.e + ' ' + pr.n + '</b> para o seu personagem.'
+        : 'Você já ganhou todos os acessórios do personagem.';
       if (IS_APP && !premiumAtivo()) {
         energiaSomar(3);
-        m.premio = '+3 meses de energia. Em breve, os baús também vão liberar roupas e acessórios para o seu personagem.';
-      } else m.premio = 'Em breve, os baús vão liberar roupas e acessórios para o seu personagem.';
+        m.premio += ' E mais 3 meses de energia.';
+      }
     }
   }
   drawModal();
@@ -18890,7 +19267,7 @@ function trilhaEscolherHtml(m) {
 
 /* ---------- o mapa (topo da aba Aprender) ---------- */
 function trilhaMapaHtml() {
-  var o = lGet(),
+  var o = ofensivaProteger(),
     t = trilhaAtual(o),
     nos = trilhaNos(t, o),
     p = trilhaProgresso(t, o),
@@ -18911,14 +19288,19 @@ function trilhaMapaHtml() {
       p[1] +
       ' passos · ' +
       (st ? '🔥 ' + st + (st === 1 ? ' dia' : ' dias') : 'sem sequência ainda') +
+      ' · ' +
+      escudosHtml(o) +
       '</small></span>' +
       vidasHtml() +
       '</div><div class="bar dark tri-bar"><i style="width:' +
       (p[0] / p[1]) * 100 +
       '%"></i></div>' +
-      '<div class="chips tri-acoes"><button class="chip" data-act="trilha_trocar">Trocar trilha</button><button class="chip" data-act="l_list">Rever aulas</button><button class="chip" data-act="erros_abrir">' +
-      (premiumAtivo() ? '' : '🔒 ') +
-      'Meus erros</button></div>';
+      '<div class="chips tri-acoes">' +
+      ligaChip() +
+      '<button class="chip" data-act="trilha_trocar">Trocar trilha</button><button class="chip" data-act="l_list">Rever aulas</button><button class="chip" data-act="erros_abrir">' +
+      (premiumAtivo() ? (revPendentes().length ? '🔁 Revisar (' + revPendentes().length + ')' : 'Meus erros') : '🔒 Meus erros') +
+      '</button></div>';
+  h += certFaixa(t, o);
   var k = 0;
   t.u.forEach(function (un, ui) {
     h += '<div class="tri-un"><b>Unidade ' + (ui + 1) + '</b><span>' + esc(un[0]) + '</span></div><div class="tri-path">';
@@ -18971,14 +19353,24 @@ function errosHtml() {
       '<div class="em">🔍</div><h2>Meus erros</h2><p>Você errou <b>' +
       er.length +
       (er.length === 1 ? ' pergunta' : ' perguntas') +
-      '</b>. No Pro, cada erro aparece aqui com a resposta certa, a explicação e a aula para refazer.</p>' +
+      '</b>. No Pro, cada erro aparece aqui com a resposta certa e a explicação, e volta para revisão em 1, 3, 7 e 21 dias, até você aprender de vez.</p>' +
       '<div class="bq-pro bloqueado"><div class="bq-previa" aria-hidden="true"><div class="card"><b>????????????</b><p class="sm">Você marcou: ?????<br>Certa: ?????</p></div></div><div class="bq-cadeado"><b>🔒 Análise de erros</b>' +
       (planoDisponivel()
         ? '<div class="stack" style="margin-top:8px"><button class="btn gold center" data-act="energia_plano">💎 Desbloquear com o Pro</button></div>'
         : '<p class="sm" style="margin:4px 0 0"><b>Disponível no app, na versão Pro.</b></p>') +
       '</div></div><div class="stack"><button class="btn center" data-act="close">Voltar</button></div>'
     );
-  var h = '<div class="em">🔍</div><h2>Meus erros</h2><p class="muted sm">Do mais recente para o mais antigo. Refazer a aula também conta como prática.</p>';
+  var pend = revPendentes(o).length;
+  var h =
+    '<div class="em">🔍</div><h2>Meus erros</h2><p class="muted sm">Cada erro volta para revisão: acertou, volta mais tarde (1, 3, 7 e 21 dias); errou, volta amanhã. Depois dos 21 dias, sai da lista.</p>' +
+    (pend
+      ? '<div class="stack" style="margin:0 0 12px"><button class="btn primary center" data-act="revisao_abrir">🔁 Revisar agora<small>' +
+        pend +
+        (pend === 1 ? ' pergunta para hoje' : ' perguntas para hoje') +
+        '</small></button></div>'
+      : er.length
+        ? '<p class="sm">✅ Nada para revisar hoje.</p>'
+        : '');
   if (!er.length) h += '<p>Nenhum erro guardado. 👏</p>';
   er.slice(0, 30).forEach(function (e) {
     var x = lById(e.l),
@@ -18986,6 +19378,8 @@ function errosHtml() {
     h +=
       '<div class="card erro"><small class="muted">' +
       esc(x.titulo) +
+      ' · ' +
+      revQuando(e) +
       '</small><b>' +
       esc(q.pergunta) +
       '</b><p class="sm dn" style="margin:6px 0 0">Você marcou: ' +
@@ -19074,6 +19468,1361 @@ function visualHtml() {
       );
     }).join('') +
     '</div><button class="btn primary center" style="width:100%;margin-top:14px" data-act="close">Pronto</button>'
+  );
+}
+/* ==========================================================================
+ * 35 · "A CASA SEMPRE GANHA" (minijogo das apostas)
+ * --------------------------------------------------------------------------
+ * Um evento de vida (entra na lista EV de 04-eventos-de-vida.js): a propaganda de uma bet.
+ *   · Apostar: o jogador deposita, a noite de apostas é sorteada de verdade (aposta a aposta)
+ *     e o que sobrar volta ao caixa. Depois abre a janela "casa", com a conta.
+ *   · Ver a conta antes: abre a mesma janela, sem gastar nada.
+ * A janela "casa" simula 1.000 apostas de R$ 10 num jogo de "dobro ou nada" em que a casa fica
+ * com 5% (chance de ganhar 47,5%) e desenha o saldo, junto com a linha da média (perde R$ 0,50 por
+ * aposta). Toda vez a curva é diferente; quase sempre termina abaixo de onde começou.
+ * ========================================================================== */
+
+var CASA_P = 0.475; // chance de ganhar uma aposta de "dobro ou nada" com 5% para a casa
+var CASA_APOSTA = 10; // valor de cada aposta na simulação
+var CASA_N = 1000; // apostas na simulação
+
+/* sorteia uma sequência de apostas e devolve o saldo depois de cada uma */
+function casaSimular(inicio, valor, n) {
+  var s = inicio,
+    l = [s];
+  for (var i = 0; i < n && s >= valor; i++) {
+    s += chance(CASA_P) ? valor : -valor;
+    l.push(s);
+  }
+  return l;
+}
+
+/* gráfico do saldo (SVG): a curva sorteada, a linha da média e a linha do começo */
+function casaGrafico(l, inicio, valor) {
+  var W = 320,
+    H = 150,
+    n = CASA_N,
+    media = inicio - n * valor * (1 - 2 * CASA_P),
+    mx = Math.max.apply(null, l.concat([inicio])) + valor * 5,
+    mn = Math.min.apply(null, l.concat([media])) - valor * 5,
+    x = function (i) {
+      return ((i / n) * W).toFixed(1);
+    },
+    y = function (v) {
+      return (H - 8 - ((v - mn) / (mx - mn || 1)) * (H - 16)).toFixed(1);
+    },
+    pts = l
+      .map(function (v, i) {
+        return i % 4 === 0 || i === l.length - 1 ? x(i) + ',' + y(v) : '';
+      })
+      .filter(Boolean)
+      .join(' ');
+  return (
+    '<svg class="casa-graf" viewBox="0 0 ' +
+    W +
+    ' ' +
+    H +
+    '" role="img" aria-label="Saldo ao longo de ' +
+    n +
+    ' apostas: começa em ' +
+    fmt(inicio) +
+    ' e termina em ' +
+    fmt(l[l.length - 1]) +
+    '">' +
+    '<line class="casa-ini" x1="0" x2="' +
+    W +
+    '" y1="' +
+    y(inicio) +
+    '" y2="' +
+    y(inicio) +
+    '"/>' +
+    '<line class="casa-media" x1="0" y1="' +
+    y(inicio) +
+    '" x2="' +
+    W +
+    '" y2="' +
+    y(media) +
+    '"/>' +
+    '<polyline class="casa-saldo" points="' +
+    pts +
+    '"/></svg>'
+  );
+}
+
+function casaHtml(m) {
+  var inicio = 1000,
+    l = casaSimular(inicio, CASA_APOSTA, CASA_N),
+    fim = l[l.length - 1],
+    perdaMedia = Math.round(CASA_N * CASA_APOSTA * (1 - 2 * CASA_P));
+  var h = '<div class="em">🎰</div><h2>A casa sempre ganha</h2>';
+  if (m.noite)
+    h +=
+      '<p>Você depositou <b>' +
+      fmt(m.noite.dep) +
+      '</b> e fez ' +
+      m.noite.n +
+      ' apostas. Voltou com <b class="' +
+      (m.noite.fim >= m.noite.dep ? 'up' : 'dn') +
+      '">' +
+      fmt(m.noite.fim) +
+      '</b>' +
+      (m.noite.fim > m.noite.dep ? '. Deu sorte hoje, mas veja o que acontece se continuar.' : '.') +
+      '</p>';
+  h +=
+    '<p>Agora imagine <b>' +
+    CASA_N.toLocaleString('pt-BR') +
+    ' apostas de ' +
+    fmt(CASA_APOSTA) +
+    '</b>, começando com ' +
+    fmt(inicio) +
+    '. Cada uma parece justa, mas a casa fica com 5%: você ganha 47,5% das vezes, não 50%.</p>' +
+    casaGrafico(l, inicio, CASA_APOSTA) +
+    '<div class="casa-leg"><span><i class="casa-l1"></i>seu saldo neste sorteio</span><span><i class="casa-l2"></i>a média</span></div>' +
+    '<div class="card" style="margin:10px 0 0"><div class="kv"><span>Começou com</span><b>' +
+    fmt(inicio) +
+    '</b></div><div class="kv"><span>Terminou com</span><b class="' +
+    (fim >= inicio ? 'up' : 'dn') +
+    '">' +
+    fmt(fim) +
+    '</b></div><div class="kv"><span>Perda média esperada</span><b class="dn">−' +
+    fmt(perdaMedia) +
+    '</b></div></div>' +
+    '<p class="muted sm">Toque em "Sortear de novo": às vezes a curva sobe no meio, e é isso que prende. No fim, a linha da média puxa para baixo. Em 2025, as famílias brasileiras perderam R$ 62,5 bilhões em apostas.</p>' +
+    '<div class="stack"><button class="btn center" data-act="casa_de_novo">🎲 Sortear de novo</button><button class="btn primary center" data-act="close">Entendi</button></div>';
+  return h;
+}
+
+/* a noite de apostas de verdade: aposta R$ 20 por vez até acabar o depósito ou dar 30 apostas */
+function casaNoite(dep) {
+  var l = casaSimular(dep, 20, 30);
+  return { dep: dep, n: l.length - 1, fim: l[l.length - 1] };
+}
+
+EV.push({
+  id: 'bet_app',
+  w: 2,
+  ok: function (s) {
+    return s.month >= 6 && !!s.phone;
+  },
+  t: '📲 Propaganda de bet',
+  d: 'Um influenciador mostra que ganhou R$ 5 mil numa noite. O app promete bônus no primeiro depósito e diz que "é só ter estratégia".',
+  ch: [
+    {
+      l: 'Depositar e apostar',
+      c: 200,
+      luck: 1,
+      lesson: 'aposta',
+      fx: function (s, c) {
+        var noite = casaNoite(c.cost);
+        s.cash += noite.fim;
+        s.stats.bets = (s.stats.bets || 0) + (c.cost - noite.fim);
+        mood(noite.fim > noite.dep ? 6 : -4);
+        modalQ.unshift({ type: 'casa', noite: noite });
+        return 'Voltou com ' + fmt(noite.fim) + '.';
+      },
+    },
+    {
+      l: 'Ver a conta antes de apostar',
+      c: 0,
+      lesson: 'aposta',
+      fx: function () {
+        modalQ.unshift({ type: 'casa' });
+        return 'Fez a conta.';
+      },
+    },
+    { l: 'Ignorar', c: 0, h: 1, lesson: 'aposta' },
+  ],
+});
+/* ==========================================================================
+ * 36 · REVISÃO DOS ERROS (repetição espaçada, versão Pro)
+ * --------------------------------------------------------------------------
+ * Cada pergunta errada (nas aulas, nos desafios ou na própria revisão) entra em "Meus erros" com uma
+ * data para voltar. Na revisão:
+ *   · acertou → volta mais tarde: 1, 3, 7 e 21 dias (REV_DIAS). Acertou depois dos 21 dias, sai da
+ *     lista: está aprendida;
+ *   · errou   → recomeça: volta amanhã.
+ * Uma revisão feita conta para a sequência de dias (🔥), como a aula do dia.
+ * Os erros ficam em lGet().erros: { l: aula, q: pergunta, p: alternativa marcada, n: etapa (0 a 3),
+ * d: dia em que volta (AAAA-MM-DD) }. Erros antigos, sem n e d, contam como "para hoje".
+ * ========================================================================== */
+
+var REV_DIAS = [1, 3, 7, 21];
+var REV_MAX = 10; // perguntas por revisão
+
+function diasDepois(n) {
+  var d = new Date();
+  d.setDate(d.getDate() + n);
+  return dstr(d);
+}
+
+function revPendentes(o) {
+  var h = hoje();
+  return ((o || lGet()).erros || []).filter(function (e) {
+    return !e.d || e.d <= h;
+  });
+}
+
+/* "volta hoje", "volta amanhã" ou "volta em 18/12" */
+function revQuando(e) {
+  if (!e.d || e.d <= hoje()) return 'para revisar hoje';
+  if (e.d === diasDepois(1)) return 'volta amanhã';
+  return 'volta em ' + e.d.slice(8, 10) + '/' + e.d.slice(5, 7);
+}
+
+function revisaoAbrir() {
+  var p = revPendentes();
+  if (!premiumAtivo() || !p.length) {
+    cur = { type: 'erros' };
+    drawModal();
+    return;
+  }
+  cur = {
+    type: 'revisao',
+    qs: p.slice(0, REV_MAX).map(function (e) {
+      return { l: e.l, q: e.q };
+    }),
+    i: 0,
+    pick: null,
+    hits: 0,
+    aprendidas: 0,
+    fim: false,
+  };
+  drawModal();
+}
+
+function revisaoPick(i) {
+  var m = cur;
+  if (m.pick != null) return;
+  var it = m.qs[m.i],
+    q = lById(it.l).perguntas[it.q],
+    o = lGet(),
+    certo = i === q.correta;
+  m.pick = i;
+  o.erros = (o.erros || []).filter(function (e) {
+    if (e.l !== it.l || e.q !== it.q) return true;
+    if (certo) {
+      e.n = (e.n || 0) + 1;
+      if (e.n >= REV_DIAS.length) {
+        m.aprendidas++;
+        return false; // aprendida: sai da lista
+      }
+      e.d = diasDepois(REV_DIAS[e.n]);
+    } else {
+      e.n = 0;
+      e.d = diasDepois(1);
+      e.p = i;
+    }
+    return true;
+  });
+  if (certo) m.hits++;
+  lPut(o);
+  drawModal();
+}
+
+function revisaoNext() {
+  var m = cur;
+  if (m.i + 1 < m.qs.length) {
+    m.i++;
+    m.pick = null;
+    drawModal();
+    return;
+  }
+  m.fim = true;
+  if (m.hits) ligaGanhar('revisao', m.hits);
+  // a revisão conta para a sequência de dias, como a aula do dia
+  var o = lGet();
+  if (o.last !== hoje()) {
+    o.streak = (o.last === ontem() ? o.streak : 0) + 1;
+    o.last = hoje();
+    o.best = Math.max(o.best || 0, o.streak);
+    lPut(o);
+    m.sequencia = o.streak;
+    if (window.VGNative && VGNative.lessonDone) {
+      try {
+        VGNative.lessonDone(hoje(), o.streak);
+      } catch (e) {}
+    }
+  }
+  drawModal();
+}
+
+function revisaoHtml(m) {
+  if (m.fim) {
+    var resto = revPendentes().length,
+      total = (lGet().erros || []).length;
+    return (
+      '<div class="em">🔁</div><h2>Revisão feita!</h2><p>Você acertou <b>' +
+      m.hits +
+      ' de ' +
+      m.qs.length +
+      '</b>.' +
+      (m.aprendidas ? ' <b>' + m.aprendidas + (m.aprendidas === 1 ? ' pergunta aprendida' : ' perguntas aprendidas') + '</b>: saíram da lista.' : '') +
+      '</p><div class="card" style="margin:10px 0 0">' +
+      (m.sequencia ? '<div class="kv"><span>Sequência</span><b>🔥 ' + m.sequencia + (m.sequencia === 1 ? ' dia' : ' dias') + '</b></div>' : '') +
+      '<div class="kv"><span>Ainda para hoje</span><b>' +
+      resto +
+      '</b></div><div class="kv"><span>Na lista de revisão</span><b>' +
+      total +
+      '</b></div></div><p class="muted sm">Quem acerta volta mais tarde (1, 3, 7 e 21 dias). Quem erra volta amanhã. Rever no tempo certo é o jeito mais eficiente de guardar o que se aprende.</p><div class="stack">' +
+      (resto ? '<button class="btn primary center" data-act="revisao_abrir">Revisar mais ' + Math.min(resto, REV_MAX) + '</button>' : '') +
+      '<button class="btn' +
+      (resto ? '' : ' primary') +
+      ' center" data-act="close">Fechar</button></div>'
+    );
+  }
+  var it = m.qs[m.i],
+    x = lById(it.l),
+    q = x.perguntas[it.q],
+    done = m.pick != null;
+  return (
+    '<p class="muted sm">🔁 Revisão · ' +
+    (m.i + 1) +
+    ' de ' +
+    m.qs.length +
+    ' · ' +
+    esc(x.titulo) +
+    '</p><h2 style="font-size:20px">' +
+    esc(q.pergunta) +
+    '</h2><div class="stack">' +
+    q.alternativas
+      .map(function (a, i) {
+        var c = 'btn';
+        if (done) {
+          if (i === q.correta) c += ' lq-ok';
+          else if (i === m.pick) c += ' lq-no';
+        }
+        return '<button class="' + c + '" ' + (done ? 'disabled' : '') + ' data-act="r_pick" data-i="' + i + '">' + esc(a) + '</button>';
+      })
+      .join('') +
+    '</div>' +
+    (done
+      ? '<div class="card" style="margin:12px 0 0"><p style="margin:0"><b>' +
+        (m.pick === q.correta ? '✅ Isso mesmo!' : '❌ Ainda não. Ela volta amanhã.') +
+        '</b> ' +
+        esc(q.explicacao) +
+        '</p></div><div class="stack"><button class="btn primary center" data-act="r_next">' +
+        (m.i + 1 < m.qs.length ? 'Próxima' : 'Ver resultado') +
+        '</button></div>'
+      : '')
+  );
+}
+/* ==========================================================================
+ * 37 · CONQUISTAS PARA COMPARTILHAR
+ * --------------------------------------------------------------------------
+ * Três momentos viram um card (imagem 1080 × 1920, o tamanho dos Stories e do Status do WhatsApp):
+ *   casa   → "Minha primeira casa"      (objetivo 1)
+ *   milhao → "Meu primeiro milhão"      (objetivo 2)
+ *   fim    → "Vivo de renda" (objetivo 3) ou "Minha vida aos 65" (o jogo acabou pela idade)
+ * A foto de cada momento (idade, patrimônio, melhor jogada, maior tropeço) é guardada em S.conq na
+ * hora em que acontece (conqGuardar, chamada em tick), para o card poder ser refeito depois com os
+ * números daquele dia: menu ⋯ → "Minhas conquistas".
+ * O card é desenhado num <canvas> com as cores do visual em uso e o personagem do jogador.
+ * Compartilhar: no app, pela ponte nativa (VGNative.shareImage); no navegador, pelo menu de
+ * compartilhar do celular (navigator.share com arquivo); se nada disso existir, baixa a imagem.
+ * ========================================================================== */
+
+var CONQ_W = 1080,
+  CONQ_H = 1920;
+
+/* o que mais rendeu na carteira, ou os dividendos */
+function conqAcerto() {
+  var best = null;
+  for (var id in S.port) {
+    var h = S.port[id],
+      ganho = hv(id) - (h.cost || 0),
+      a = ASSETS.filter(function (x) {
+        return x.id === id;
+      })[0];
+    if (a && ganho > 0 && (!best || ganho > best.v)) best = { t: a.n, v: ganho };
+  }
+  if (best) return { t: best.t, v: '+' + fmt(best.v) };
+  if (S.stats.div > 0) return { t: 'Dividendos recebidos', v: fmt(S.stats.div) };
+  return null;
+}
+/* o que mais custou: juros, golpes ou apostas */
+function conqTropeco() {
+  var st = S.stats,
+    l = [
+      ['Juros de cartão', st.interest || 0],
+      ['Juros de financiamento', st.finInt || 0],
+      ['Golpes', st.scam || 0],
+      ['Apostas', st.bets || 0],
+    ].sort(function (a, b) {
+      return b[1] - a[1];
+    });
+  return l[0][1] > 0 ? { t: l[0][0], v: '−' + fmt(l[0][1]) } : { t: 'Juros de cartão pagos', v: 'R$ 0', zero: true };
+}
+
+function conqGuardar(k) {
+  S.conq = S.conq || {};
+  if (S.conq[k]) return;
+  var f = {
+    idade: age(),
+    mes: S.month,
+    pat: netWorth(),
+    dif: S.key,
+    acerto: conqAcerto(),
+    tropeco: conqTropeco(),
+  };
+  if (k === 'fim') {
+    f.renda = !!S.rendaMonth;
+    f.casa = S.houseMonth ? S.houseAge : null;
+    f.milhao = S.won ? S.wonAge : null;
+    if (f.renda) f.rendaMes = rendaPassiva();
+    else f.nota = grade().l;
+  }
+  S.conq[k] = f;
+}
+
+function conqTitulo(k, f) {
+  if (k === 'casa') return 'Minha primeira casa';
+  if (k === 'milhao') return 'Meu primeiro milhão';
+  return f.renda ? 'Vivo de renda' : 'Minha vida aos ' + f.idade;
+}
+function conqTexto(k, f) {
+  var fr = {
+    casa: 'Comprei minha primeira casa aos ' + f.idade + ' no Vida & Grana.',
+    milhao: 'Cheguei ao meu primeiro milhão aos ' + f.idade + ' no Vida & Grana.',
+    fim: f.renda ? 'Passei a viver de renda aos ' + f.idade + ' no Vida & Grana.' : 'Terminei a vida no Vida & Grana com ' + fmt(f.pat) + '.',
+  }[k];
+  return fr + ' E você, chega antes? ' + (PLAY_URL || '');
+}
+
+/* as linhas do quadro de baixo do card: [rótulo, valor] */
+function conqLinhas(k, f) {
+  var l = [];
+  if (k === 'fim') {
+    l.push(['Casa própria', f.casa ? 'aos ' + f.casa : 'não chegou']);
+    l.push(['R$ 1 milhão', f.milhao ? 'aos ' + f.milhao : 'não chegou']);
+    l.push(f.renda ? ['Renda passiva', fmt(f.rendaMes) + '/mês'] : ['Patrimônio', fmt(f.pat)]);
+  } else {
+    l.push(['Patrimônio', fmt(f.pat)]);
+    if (f.acerto) l.push(['Melhor jogada: ' + f.acerto.t, f.acerto.v]);
+    l.push([f.tropeco.zero ? f.tropeco.t : 'Maior tropeço: ' + f.tropeco.t, f.tropeco.v]);
+  }
+  return l;
+}
+
+/* as cores de cada visual: fundo, texto no fundo, destaque, quadro, texto no quadro, apagado */
+function conqCores() {
+  return {
+    jogo: { bg: '#5b3df5', bg2: '#4a2fe0', tx: '#ffffff', ac: '#ffd23f', pn: '#ffffff', pt: '#1f1640', mu: '#5b4b8a', ln: '#e2dbff', fr: '#ddd6fe', fd: "'Fredoka'" },
+    banco: { bg: '#0f2a44', bg2: '#13314f', tx: '#f4f2ed', ac: '#d4a64e', pn: '#f4f2ed', pt: '#16202b', mu: '#56606c', ln: '#d6d0c2', fr: '#dfe6ee', fd: "'Source Serif 4'" },
+    pixel: { bg: '#3f7d4e', bg2: '#35693f', tx: '#fffaf0', ac: '#f2c14e', pn: '#fdf3dc', pt: '#3b2414', mu: '#6b4423', ln: '#6b4423', fr: '#8fb98a', fd: "'Pixelify Sans'" },
+  }[visualAtual()];
+}
+
+function conqRet(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+/* escreve o texto encolhendo a fonte até caber na largura */
+function conqTxt(c, t, x, y, maxW, peso, tam, fam, cor, alinha) {
+  var s = tam;
+  do {
+    c.font = peso + ' ' + s + 'px ' + fam;
+    s -= 2;
+  } while (c.measureText(t).width > maxW && s > 16);
+  c.fillStyle = cor;
+  c.textAlign = alinha || 'left';
+  c.fillText(t, x, y);
+}
+
+function conqDesenhar(cv, k, f) {
+  var P = conqCores(),
+    T = "'Atkinson Hyperlegible Next', system-ui, sans-serif",
+    D = P.fd + ", 'Atkinson Hyperlegible Next', sans-serif",
+    c = cv.getContext('2d'),
+    M = 90;
+  cv.width = CONQ_W;
+  cv.height = CONQ_H;
+  c.fillStyle = P.bg;
+  c.fillRect(0, 0, CONQ_W, CONQ_H);
+  // faixas diagonais discretas no fundo
+  c.fillStyle = P.bg2;
+  for (var i = -4; i < 12; i++) {
+    c.beginPath();
+    c.moveTo(i * 220, 0);
+    c.lineTo(i * 220 + 110, 0);
+    c.lineTo(i * 220 + 110 - 700, 1100);
+    c.lineTo(i * 220 - 700, 1100);
+    c.closePath();
+    c.fill();
+  }
+  conqTxt(c, 'VIDA & GRANA', M, 150, 600, '800', 40, T, P.ac);
+  conqTxt(c, conqTitulo(k, f), M, 270, CONQ_W - 2 * M, '700', 92, D, P.tx);
+  // o personagem, num quadro
+  var fr = 680,
+    fx = (CONQ_W - fr) / 2,
+    fy = 340;
+  conqRet(c, fx - 14, fy - 14, fr + 28, fr + 28, 44);
+  c.fillStyle = P.tx;
+  c.fill();
+  conqRet(c, fx, fy, fr, fr, 32);
+  c.save();
+  c.clip();
+  var av = document.createElement('canvas');
+  avatarLoad();
+  avPaint(av, stageBuf(avCfg()), 0, 0, 64, 64);
+  c.imageSmoothingEnabled = false;
+  c.drawImage(av, 0, 0, 64, 64, fx, fy, fr, fr);
+  c.restore();
+  // o número grande
+  var grande = k === 'fim' && !f.renda ? fmt(f.pat) : 'aos ' + f.idade + ' anos';
+  conqTxt(c, grande, CONQ_W / 2, fy + fr + 170, CONQ_W - 2 * M, '800', 130, T, P.ac, 'center');
+  var sub =
+    k === 'fim' && !f.renda
+      ? 'de patrimônio · nota ' + f.nota
+      : 'em ' + timeStr(f.mes) + ' de jogo · modo ' + (DIFFS[f.dif] ? DIFFS[f.dif].n : 'Sua realidade');
+  conqTxt(c, sub, CONQ_W / 2, fy + fr + 240, CONQ_W - 2 * M, '600', 42, T, P.tx, 'center');
+  // o quadro com as linhas
+  var linhas = conqLinhas(k, f),
+    py = fy + fr + 300,
+    lh = 104,
+    ph = linhas.length * lh + 40;
+  conqRet(c, M - 20, py, CONQ_W - 2 * M + 40, ph, 36);
+  c.fillStyle = P.pn;
+  c.fill();
+  linhas.forEach(function (l, j) {
+    var y = py + 20 + j * lh + 66;
+    if (j) {
+      c.fillStyle = P.ln;
+      c.fillRect(M + 10, py + 20 + j * lh, CONQ_W - 2 * M - 20, 3);
+    }
+    conqTxt(c, l[1], CONQ_W - M - 10, y, 360, '800', 48, T, P.pt, 'right');
+    conqTxt(c, l[0], M + 10, y, CONQ_W - 2 * M - 400, '600', 40, T, P.mu);
+  });
+  conqTxt(c, 'E você, chega antes?', CONQ_W / 2, CONQ_H - 130, CONQ_W - 2 * M, '700', 60, D, P.tx, 'center');
+  conqTxt(c, 'Jogue grátis: Vida & Grana na Google Play', CONQ_W / 2, CONQ_H - 64, CONQ_W - 2 * M, '600', 38, T, P.tx, 'center');
+}
+
+/* desenha depois que as fontes do visual carregarem (senão o canvas usa a fonte padrão) */
+function conqGerar(k, cb) {
+  var f = S.conq && S.conq[k],
+    cv = document.createElement('canvas');
+  if (!f) return;
+  var pronto = function () {
+    conqDesenhar(cv, k, f);
+    cb(cv);
+  };
+  if (document.fonts && document.fonts.load) {
+    var P = conqCores();
+    Promise.all([
+      document.fonts.load("800 40px 'Atkinson Hyperlegible Next'"),
+      document.fonts.load('700 90px ' + P.fd),
+    ]).then(pronto, pronto);
+  } else pronto();
+}
+
+function conqAbrir(k) {
+  var prev = cur;
+  conqGerar(k, function (cv) {
+    cur = { type: 'conq', k: k, src: cv.toDataURL('image/png'), prev: prev && prev.type !== 'conq' ? prev : null };
+    drawModal();
+  });
+}
+
+function conqHtml(m) {
+  var f = S.conq[m.k];
+  return (
+    '<h2>📸 ' +
+    esc(conqTitulo(m.k, f)) +
+    '</h2><p class="muted sm">Mostre para os amigos e desafie quem chega antes.</p>' +
+    '<img class="conq-img" src="' +
+    m.src +
+    '" alt="Card: ' +
+    esc(conqTitulo(m.k, f)) +
+    ' aos ' +
+    f.idade +
+    ' anos" width="1080" height="1920">' +
+    '<div class="stack"><button class="btn primary center" data-act="conq_share">Compartilhar</button>' +
+    '<button class="btn center" data-act="conq_baixar">Salvar imagem</button>' +
+    '<button class="btn center" data-act="' +
+    (m.prev ? 'back' : 'close') +
+    '">' +
+    (m.prev ? 'Voltar' : 'Fechar') +
+    '</button></div>'
+  );
+}
+
+function conqBaixar(m) {
+  var a = document.createElement('a');
+  a.href = m.src;
+  a.download = 'vida-e-grana-' + m.k + '.png';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function conqCompartilhar(m) {
+  var f = S.conq[m.k],
+    texto = conqTexto(m.k, f);
+  if (window.VGNative && VGNative.shareImage) {
+    try {
+      VGNative.shareImage(m.src.split(',')[1], texto);
+      return;
+    } catch (e) {}
+  }
+  if (navigator.share && navigator.canShare && window.fetch) {
+    fetch(m.src)
+      .then(function (r) {
+        return r.blob();
+      })
+      .then(function (b) {
+        var arq = new File([b], 'vida-e-grana-' + m.k + '.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [arq] })) return navigator.share({ files: [arq], text: texto });
+        throw new Error('sem arquivo');
+      })
+      .catch(function (e) {
+        if (e && e.name === 'AbortError') return; // a pessoa fechou o menu de compartilhar
+        conqBaixar(m);
+        toast('Imagem salva. Agora é só postar!');
+      });
+    return;
+  }
+  conqBaixar(m);
+  toast('Imagem salva. Agora é só postar!');
+}
+
+/* botão que vai nas janelas de objetivo e na lista de conquistas */
+function conqBotao(k) {
+  return S && S.conq && S.conq[k] ? '<button class="btn gold center" data-act="conq_abrir" data-k="' + k + '">📸 Compartilhar conquista</button>' : '';
+}
+
+function conqListaHtml() {
+  var c = (S && S.conq) || {},
+    ks = ['casa', 'milhao', 'fim'].filter(function (k) {
+      return c[k];
+    });
+  var h = '<div class="em">🏅</div><h2>Minhas conquistas</h2>';
+  if (!ks.length)
+    return (
+      h +
+      '<p>Ainda nenhuma. Cada objetivo cumprido (casa própria, R$ 1 milhão e o fim da partida) vira um card para compartilhar.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>'
+    );
+  h += '<div class="stack">';
+  ks.forEach(function (k) {
+    h +=
+      '<button class="btn center" data-act="conq_abrir" data-k="' +
+      k +
+      '">' +
+      { casa: '🏡', milhao: '💰', fim: c.fim && c.fim.renda ? '🌴' : '🎂' }[k] +
+      ' ' +
+      esc(conqTitulo(k, c[k])) +
+      '<small>aos ' +
+      c[k].idade +
+      ' anos</small></button>';
+  });
+  return h + '<button class="btn center" data-act="close">Fechar</button></div>';
+}
+/* ==========================================================================
+ * 38 · OFENSIVA PROTEGIDA E LIGA SEMANAL
+ * --------------------------------------------------------------------------
+ * Ofensiva (🔥 dias seguidos fazendo aula): toda semana o jogador ganha 1 escudo (🛡️), ou 2 no Pro.
+ * Dá para guardar 1 (3 no Pro). Quando ele passa um ou mais dias sem aula, os escudos cobrem esses dias
+ * sozinhos e a sequência continua. Fica no registro das aulas (lGet): esc = escudos, escSem = semana
+ * em que ganhou o último, escUsou = { n: dias cobertos, d: dia } para o aviso.
+ *
+ * Liga: aulas, desafios e revisões dão XP (LIGA_XP). O XP fica guardado no aparelho (ligaP) até ser
+ * mandado ao servidor (rpc liga_somar, docs/supabase-liga-certificados.sql), que põe o jogador num grupo
+ * de 30 da sua divisão. Toda segunda começa uma semana nova: os 7 primeiros sobem, os 5 últimos descem.
+ * A última resposta do servidor fica em ligaU, para o chip da trilha mostrar a posição sem esperar.
+ * ========================================================================== */
+
+var LIGA_XP = { aula: 10, pratica: 5, desafio: 30, tentativa: 10, revisao: 2 };
+/* função, não var: a tela pode ser desenhada antes deste arquivo rodar */
+function ligaDivs() {
+  return [
+    ['🐷', 'Cofrinho'],
+    ['💰', 'Poupador'],
+    ['📈', 'Investidor'],
+    ['🤝', 'Sócio'],
+    ['👑', 'Magnata'],
+  ];
+}
+var LG = { carregando: false, err: '', dados: null };
+
+/* ---------- escudos ---------- */
+/* semana ISO local, igual à do servidor: '2026-S50' */
+function semanaId(d) {
+  var t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())),
+    dia = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - dia);
+  var ano = t.getUTCFullYear(),
+    sem = Math.ceil(((t - Date.UTC(ano, 0, 1)) / 864e5 + 1) / 7);
+  return ano + '-S' + ('0' + sem).slice(-2);
+}
+function diasEntre(a, b) {
+  var p = function (s) {
+    return Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
+  };
+  return Math.round((p(b) - p(a)) / 864e5);
+}
+function escudosMax() {
+  return premiumAtivo() ? 3 : 1;
+}
+/* dá o escudo da semana e usa os escudos nos dias perdidos; devolve o registro atualizado */
+function ofensivaProteger() {
+  var o = lGet(),
+    mudou = false,
+    sem = semanaId(new Date());
+  if (o.escSem !== sem) {
+    o.esc = Math.min(escudosMax(), (o.esc || 0) + (premiumAtivo() ? 2 : 1));
+    o.escSem = sem;
+    mudou = true;
+  }
+  if (o.last && o.streak > 0 && o.last < ontem()) {
+    var falta = diasEntre(o.last, hoje()) - 1;
+    if (falta > 0 && falta <= (o.esc || 0)) {
+      o.esc -= falta;
+      o.last = ontem();
+      o.escUsou = { n: falta, d: hoje() };
+      mudou = true;
+      setTimeout(function () {
+        toast('🛡️ ' + (falta === 1 ? 'Um escudo' : falta + ' escudos') + ' salvou sua sequência de ' + o.streak + (o.streak === 1 ? ' dia' : ' dias') + '!');
+      }, 400);
+    }
+  }
+  if (mudou) lPut(o);
+  return o;
+}
+function escudosHtml(o) {
+  o = o || lGet();
+  return '<span class="escudos" title="Escudos: salvam a sequência num dia sem aula">🛡️ ' + (o.esc || 0) + '</span>';
+}
+
+/* ---------- liga ---------- */
+function ligaGanhar(tipo, n) {
+  var xp = (LIGA_XP[tipo] || 0) * (n || 1);
+  if (!xp) return;
+  var o = lGet();
+  o.ligaP = (o.ligaP || 0) + xp;
+  lPut(o);
+  ligaEnviar();
+}
+function ligaApelido() {
+  return bolsaNick();
+}
+/* manda o XP guardado (até 200 por vez) e guarda a resposta; cb(erro) no fim */
+var LIGA_ENVIO = null; // callbacks esperando o envio em andamento (um envio por vez, para não somar o mesmo XP duas vezes)
+function ligaEnviar(cb) {
+  cb = cb || function () {};
+  if (!useSB()) return cb('sem_servidor');
+  var nick = ligaApelido();
+  if (!bNickOk(nick)) return cb('apelido');
+  if (LIGA_ENVIO) {
+    LIGA_ENVIO.push(cb);
+    return;
+  }
+  LIGA_ENVIO = [cb];
+  ligaEnviarUm(nick);
+}
+function ligaEnviarFim(err) {
+  var l = LIGA_ENVIO || [];
+  LIGA_ENVIO = null;
+  l.forEach(function (f) {
+    f(err);
+  });
+}
+function ligaEnviarUm(nick) {
+  var o = lGet(),
+    xp = Math.min(200, o.ligaP || 0);
+  sb('rpc/liga_somar', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: { p_device: deviceId(), p_segredo: deviceSecret(), p_nick: nick, p_avatar: avatarExiste() ? avEncode(avSt) : null, p_xp: xp },
+  }).then(
+    function (r) {
+      if (!r || r.erro) return ligaEnviarFim(r ? r.erro : 'vazio');
+      var o2 = lGet();
+      o2.ligaP = Math.max(0, (o2.ligaP || 0) - xp);
+      var eu = (r.tabela || []).filter(function (x) {
+        return x.eu;
+      })[0];
+      o2.ligaU = { sem: r.semana, div: r.divisao, pos: eu ? eu.pos : 0, n: (r.tabela || []).length, mov: r.movimento };
+      lPut(o2);
+      LG.dados = r;
+      if (o2.ligaP > 0) return ligaEnviarUm(nick); // ainda sobrou XP guardado (ou chegou mais durante o envio)
+      ligaEnviarFim(null);
+    },
+    function (e) {
+      ligaEnviarFim(e && e.code === 'net' ? 'net' : 'servidor');
+    }
+  );
+}
+function ligaAbrir() {
+  cur = { type: 'liga' };
+  LG.err = '';
+  LG.carregando = true;
+  drawModal();
+  ligaEnviar(function (err) {
+    LG.carregando = false;
+    LG.err = err || '';
+    if (cur && cur.type === 'liga') drawModal();
+  });
+}
+function ligaNickSalvar() {
+  var el = document.getElementById('liganick'),
+    n = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (!bNickOk(n)) {
+    toast('Use de 2 a 16 letras, números, espaço, ponto ou hífen.');
+    return;
+  }
+  try {
+    localStorage.setItem(NICK, n);
+  } catch (e) {}
+  ligaAbrir();
+}
+function ligaDiv(d) {
+  var x = ligaDivs()[d] || ligaDivs()[0];
+  return x[0] + ' ' + x[1];
+}
+/* chip da trilha: "🏆 Liga · 4º" */
+function ligaChip() {
+  if (!useSB()) return '';
+  var u = lGet().ligaU,
+    atual = u && u.sem === semanaId(new Date());
+  return '<button class="chip" data-act="liga_abrir">' + (atual ? ligaDivs()[u.div][0] + ' Liga · ' + u.pos + 'º' : '🏆 Liga da semana') + '</button>';
+}
+function ligaFimTxt(fim) {
+  var ms = new Date(fim) - new Date(),
+    d = Math.floor(ms / 864e5),
+    h = Math.floor(ms / 36e5);
+  if (!(ms > 0)) return 'termina hoje';
+  return d >= 1 ? 'termina em ' + d + (d === 1 ? ' dia' : ' dias') : 'termina em ' + Math.max(1, h) + 'h';
+}
+function ligaHtml() {
+  var h = '<div class="em">🏆</div><h2>Liga da semana</h2>';
+  if (!useSB()) return h + '<p>A liga precisa de internet.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  if (!bNickOk(ligaApelido()))
+    return (
+      h +
+      '<p>Escolha um apelido para aparecer na liga. Ele também vale para os rankings.</p><label class="lbl" for="liganick">Apelido</label><input id="liganick" class="input" maxlength="16" autocomplete="nickname" value="' +
+      esc(ligaApelido()) +
+      '"><div class="stack"><button class="btn primary center" data-act="liga_nick">Entrar na liga</button><button class="btn center" data-act="close">Agora não</button></div>'
+    );
+  if (LG.carregando && !LG.dados) return h + '<p class="muted">Carregando a sua liga…</p>';
+  if (LG.err && !LG.dados)
+    return (
+      h +
+      '<p>' +
+      (LG.err === 'net' ? 'Sem internet agora. O XP fica guardado e vai quando a conexão voltar.' : 'Não deu para carregar a liga agora.') +
+      '</p><div class="stack"><button class="btn center" data-act="liga_abrir">Tentar de novo</button><button class="btn center" data-act="close">Fechar</button></div>'
+    );
+  var r = LG.dados,
+    n = r.tabela.length,
+    mov = r.movimento > 0 ? '<div class="liga-mov sobe">⬆️ Você subiu para a divisão ' + ligaDiv(r.divisao) + '!</div>' : r.movimento < 0 ? '<div class="liga-mov desce">⬇️ Você caiu para a divisão ' + ligaDiv(r.divisao) + '. Dá para voltar esta semana.</div>' : '';
+  h =
+    '<div class="em">' +
+    ligaDivs()[r.divisao][0] +
+    '</div><h2>Liga ' +
+    ligaDivs()[r.divisao][1] +
+    '</h2><p class="muted sm">' +
+    ligaFimTxt(r.fim) +
+    ' · os 7 primeiros sobem' +
+    (n >= 10 && r.divisao > 0 ? ', os 5 últimos descem' : '') +
+    '</p>' +
+    mov +
+    '<div class="card liga-tab">';
+  r.tabela.forEach(function (x) {
+    var zona = x.pos <= 7 && r.divisao < 4 ? ' sobe' : n >= 10 && x.pos > n - 5 && r.divisao > 0 ? ' desce' : '';
+    h +=
+      '<div class="rk-row' +
+      (x.eu ? ' me' : '') +
+      zona +
+      '"><div class="rk-pos">' +
+      x.pos +
+      '</div>' +
+      rankAv(x.avatar) +
+      '<div class="rk-name">' +
+      esc(x.nick) +
+      (x.eu ? ' <span class="muted sm">(você)</span>' : '') +
+      '</div><div class="rk-time">' +
+      x.xp +
+      '<small>XP</small></div></div>';
+  });
+  h +=
+    '</div><p class="muted sm">XP: aula nova +' +
+    LIGA_XP.aula +
+    ' · aula refeita +' +
+    LIGA_XP.pratica +
+    ' · desafio vencido +' +
+    LIGA_XP.desafio +
+    ' · revisão +' +
+    LIGA_XP.revisao +
+    ' por acerto.</p><div class="stack"><button class="btn primary center" data-act="liga_aula">Fazer uma aula</button><button class="btn center" data-act="close">Fechar</button></div>';
+  return h;
+}
+
+/* cartão no alto da aba Ranking */
+function ligaCartao() {
+  if (!useSB()) return '';
+  var u = lGet().ligaU,
+    atual = u && u.sem === semanaId(new Date());
+  return (
+    '<button class="card liga-cartao" data-act="liga_abrir"><span class="liga-em">' +
+    (atual ? ligaDivs()[u.div][0] : '🏆') +
+    '</span><span><b>Liga da semana' +
+    (atual ? ' · ' + ligaDivs()[u.div][1] : '') +
+    '</b><small>' +
+    (atual ? 'Você está em ' + u.pos + 'º de ' + u.n + '. Aulas, desafios e revisões dão XP.' : 'Ganhe XP com aulas, desafios e revisões e dispute com 30 jogadores.') +
+    '</small></span><span class="seta" aria-hidden="true">›</span></button>'
+  );
+}
+/* ==========================================================================
+ * 39 · PRÊMIOS DO PERSONAGEM (acessórios dos baús)
+ * --------------------------------------------------------------------------
+ * Cada desafio de unidade vencido (em qualquer trilha) abre um baú, e os baús liberam os acessórios
+ * na ordem de premios(): o 1º baú dá os óculos, o 2º o boné, e assim por diante. Os acessórios
+ * ficam em 4 lugares do personagem (avSt.cab, .olh, .cor, .pet, desenhados em 25-avatar.js) e
+ * aparecem em todo lugar onde o personagem aparece: topo do jogo, rankings, liga e cards.
+ * Trocar: na tela de criar personagem (aba "Prêmios") ou no jogo, pelo menu ⋯ → "Meu personagem".
+ * ========================================================================== */
+
+/* função, não var: a tela inicial é desenhada antes deste arquivo rodar */
+function premios() {
+  return [
+    { k: 'olh', v: 1, n: 'Óculos', e: '👓' },
+    { k: 'cab', v: 1, n: 'Boné', e: '🧢' },
+    { k: 'cor', v: 1, n: 'Mochila', e: '🎒' },
+    { k: 'pet', v: 1, n: 'Gato', e: '🐱' },
+    { k: 'cab', v: 2, n: 'Fone de ouvido', e: '🎧' },
+    { k: 'cor', v: 2, n: 'Relógio', e: '⌚' },
+    { k: 'olh', v: 2, n: 'Óculos escuros', e: '🕶️' },
+    { k: 'pet', v: 2, n: 'Cachorro', e: '🐶' },
+    { k: 'cab', v: 3, n: 'Coroa', e: '👑' },
+  ];
+}
+var PREMIO_LUGAR = { cab: 'Cabeça', olh: 'Olhos', cor: 'Corpo', pet: 'Bicho' };
+
+/* quantos baús já foram abertos (desafios vencidos, em todas as trilhas) */
+function premiosGanhos() {
+  try {
+    return Object.keys(lGet().des || {}).length;
+  } catch (e) {
+    return 0;
+  }
+}
+function premioIndice(k, v) {
+  var l = premios();
+  for (var i = 0; i < l.length; i++) if (l[i].k === k && l[i].v === v) return i;
+  return -1;
+}
+function premioLiberado(k, v) {
+  var i = premioIndice(k, v);
+  return i >= 0 && i < premiosGanhos();
+}
+/* o prêmio do baú número n (1 = o primeiro), ou null se já ganhou todos */
+function premioDoBau(n) {
+  return premios()[n - 1] || null;
+}
+
+function premiosPainelHtml() {
+  var ganhos = premiosGanhos(),
+    total = premios().length,
+    h =
+      '<div class="av-grp"><h3>Prêmios dos baús</h3><p>Cada desafio de unidade vencido nas trilhas abre um baú com um acessório. Você já abriu <b>' +
+      Math.min(ganhos, total) +
+      ' de ' +
+      total +
+      '</b>.</p></div>';
+  ['cab', 'olh', 'cor', 'pet'].forEach(function (k) {
+    var itens = premios().filter(function (p) {
+      return p.k === k;
+    });
+    h +=
+      '<div class="av-grp"><h3>' +
+      PREMIO_LUGAR[k] +
+      '</h3><div class="chips"><button class="chip' +
+      (avSt[k] ? '' : ' on') +
+      '" data-act="av_set" data-k="' +
+      k +
+      '" data-v="0">Nenhum</button>' +
+      itens
+        .map(function (p) {
+          var i = premioIndice(p.k, p.v),
+            livre = i < ganhos;
+          return livre
+            ? '<button class="chip' + (avSt[k] === p.v ? ' on' : '') + '" data-act="av_set" data-k="' + k + '" data-v="' + p.v + '">' + p.e + ' ' + p.n + '</button>'
+            : '<span class="chip premio-fechado" title="Abre no ' + (i + 1) + 'º baú">🔒 ' + p.n + ' <small>' + (i + 1) + 'º baú</small></span>';
+        })
+        .join('') +
+      '</div></div>';
+  });
+  return h;
+}
+
+/* o personagem dentro de uma janela, no meio do jogo */
+function personagemHtml() {
+  return (
+    '<h2>🎭 Meu personagem</h2>' +
+    '<div class="av-stagewrap" id="av-stagewrap"><canvas id="av-stage" class="px" width="64" height="64" aria-label="Seu personagem"></canvas></div>' +
+    '<nav class="av-tabs" role="tablist">' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="acc">Prêmios</button>' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="skin">Pele</button>' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="face">Rosto</button>' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="hair">Cabelo</button>' +
+    '<button class="av-tab" role="tab" data-act="av_tab" data-t="clothes">Roupa</button>' +
+    '</nav><section class="av-panel" id="av-panel"></section>' +
+    '<div class="stack"><button class="btn primary center" data-act="personagem_ok">Pronto</button></div>'
+  );
+}
+function personagemAbrir(aba) {
+  avTab = aba || 'acc';
+  cur = { type: 'personagem' };
+  drawModal();
+  initAvatarScreen();
+}
+function personagemFechar() {
+  avatarSave();
+  rankAvatarSalvar();
+  closeModal();
+}
+/* "Vestir agora", no fim do desafio */
+function premioVestir(k, v) {
+  if (!premioLiberado(k, +v)) return;
+  avatarLoad();
+  avSt[k] = +v;
+  avatarSave();
+  rankAvatarSalvar();
+  personagemAbrir('acc');
+}
+/* ==========================================================================
+ * 40 · CERTIFICADO DE TRILHA
+ * --------------------------------------------------------------------------
+ * Quem termina uma trilha (todas as aulas e desafios) emite um certificado em PDF (A4 deitado) com o
+ * nome, a trilha, as aulas, a carga estimada, a data e um código de 8 letras e números. O código vai
+ * para o servidor (rpc certificado_registrar, docs/supabase-liga-certificados.sql), e qualquer pessoa
+ * confere em SITE/?certificado=CODIGO: o jogo abre a janela "cert_conf" com nome, trilha e data.
+ * O PDF é montado aqui mesmo (pdfDeJpeg): uma página com a imagem do certificado desenhada no canvas.
+ * Fica guardado em lGet().certs[trilha] = { c: código, n: nome, d: data }, para reabrir igual.
+ * ========================================================================== */
+
+var CERT_SITE = 'https://beloathaide-web.github.io/Vida-e-grana/';
+var CERT_LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0, 1, I e O, que se confundem
+
+function certCodigo() {
+  var a = new Uint8Array(8),
+    s = '';
+  try {
+    crypto.getRandomValues(a);
+  } catch (e) {
+    for (var i = 0; i < 8; i++) a[i] = Math.floor(Math.random() * 256);
+  }
+  for (var j = 0; j < 8; j++) s += CERT_LETRAS.charAt(a[j] % CERT_LETRAS.length);
+  return s;
+}
+function certFmt(c) {
+  return c.slice(0, 4) + '-' + c.slice(4);
+}
+function certConcluida(t, o) {
+  var p = trilhaProgresso(t, o || lGet());
+  return p[0] === p[1];
+}
+function certAulas(t) {
+  return t.u.reduce(function (n, un) {
+    return n + un[1].length;
+  }, 0);
+}
+/* 4 minutos por aula e 5 por desafio, arredondado para cima em horas */
+function certHoras(t) {
+  return Math.max(1, Math.ceil((certAulas(t) * 4 + t.u.length * 5) / 60));
+}
+function certDataTxt(iso) {
+  var m = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  return +iso.slice(8, 10) + ' de ' + m[+iso.slice(5, 7) - 1] + ' de ' + iso.slice(0, 4);
+}
+
+/* ---------- o desenho (canvas 2339 × 1654, A4 deitado a 200 dpi) ---------- */
+function certDesenhar(cv, t, nome, cod, data) {
+  var W = 2339,
+    H = 1654,
+    c = cv.getContext('2d'),
+    T = "'Atkinson Hyperlegible Next', system-ui, sans-serif",
+    D = "'Source Serif 4', Georgia, serif",
+    azul = '#0f2a44',
+    ouro = '#b8862b';
+  cv.width = W;
+  cv.height = H;
+  c.fillStyle = '#fbf8f1';
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = azul;
+  c.lineWidth = 14;
+  c.strokeRect(60, 60, W - 120, H - 120);
+  c.strokeStyle = ouro;
+  c.lineWidth = 4;
+  c.strokeRect(96, 96, W - 192, H - 192);
+  c.textAlign = 'center';
+  c.fillStyle = ouro;
+  c.font = '700 44px ' + T;
+  c.fillText('VIDA & GRANA · EDUCAÇÃO FINANCEIRA', W / 2, 250);
+  c.fillStyle = azul;
+  c.font = '700 120px ' + D;
+  c.fillText('Certificado de conclusão', W / 2, 420);
+  c.fillStyle = '#3a4654';
+  c.font = '400 54px ' + T;
+  c.fillText('Certificamos que', W / 2, 560);
+  var s = 120;
+  do {
+    c.font = '700 ' + s + 'px ' + D;
+    s -= 4;
+  } while (c.measureText(nome).width > W - 500 && s > 50);
+  c.fillStyle = azul;
+  c.fillText(nome, W / 2, 720);
+  c.fillStyle = ouro;
+  c.fillRect(W / 2 - 520, 760, 1040, 4);
+  c.fillStyle = '#3a4654';
+  c.font = '400 54px ' + T;
+  c.fillText('concluiu a trilha', W / 2, 880);
+  conqTxt(c, t.n, W / 2, 1000, W - 500, '700', 84, T, azul, 'center');
+  conqTxt(c, t.u.length + ' unidades · ' + certAulas(t) + ' aulas · carga estimada de ' + certHoras(t) + (certHoras(t) === 1 ? ' hora' : ' horas'), W / 2, 1090, W - 400, '400', 46, T, '#3a4654', 'center');
+  conqTxt(c, t.d, W / 2, 1160, W - 400, '400', 46, T, '#3a4654', 'center');
+  c.textAlign = 'left';
+  c.font = '400 40px ' + T;
+  c.fillText('Emitido em ' + certDataTxt(data), 200, 1400);
+  c.textAlign = 'right';
+  c.font = '700 44px ' + T;
+  c.fillStyle = azul;
+  c.fillText('Código ' + certFmt(cod), W - 200, 1400);
+  c.font = '400 34px ' + T;
+  c.fillStyle = '#3a4654';
+  c.fillText('Confira em ' + CERT_SITE.replace('https://', '') + '?certificado=' + cod, W - 200, 1460);
+}
+
+/* ---------- PDF mínimo: uma página A4 deitada com uma imagem JPEG ---------- */
+function pdfDeJpeg(jpg, wPx, hPx) {
+  var enc = function (s) {
+      var u = new Uint8Array(s.length);
+      for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255;
+      return u;
+    },
+    partes = [],
+    offs = [],
+    tam = 0,
+    add = function (u) {
+      partes.push(u);
+      tam += u.length;
+    },
+    obj = function (n, corpo) {
+      offs[n] = tam;
+      add(enc(n + ' 0 obj\n' + corpo + '\nendobj\n'));
+    },
+    cont = 'q 842 0 0 595 0 0 cm /Im0 Do Q';
+  add(enc('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'));
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  offs[4] = tam;
+  add(enc('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + wPx + ' /Height ' + hPx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'));
+  add(jpg);
+  add(enc('\nendstream\nendobj\n'));
+  obj(5, '<< /Length ' + cont.length + ' >>\nstream\n' + cont + '\nendstream');
+  var xref = tam,
+    x = 'xref\n0 6\n0000000000 65535 f \n';
+  for (var i = 1; i <= 5; i++) x += ('000000000' + offs[i]).slice(-10) + ' 00000 n \n';
+  add(enc(x + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n'));
+  var out = new Uint8Array(tam),
+    p = 0;
+  partes.forEach(function (u) {
+    out.set(u, p);
+    p += u.length;
+  });
+  return out;
+}
+function b64ParaBytes(b64) {
+  var s = atob(b64),
+    u = new Uint8Array(s.length);
+  for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+function bytesParaB64(u) {
+  var s = '';
+  for (var i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/* ---------- janelas ---------- */
+function certAbrir(tid) {
+  var t = trilhaById(tid || trilhaAtual().id),
+    o = lGet(),
+    ja = (o.certs || {})[t.id];
+  cur = { type: 'cert', t: t.id, nome: ja ? ja.n : authName() || bolsaNick(), pronto: !!ja, err: '' };
+  drawModal();
+  if (ja) certGerar();
+}
+function certHtml(m) {
+  var t = trilhaById(m.t),
+    ja = (lGet().certs || {})[t.id];
+  if (!certConcluida(t))
+    return '<div class="em">🎓</div><h2>Certificado</h2><p>Termine todas as aulas e desafios da trilha ' + esc(t.n) + ' para emitir o certificado.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  if (!m.pronto)
+    return (
+      '<div class="em">🎓</div><h2>Trilha concluída!</h2><p>Parabéns: você terminou <b>' +
+      esc(t.n) +
+      '</b>, com ' +
+      certAulas(t) +
+      ' aulas. Escreva o nome que vai no certificado.</p><label class="lbl" for="certnome">Nome completo</label><input id="certnome" class="input" maxlength="60" autocomplete="name" value="' +
+      esc(m.nome || '') +
+      '">' +
+      (m.err ? '<p class="sm dn">' + esc(m.err) + '</p>' : '') +
+      '<p class="muted sm">O certificado ganha um código que qualquer pessoa confere no site do jogo.</p><div class="stack"><button class="btn primary center" data-act="cert_emitir">Emitir certificado</button><button class="btn center" data-act="close">Agora não</button></div>'
+    );
+  return (
+    '<div class="em">🎓</div><h2>Certificado</h2><p class="muted sm">' +
+    esc(t.n) +
+    ' · código <b>' +
+    certFmt(ja.c) +
+    '</b></p>' +
+    (m.img ? '<img class="cert-img" src="' + m.img + '" alt="Certificado de ' + esc(ja.n) + '" width="2339" height="1654">' : '<p class="muted">Preparando…</p>') +
+    '<div class="stack"><button class="btn primary center" data-act="cert_baixar">Baixar PDF</button><button class="btn center" data-act="cert_share">Compartilhar</button><button class="btn center" data-act="close">Fechar</button></div>'
+  );
+}
+function certEmitir() {
+  var m = cur,
+    el = document.getElementById('certnome'),
+    nome = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim();
+  if (nome.length < 2 || nome.length > 60) {
+    m.err = 'Escreva um nome de 2 a 60 letras.';
+    drawModal();
+    return;
+  }
+  var t = trilhaById(m.t),
+    cod = certCodigo(),
+    o = lGet();
+  o.certs = o.certs || {};
+  o.certs[t.id] = { c: cod, n: nome, d: hoje() };
+  lPut(o);
+  m.pronto = true;
+  m.nome = nome;
+  if (useSB())
+    sb('rpc/certificado_registrar', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { p_codigo: cod, p_device: deviceId(), p_nome: nome, p_trilha: t.n, p_aulas: certAulas(t) },
+    }).catch(function () {});
+  drawModal();
+  certGerar();
+}
+function certGerar() {
+  var m = cur,
+    t = trilhaById(m.t),
+    ja = lGet().certs[t.id],
+    cv = document.createElement('canvas'),
+    pronto = function () {
+      certDesenhar(cv, t, ja.n, ja.c, ja.d);
+      m.jpg = cv.toDataURL('image/jpeg', 0.9);
+      m.img = m.jpg;
+      if (cur === m) drawModal();
+    };
+  if (document.fonts && document.fonts.load)
+    Promise.all([document.fonts.load("700 80px 'Atkinson Hyperlegible Next'"), document.fonts.load("700 80px 'Source Serif 4'")]).then(pronto, pronto);
+  else pronto();
+}
+function certPdf(m) {
+  return pdfDeJpeg(b64ParaBytes(m.jpg.split(',')[1]), 2339, 1654);
+}
+function certNomeArq(m) {
+  return 'certificado-vida-e-grana-' + m.t + '.pdf';
+}
+function certBaixar() {
+  var m = cur;
+  if (!m || !m.jpg) return;
+  var pdf = certPdf(m);
+  if (window.VGNative && VGNative.shareFile) {
+    try {
+      VGNative.shareFile(bytesParaB64(pdf), 'application/pdf', certNomeArq(m), '');
+      return;
+    } catch (e) {}
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' }));
+  a.download = certNomeArq(m);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('PDF salvo.');
+}
+function certCompartilhar() {
+  var m = cur;
+  if (!m || !m.jpg) return;
+  var t = trilhaById(m.t),
+    ja = lGet().certs[t.id],
+    texto = 'Concluí a trilha ' + t.n + ' no Vida & Grana! Código ' + certFmt(ja.c) + ': ' + CERT_SITE + '?certificado=' + ja.c,
+    pdf = certPdf(m);
+  if (window.VGNative && VGNative.shareFile) {
+    try {
+      VGNative.shareFile(bytesParaB64(pdf), 'application/pdf', certNomeArq(m), texto);
+      return;
+    } catch (e) {}
+  }
+  var arq = new File([pdf], certNomeArq(m), { type: 'application/pdf' });
+  if (navigator.share && navigator.canShare && navigator.canShare({ files: [arq] })) {
+    navigator.share({ files: [arq], text: texto }).catch(function () {});
+    return;
+  }
+  certBaixar();
+}
+
+/* ---------- conferir um código: SITE/?certificado=ABCD2345 ---------- */
+function certConferirDaUrl() {
+  var m = /[?&]certificado=([A-Za-z0-9-]{8,9})/.exec(location.search || '');
+  if (!m || !useSB()) return;
+  var cod = m[1].replace('-', '').toUpperCase();
+  cur = { type: 'cert_conf', c: cod, r: null };
+  drawModal();
+  sb('rpc/certificado_conferir', { method: 'POST', prefer: 'return=representation', body: { p_codigo: cod } }).then(
+    function (r) {
+      if (cur && cur.type === 'cert_conf') {
+        cur.r = r || { erro: 'nao_encontrado' };
+        drawModal();
+      }
+    },
+    function () {
+      if (cur && cur.type === 'cert_conf') {
+        cur.r = { erro: 'rede' };
+        drawModal();
+      }
+    }
+  );
+}
+function certConfHtml(m) {
+  var h = '<div class="em">🎓</div><h2>Conferir certificado</h2><p class="muted sm">Código ' + certFmt(m.c) + '</p>';
+  if (!m.r) return h + '<p class="muted">Conferindo…</p>';
+  if (m.r.erro)
+    return (
+      h +
+      '<p>' +
+      (m.r.erro === 'rede' ? 'Sem internet agora. Tente de novo em instantes.' : '❌ Este código não existe. Confira se foi digitado certo.') +
+      '</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>'
+    );
+  return (
+    h +
+    '<p>✅ Certificado verdadeiro, emitido pelo Vida &amp; Grana.</p><div class="card"><div class="kv"><span>Nome</span><b>' +
+    esc(m.r.nome) +
+    '</b></div><div class="kv"><span>Trilha</span><b>' +
+    esc(m.r.trilha) +
+    '</b></div><div class="kv"><span>Aulas</span><b>' +
+    m.r.aulas +
+    '</b></div><div class="kv"><span>Emitido em</span><b>' +
+    esc(m.r.emitido) +
+    '</b></div></div><p class="muted sm">O certificado mostra que a pessoa concluiu as aulas e os desafios da trilha no jogo.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>'
+  );
+}
+/* faixa no alto do mapa da trilha concluída */
+function certFaixa(t, o) {
+  if (!certConcluida(t, o)) return '';
+  var ja = (o.certs || {})[t.id];
+  return (
+    '<button class="card liga-cartao cert-faixa" data-act="cert_abrir" data-t="' +
+    t.id +
+    '"><span class="liga-em">🎓</span><span><b>Trilha concluída!</b><small>' +
+    (ja ? 'Ver o seu certificado (código ' + certFmt(ja.c) + ')' : 'Emita o seu certificado em PDF') +
+    '</small></span><span class="seta" aria-hidden="true">›</span></button>'
   );
 }
 })();
