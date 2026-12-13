@@ -3664,6 +3664,293 @@ html.desk .sheet {
   color: #3d120c;
   opacity: 1;
 }
+/* MODO TURMA: aluno (41-turma.js) e painel do professor (42-professor.js) */
+
+/* ---------- comuns ---------- */
+.row2 {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.row2 > * {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.input.codigo,
+.codigo-big {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.codigo-big {
+  font-weight: 800;
+  font-size: 1.15em;
+}
+.btn.sel {
+  box-shadow: inset 0 0 0 3px var(--brand) !important;
+  background: var(--surface2) !important;
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+.btn.sel::before {
+  content: '● ';
+  color: var(--brand);
+}
+
+/* ---------- aluno ---------- */
+.escola-cta {
+  margin: 12px 0 4px;
+}
+.escola-cta .mrow span:nth-child(2) b,
+.escola-cta .mrow span:nth-child(2) small {
+  display: block;
+}
+.escola-cta .mrow small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.turma-cartao {
+  margin: 12px 0;
+  border-color: var(--brand);
+}
+.turma-beneficio {
+  background: var(--gold-soft);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin: 8px 0 10px;
+}
+.card.tarefa {
+  margin: 0 0 10px;
+  border-left: 5px solid var(--line);
+}
+.card.tarefa.ok {
+  border-left-color: var(--good);
+}
+.card.tarefa.pronta {
+  border-left-color: var(--gold);
+}
+.card.tarefa.atraso {
+  border-left-color: var(--bad);
+}
+.tarefa-topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.card.tav-rev {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+}
+
+/* ---------- professor ---------- */
+.app.v-prof {
+  max-width: 1100px;
+}
+.prof {
+  padding: 12px 14px 40px;
+}
+.prof-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.prof-topo .btn {
+  width: auto;
+  padding: 8px 12px;
+}
+.prof-boas {
+  max-width: 520px;
+  margin: 24px auto;
+}
+.prof-erro {
+  border-color: var(--bad);
+  margin: 0 0 12px;
+}
+.prof-escola b,
+.prof-escola small,
+.prof-turma b,
+.prof-turma small,
+.prof-tarefa small,
+.prof-aluno small,
+.prof-questao small {
+  display: block;
+}
+.prof-escola small,
+.prof-turma small,
+.prof-tarefa small,
+.prof-aluno small {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin-top: 2px;
+}
+.prof-turmas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+.prof-turma {
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  cursor: pointer;
+  margin: 0;
+}
+.prof-turma .codigo-big {
+  display: block;
+  margin: 6px 0 2px;
+  color: var(--ink);
+}
+.prof-turma.arquivada {
+  opacity: 0.6;
+}
+.prof-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.prof-codigo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.prof-codigo small {
+  color: var(--muted);
+}
+.prof-codigo .codigo-big {
+  font-size: 26px;
+  color: var(--ink);
+}
+.prof-codigo .btn {
+  width: auto;
+  padding: 8px 12px;
+}
+.prof-abas {
+  margin: 14px 0 12px;
+  max-width: 640px;
+}
+.prof-abas button {
+  white-space: nowrap;
+  font-size: 13.5px;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+.prof-resumo {
+  margin: 0 2px 8px;
+  color: var(--muted);
+}
+.prof-tabela-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.prof-tabela {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 14px;
+}
+.prof-tabela th,
+.prof-tabela td {
+  padding: 8px 10px;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.prof-tabela thead th {
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--surface2);
+}
+.prof-tabela th small,
+.prof-tabela td small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.prof-tabela .fixa {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  background: var(--surface);
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 1px 0 0 var(--line);
+}
+.prof-tabela thead .fixa {
+  background: var(--surface2);
+}
+.prof-tabela td.boa b {
+  color: var(--good);
+}
+.prof-tabela td.baixa b {
+  color: var(--bad);
+}
+.prof-tabela td.nao-conta b {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.prof-tabela td.falta small {
+  color: var(--bad);
+}
+.prof-tarefa,
+.prof-aluno {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 10px;
+}
+.prof-tarefa .row2,
+.prof-aluno .row2 {
+  margin: 0;
+  flex: 0 1 260px;
+}
+.prof-form .row2 > div {
+  flex: 1 1 200px;
+}
+.prof-check {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+.prof-check input {
+  width: 20px;
+  height: 20px;
+}
+.prof-questao {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 0 0 8px;
+}
+.prof-questao .pct {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--bad);
+  text-align: center;
+}
+.prof-questao .pct small {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+}
 </style>
 </head>
 <body>
@@ -7876,6 +8163,7 @@ function checkMissions() {
 /* ---------- ações ---------- */
 function act(a, d, inModal) {
   if (cur && inModal === false) return;
+  if (a.indexOf('prof_') === 0 && profAct(a, d || {})) return; // painel do professor (42-professor.js)
   switch (a) {
     case 'newgame':
       startView = 'home';
@@ -8126,6 +8414,37 @@ function act(a, d, inModal) {
       break;
     case 'conq_baixar':
       conqBaixar(cur);
+      break;
+    case 'turma_entrar':
+      turmaEntrarAbrir();
+      break;
+    case 'turma_entrar_ok':
+      turmaEntrar();
+      break;
+    case 'turma_abrir':
+      turmaAbrir();
+      break;
+    case 'turma_estudar':
+      turmaEstudar(+d.k);
+      break;
+    case 'turma_sair':
+      cur = { type: 'turma', sair: true };
+      drawModal();
+      break;
+    case 'turma_sair_ok':
+      turmaSair();
+      break;
+    case 'tav_abrir':
+      tavAbrir(+d.k);
+      break;
+    case 'tav_pick':
+      tavPick(+d.i);
+      break;
+    case 'tav_next':
+      tavNext();
+      break;
+    case 'prof_abrir':
+      profAbrir();
       break;
     case 'cert_abrir':
       certAbrir(d.t);
@@ -11200,6 +11519,12 @@ function modalHTML(m) {
     h = lHTML(m);
   } else if (m.type === 'lics') {
     h = lListHTML();
+  } else if (m.type === 'turma_entrar') {
+    h = turmaEntrarHtml(m);
+  } else if (m.type === 'turma') {
+    h = turmaHtml(m);
+  } else if (m.type === 'tav') {
+    h = tavHtml(m);
   } else if (m.type === 'cert') {
     h = certHtml(m);
   } else if (m.type === 'cert_conf') {
@@ -11308,7 +11633,7 @@ function modalHTML(m) {
       '</button><button class="btn center" data-act="close">Cancelar</button></div>';
   } else if (m.type === 'menu') {
     h =
-      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button><button class="btn center" data-act="visual_abrir">🎨 Visual do jogo</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
+      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button>' + (useSB() ? (turmaGet() ? '<button class="btn center" data-act="turma_abrir">🎒 Minha turma</button>' : '<button class="btn center" data-act="turma_entrar">🎒 Entrar na turma</button>') + '<button class="btn center" data-act="prof_abrir">🧑‍🏫 Modo professor</button>' : '') + '<button class="btn center" data-act="visual_abrir">🎨 Visual do jogo</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
   } else if (m.type === 'submit') {
     var Dd = DIFFS[S.key],
       eRenda = m.meta === 'renda';
@@ -14728,7 +15053,8 @@ function lFinish() {
     cur.vidaPratica = true;
   }
   if (!cur.rev) {
-    if (o.done.indexOf(x.id) < 0) o.done.push(x.id);
+    var novaAula = o.done.indexOf(x.id) < 0;
+    if (novaAula) o.done.push(x.id);
     if (primeira) {
       o.streak = (o.last === ontem() ? o.streak : 0) + 1;
       o.last = hoje();
@@ -14749,6 +15075,7 @@ function lFinish() {
     }
     if (primeira) energiaRecarregar();
     lPut(o);
+    cur.turmaEnergia = turmaAulaFeita(x.id, novaAula); // 41-turma.js
     if (window.VGNative && VGNative.lessonDone) {
       try {
         VGNative.lessonDone(hoje(), o.streak);
@@ -14862,11 +15189,19 @@ function lHTML(m) {
         ? '<p class="muted sm" style="margin:10px 0 0">A sequência já contou hoje. Lição extra é aprendizado a mais!</p>'
         : '') +
       (m.vidaPratica ? '<p class="sm" style="margin:6px 0 0">❤️ Praticar devolveu 1 vida.</p>' : '') +
+      (m.turmaEnergia ? '<p class="sm" style="margin:6px 0 0">🎒 +' + TURMA_ENERGIA + ' meses de energia pela aula da turma.</p>' : '') +
       lRemChips(o) +
-      (S && !S.over && !m.rev
+      (m.tk && tarefaDe(m.tk)
+        ? '<div class="stack">' +
+          (tarefaFeitas(tarefaDe(m.tk), o) < tarefaAulas(tarefaDe(m.tk)).length
+            ? '<button class="btn primary center" data-act="turma_estudar" data-k="' + m.tk + '">Próxima aula da tarefa</button>'
+            : '<button class="btn gold center" data-act="tav_abrir" data-k="' + m.tk + '">📝 Fazer a avaliação</button>') +
+          '<button class="btn center" data-act="turma_abrir">Voltar para a turma</button></div>'
+        : '') +
+      (m.tk ? '' : S && !S.over && !m.rev
         ? '<div class="stack"><button class="btn primary center" data-act="aula_usar">Usar isso no jogo</button><button class="btn center" data-act="close">Voltar ao jogo</button>'
         : '<div class="stack"><button class="btn primary center" data-act="close">Fechar</button>') +
-      '<button class="btn center" data-act="l_extra">Adiantar a próxima lição</button><button class="btn center" data-act="l_list">📖 Rever lições feitas</button></div>';
+      (m.tk ? '' : '<button class="btn center" data-act="l_extra">Adiantar a próxima lição</button><button class="btn center" data-act="l_list">📖 Rever lições feitas</button></div>');
   }
   return h;
 }
@@ -15017,6 +15352,7 @@ function energiaAcabou() {
 }
 
 function anuncioDisponivel() {
+  if (turmaAtiva()) return false; // aluno de turma com licença ativa: sem anúncios (41-turma.js)
   return !!(window.VGNative && VGNative.showRewardedAd);
 }
 function planoDisponivel() {
@@ -15339,6 +15675,7 @@ function startScreen() {
     '<button class="diff cta" data-act="bolsa"><div class="e">📡</div><div><b>Bolsa de verdade</b><span>Ações reais da B3, dinheiro de mentira' +
     (useSB() ? '' : ' · só no app') +
     '</span></div></button>';
+  h += escolaInicioHtml(); // turma do aluno, ou os convites de aluno e professor (41-turma.js)
   // 3) o resto numa lista discreta
   var itens = [
     ['rank_start', '🏆', 'Ranking'],
@@ -15881,6 +16218,7 @@ function viewNews() {
 function viewLearn() {
   var ids = Object.keys(LESSONS),
     h =
+      turmaCartao() +
       trilhaMapaHtml() +
       '<div class="lbl" style="margin:18px 4px 8px"><span>Extras: lições da vida real</span></div>' +
       '<div class="card" style="padding:12px 14px"><div class="lbl" style="margin:0 0 8px"><span>Lições desbloqueadas</span><b>' +
@@ -15941,7 +16279,9 @@ function render() {
   $app.className = 'app v-' + (S ? 'game' : startView);
   if (!S) {
     $app.innerHTML =
-      startView === 'avatar'
+      startView === 'prof'
+        ? profScreen()
+        : startView === 'avatar'
         ? avatarScreen()
         : startView === 'del_account'
         ? deleteAccountScreen()
@@ -16092,6 +16432,8 @@ window.__vgBack = function () {
     'personagem',
     'cert',
     'cert_conf',
+    'turma_entrar',
+    'turma',
     'htrade',
     'hexpl',
     'hend',
@@ -16197,6 +16539,11 @@ try {
       render();
       return;
     }
+    if (t && t.id && t.id.indexOf('pf-') === 0 && startView === 'prof' && t.id !== 'pf-prazo') {
+      profFormLer(); // formulário da tarefa: trocar a trilha ou a unidade redesenha (42-professor.js)
+      render();
+      return;
+    }
     if (t && (t.id === 'hd0' || t.id === 'hd1')) {
       hKeep();
       render();
@@ -16204,7 +16551,12 @@ try {
   });
 } catch (e) {}
 render();
-setTimeout(certConferirDaUrl, 0); // SITE/?certificado=CODIGO abre a conferência (40-certificado.js)
+setTimeout(certConferirDaUrl, 0);
+setTimeout(turmaDaUrl, 0); // SITE/?turma=CODIGO (41-turma.js)
+setTimeout(profDaUrl, 0); // SITE/?professor=1 e a volta do login do Google (42-professor.js)
+setTimeout(function () {
+  turmaAtualizar(); // tarefas novas e avaliações à espera de rede
+}, 1500); // SITE/?certificado=CODIGO abre a conferência (40-certificado.js)
 if (typeof window !== 'undefined' && window.__TEST__) {
   window.__TEST__ = {
     R: function () {
@@ -16229,6 +16581,9 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     licao: lById,
     trilha: trilhaById,
     ofensivaProteger: ofensivaProteger,
+    turmaAtiva: turmaAtiva,
+    anuncio: anuncioDisponivel,
+    vidasInf: vidasIlimitadas,
     ligaGanhar: ligaGanhar,
     premioDoBau: premioDoBau,
     avatarLoad: function () {
@@ -16394,7 +16749,8 @@ window.vgGoogleLoginResult = function (json) {
       });
       toast('✅ Conectado: ' + authName());
       render();
-      cloudSync();
+      if (startView === 'prof') profCarregar(); // entrou pelo modo professor (42-professor.js)
+      else cloudSync();
     })
     .catch(function (st) {
       toast('Erro ao conectar conta (' + (typeof st === 'number' ? 'servidor ' + st : 'rede') + '). Tente novamente.');
@@ -19029,7 +19385,7 @@ function aulaOnde(id) {
 
 /* ---------- vidas ---------- */
 function vidasIlimitadas() {
-  return premiumAtivo();
+  return premiumAtivo() || turmaAtiva();
 }
 function vidas(o) {
   o = o || lGet();
@@ -20824,6 +21180,1307 @@ function certFaixa(t, o) {
     (ja ? 'Ver o seu certificado (código ' + certFmt(ja.c) + ')' : 'Emita o seu certificado em PDF') +
     '</small></span><span class="seta" aria-hidden="true">›</span></button>'
   );
+}
+/* ==========================================================================
+ * 41 · MODO TURMA: O LADO DO ALUNO
+ * --------------------------------------------------------------------------
+ * O aluno não tem conta: entra com o código da turma (6 letras, ou o link SITE/?turma=CODIGO) e o
+ * nome que o professor vai ver. O aparelho fica ligado à turma pelo segredo do aparelho, como na liga.
+ * Trocou de celular? O professor gera um código de reconexão de 8 letras, digitado no mesmo campo.
+ *
+ * Cada tarefa é uma trilha (ou algumas unidades dela). O aluno estuda as aulas (as aulas normais, com
+ * as 2 perguntinhas de fixação, que não valem nota) e, quando termina todas, faz a avaliação: até
+ * TAV_N perguntas sorteadas das aulas da tarefa, alternativas embaralhadas, sem mostrar se acertou
+ * até o fim. Nota de 0 a 10; o professor decide quantas tentativas e se entrega atrasada conta.
+ *
+ * Com a licença da escola ativa: sem anúncios no aparelho, vidas ilimitadas nas aulas e +TURMA_ENERGIA
+ * meses de energia por aula nova da turma (no lugar do "assistir anúncio").
+ * Servidor: docs/supabase-turmas.sql (rpc turma_entrar, turma_aluno, turma_progresso, turma_avaliacao, turma_sair).
+ * Guardado em localStorage 'vidagrana-turma' = a última resposta de turma_aluno + avaliações à espera de rede.
+ * ========================================================================== */
+
+var TURMA_KEY = 'vidagrana-turma',
+  TURMA_ENERGIA = 2,
+  TAV_N = 10;
+
+function turmaGet() {
+  try {
+    return JSON.parse(localStorage.getItem(TURMA_KEY) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+function turmaPut(d) {
+  try {
+    if (d) localStorage.setItem(TURMA_KEY, JSON.stringify(d));
+    else localStorage.removeItem(TURMA_KEY);
+  } catch (e) {}
+}
+/* licença da escola valendo hoje: sem anúncios e vidas ilimitadas */
+function turmaAtiva() {
+  var d = turmaGet();
+  return !!(d && d.turma && d.turma.ativa && (!d.turma.fim || d.turma.fim >= hoje()));
+}
+function turmaRpc(fn, corpo) {
+  return sb('rpc/' + fn, { method: 'POST', prefer: 'return=representation', body: corpo });
+}
+function turmaIdent() {
+  return { p_device: deviceId(), p_segredo: deviceSecret() };
+}
+
+/* ---------- tarefas ---------- */
+function tarefaDe(id) {
+  var d = turmaGet();
+  return d
+    ? (d.tarefas || []).filter(function (k) {
+        return k.id === id;
+      })[0] || null
+    : null;
+}
+function tarefaUnidades(k) {
+  var t = trilhaById(k.trilha);
+  if (!t) return [];
+  var r = [];
+  for (var u = k.un_ini; u <= Math.min(k.un_fim, t.u.length - 1); u++) r.push(u);
+  return r;
+}
+function tarefaAulas(k) {
+  var t = trilhaById(k.trilha),
+    ids = [];
+  if (!t) return ids;
+  tarefaUnidades(k).forEach(function (u) {
+    ids = ids.concat(t.u[u][1]);
+  });
+  return ids;
+}
+function tarefaFeitas(k, o) {
+  o = o || lGet();
+  return tarefaAulas(k).filter(function (id) {
+    return o.done.indexOf(id) >= 0;
+  }).length;
+}
+function tarefaTitulo(k) {
+  var t = trilhaById(k.trilha);
+  if (!t) return 'Trilha indisponível nesta versão';
+  return t.e + ' ' + t.n;
+}
+function tarefaUnTxt(k) {
+  var t = trilhaById(k.trilha);
+  if (!t) return 'Atualize o jogo para ver esta tarefa.';
+  var us = tarefaUnidades(k);
+  if (us.length === t.u.length) return 'Trilha inteira (' + t.u.length + ' unidades)';
+  if (us.length === 1) return 'Unidade ' + (us[0] + 1) + ': ' + t.u[us[0]][0];
+  return 'Unidades ' + (us[0] + 1) + ' a ' + (us[us.length - 1] + 1) + ': ' + t.u[us[0]][0] + ' → ' + t.u[us[us.length - 1]][0];
+}
+function dataBr(iso) {
+  return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
+}
+function notaTxt(n) {
+  return n == null ? '—' : String(Math.round(n * 10) / 10).replace('.', ',');
+}
+function tarefaSituacao(k, o) {
+  var tot = tarefaAulas(k).length,
+    f = tarefaFeitas(k, o),
+    atras = k.prazo && hoje() > k.prazo;
+  if (k.entregue) return { c: 'ok', t: '✅ Entregue · nota ' + notaTxt(k.nota) };
+  if (f < tot) return { c: atras ? 'atraso' : '', t: f + ' de ' + tot + ' aulas' + (atras ? ' · atrasada' : '') };
+  return { c: atras ? 'atraso' : 'pronta', t: 'Aulas concluídas: falta a avaliação' + (atras ? ' · atrasada' : '') };
+}
+
+/* ---------- conversa com o servidor ---------- */
+function turmaAtualizar(cb) {
+  cb = cb || function () {};
+  var d0 = turmaGet();
+  if (!useSB() || !d0) return cb();
+  turmaRpc('turma_aluno', turmaIdent()).then(
+    function (r) {
+      if (r && r.erro === 'sem_turma') {
+        turmaPut(null);
+        return cb('sem_turma');
+      }
+      if (!r || r.erro) return cb(r ? r.erro : 'vazio');
+      r.pend = (turmaGet() || {}).pend || [];
+      r.em = Date.now();
+      turmaPut(r);
+      turmaEnviarPendentes();
+      cb();
+    },
+    function () {
+      cb('net');
+    }
+  );
+}
+/* avaliações feitas sem internet: vão quando a rede voltar */
+function turmaEnviarPendentes() {
+  var d = turmaGet();
+  if (!d || !d.pend || !d.pend.length || turmaEnviarPendentes.busy) return;
+  turmaEnviarPendentes.busy = true;
+  var p = d.pend[0];
+  turmaRpc('turma_avaliacao', Object.assign(turmaIdent(), { p_tarefa: p.k, p_nota: p.nota, p_respostas: p.resp })).then(
+    function (r) {
+      turmaEnviarPendentes.busy = false;
+      var d2 = turmaGet();
+      if (!d2) return;
+      d2.pend = (d2.pend || []).slice(1);
+      if (r && !r.erro) turmaMarcarEntrega(d2, p.k, r);
+      turmaPut(d2);
+      if (d2.pend.length) turmaEnviarPendentes();
+    },
+    function () {
+      turmaEnviarPendentes.busy = false;
+    }
+  );
+}
+function turmaMarcarEntrega(d, kid, r) {
+  (d.tarefas || []).forEach(function (k) {
+    if (k.id === kid) {
+      k.feitas = r.tentativas;
+      k.nota = r.nota;
+      k.entregue = k.entregue || hoje();
+    }
+  });
+}
+
+/* ---------- entrar ---------- */
+function turmaEntrarAbrir(cod) {
+  if (turmaGet()) return turmaAbrir();
+  cur = { type: 'turma_entrar', cod: cod || '', err: '', busy: false };
+  drawModal();
+}
+function turmaEntrarHtml(m) {
+  return (
+    '<div class="em">🎒</div><h2>Entrar na turma</h2><p>Digite o código que o professor passou. Seu nome aparece só para ele.</p>' +
+    '<label class="lbl" for="tcod">Código da turma</label><input id="tcod" class="input codigo" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ex.: K7Q2PX" value="' +
+    esc(m.cod || '') +
+    '"><label class="lbl" for="tnome">Seu nome e sobrenome</label><input id="tnome" class="input" maxlength="40" autocomplete="name" value="' +
+    esc(m.nome || '') +
+    '">' +
+    (m.err ? '<p class="sm dn">' + esc(m.err) + '</p>' : '') +
+    '<p class="muted sm">Trocou de celular? Peça ao professor um código de reconexão e digite no lugar do código da turma.</p>' +
+    '<div class="stack"><button class="btn primary center" data-act="turma_entrar_ok"' +
+    (m.busy ? ' disabled' : '') +
+    '>' +
+    (m.busy ? 'Entrando…' : 'Entrar') +
+    '</button><button class="btn center" data-act="close">Voltar</button></div>'
+  );
+}
+var TURMA_ERROS = {
+  codigo_nao_encontrado: 'Não achamos esse código. Confira as letras com o professor.',
+  turma_fechada: 'Essa turma está fechada no momento. Fale com o professor.',
+  nome_invalido: 'Escreva seu nome (de 2 a 40 letras).',
+  limite_alunos: 'A escola chegou ao limite de alunos. Fale com o professor.',
+  segredo_errado: 'Este aparelho não conseguiu entrar. Peça um código de reconexão ao professor.',
+  net: 'Sem internet agora. Tente de novo em instantes.',
+};
+function turmaEntrar() {
+  var m = cur,
+    ce = document.getElementById('tcod'),
+    ne = document.getElementById('tnome'),
+    cod = (ce ? String(ce.value) : '').toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    nome = (ne ? String(ne.value) : '').replace(/\s+/g, ' ').trim();
+  m.cod = cod;
+  m.nome = nome;
+  if (cod.length !== 6 && cod.length !== 8) {
+    m.err = 'O código tem 6 letras (ou 8, se for de reconexão).';
+    return drawModal();
+  }
+  if (cod.length === 6 && (nome.length < 2 || nome.length > 40)) {
+    m.err = TURMA_ERROS.nome_invalido;
+    return drawModal();
+  }
+  if (!useSB()) {
+    m.err = 'A turma precisa de internet e do servidor do jogo.';
+    return drawModal();
+  }
+  m.busy = true;
+  m.err = '';
+  drawModal();
+  turmaRpc('turma_entrar', Object.assign(turmaIdent(), { p_codigo: cod, p_nome: nome })).then(
+    function (r) {
+      m.busy = false;
+      if (!r || r.erro) {
+        m.err = TURMA_ERROS[r && r.erro] || 'Não deu para entrar (' + ((r && r.erro) || 'erro') + ').';
+        if (cur === m) drawModal();
+        return;
+      }
+      r.pend = [];
+      r.em = Date.now();
+      turmaPut(r);
+      toast('🎒 Você entrou na turma ' + r.turma.nome + '!');
+      turmaAbrir();
+      if (!S) render();
+    },
+    function () {
+      m.busy = false;
+      m.err = TURMA_ERROS.net;
+      if (cur === m) drawModal();
+    }
+  );
+}
+
+/* ---------- a turma (lista de tarefas) ---------- */
+function turmaAbrir() {
+  if (!turmaGet()) return turmaEntrarAbrir();
+  cur = { type: 'turma' };
+  drawModal();
+  turmaAtualizar(function (e) {
+    if (cur && cur.type === 'turma') {
+      if (e === 'sem_turma') {
+        cur = null;
+        closeModal();
+        toast('Você não está mais nessa turma.');
+      } else drawModal();
+    }
+  });
+}
+function turmaHtml(m) {
+  var d = turmaGet(),
+    o = lGet();
+  if (d && m && m.sair)
+    return (
+      '<div class="em">🚪</div><h2>Sair da turma?</h2><p>O professor deixa de ver o seu progresso e as suas notas. Para voltar, você vai precisar do código da turma.</p><div class="stack"><button class="btn center" data-act="turma_sair_ok" style="background:var(--bad);color:#fff">Sair da turma</button><button class="btn primary center" data-act="turma_abrir">Ficar na turma</button></div>'
+    );
+  if (!d) return '<h2>Turma</h2><p>Você não está em nenhuma turma.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  var tf = d.tarefas || [],
+    h =
+      '<div class="em">🎒</div><h2>' +
+      esc(d.turma.nome) +
+      '</h2><p class="muted sm">' +
+      esc(d.turma.escola) +
+      (d.turma.professor ? ' · Prof. ' + esc(d.turma.professor) : '') +
+      ' · você: ' +
+      esc(d.aluno) +
+      '</p>';
+  if (!turmaAtiva()) h += '<div class="card" style="margin:8px 0"><p class="sm" style="margin:0">A licença da escola não está ativa agora: dá para ver as notas, mas não para entregar.</p></div>';
+  else h += '<p class="sm turma-beneficio">✨ Turma ativa: sem anúncios, vidas ilimitadas e +' + TURMA_ENERGIA + ' meses de energia por aula nova da turma.</p>';
+  if (!tf.length) h += '<p>O professor ainda não passou nenhuma tarefa. Volte mais tarde!</p>';
+  tf.forEach(function (k) {
+    var tot = tarefaAulas(k).length,
+      f = tarefaFeitas(k, o),
+      st = tarefaSituacao(k, o),
+      resta = k.tentativas ? k.tentativas - (k.feitas || 0) : Infinity,
+      pode = turmaAtiva() && f >= tot && tot > 0 && resta > 0;
+    h +=
+      '<div class="card tarefa ' +
+      st.c +
+      '"><div class="tarefa-topo"><b>' +
+      esc(tarefaTitulo(k)) +
+      '</b>' +
+      (k.prazo ? '<span class="chip">até ' + dataBr(k.prazo) + '</span>' : '') +
+      '</div><p class="sm" style="margin:2px 0 6px">' +
+      esc(tarefaUnTxt(k)) +
+      '</p><div class="bar"><i style="width:' +
+      (tot ? Math.round((f / tot) * 100) : 0) +
+      '%"></i></div><p class="sm muted" style="margin:6px 0">' +
+      st.t +
+      (k.tentativas && (k.feitas || 0) > 0 && resta > 0 ? ' · ' + resta + (resta === 1 ? ' tentativa restante' : ' tentativas restantes') : '') +
+      '</p><div class="row2">' +
+      (f < tot ? '<button class="btn primary" data-act="turma_estudar" data-k="' + k.id + '">📖 Estudar</button>' : '') +
+      (pode
+        ? '<button class="btn gold" data-act="tav_abrir" data-k="' + k.id + '">📝 ' + (k.feitas ? 'Refazer avaliação' : 'Fazer avaliação') + '</button>'
+        : f >= tot && tot > 0 && !k.entregue && resta <= 0
+          ? '<span class="sm muted">Sem tentativas</span>'
+          : '') +
+      '</div></div>';
+  });
+  return (
+    h +
+    '<div class="stack"><button class="btn center" data-act="close">Fechar</button><button class="link-convidado" data-act="turma_sair">Sair da turma</button></div>'
+  );
+}
+function turmaEstudar(kid) {
+  var k = tarefaDe(kid);
+  if (!k) return;
+  var o = lGet(),
+    prox = tarefaAulas(k).filter(function (id) {
+      return o.done.indexOf(id) < 0;
+    })[0];
+  if (prox == null) return turmaAbrir();
+  lOpen(prox, false);
+  if (cur && cur.type === 'licao') {
+    cur.tk = kid;
+    drawModal();
+  }
+}
+/* chamado pelo lFinish (20-licao-do-dia.js) quando uma aula termina; nova = primeira vez */
+function turmaAulaFeita(lid, nova) {
+  var d = turmaGet();
+  if (!d || !useSB()) return;
+  var o = lGet(),
+    daTurma = false;
+  (d.tarefas || []).forEach(function (k) {
+    var ids = tarefaAulas(k);
+    if (ids.indexOf(lid) < 0) return;
+    daTurma = true;
+    turmaRpc('turma_progresso', Object.assign(turmaIdent(), { p_tarefa: k.id, p_aulas: tarefaFeitas(k, o), p_total: ids.length })).catch(function () {});
+  });
+  if (daTurma && nova && turmaAtiva() && IS_APP && !premiumAtivo()) {
+    energiaSomar(TURMA_ENERGIA);
+    return true;
+  }
+}
+function turmaSair() {
+  turmaRpc('turma_sair', turmaIdent()).then(
+    function () {
+      turmaPut(null);
+      closeModal();
+      toast('Você saiu da turma.');
+      if (!S) render();
+    },
+    function () {
+      toast(TURMA_ERROS.net);
+    }
+  );
+}
+
+/* ---------- avaliação ---------- */
+function embaralhar(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)),
+      x = a[i];
+    a[i] = a[j];
+    a[j] = x;
+  }
+  return a;
+}
+function tavAbrir(kid) {
+  var k = tarefaDe(kid);
+  if (!k) return;
+  if (!turmaAtiva()) return toast('A licença da turma não está ativa agora.');
+  var ids = tarefaAulas(k);
+  if (tarefaFeitas(k) < ids.length) return toast('Termine todas as aulas da tarefa antes da avaliação.');
+  if (k.tentativas && (k.feitas || 0) >= k.tentativas) return toast('Você já usou todas as tentativas.');
+  var pool = [];
+  ids.forEach(function (id) {
+    lById(id).perguntas.forEach(function (q, qi) {
+      pool.push({ l: id, q: qi, ord: embaralhar(q.alternativas.map(function (_, i) { return i; })) });
+    });
+  });
+  cur = { type: 'tav', k: kid, qs: embaralhar(pool).slice(0, Math.min(TAV_N, pool.length)), i: 0, sel: null, picks: [], fim: false };
+  drawModal();
+}
+function tavHtml(m) {
+  var k = tarefaDe(m.k);
+  if (m.fim) {
+    var erradas = m.qs.filter(function (it, i) {
+      return m.picks[i] !== lById(it.l).perguntas[it.q].correta;
+    });
+    return (
+      '<div class="em">' +
+      (m.nota >= 7 ? '🏆' : m.nota >= 5 ? '👍' : '💪') +
+      '</div><h2>Nota ' +
+      notaTxt(m.nota) +
+      '</h2><p>Você acertou <b>' +
+      (m.qs.length - erradas.length) +
+      ' de ' +
+      m.qs.length +
+      '</b>. ' +
+      (m.envio === 'ok'
+        ? 'A nota já está com o professor' + (m.melhor != null && m.melhor > m.nota ? ' (vale a sua maior: ' + notaTxt(m.melhor) + ')' : '') + '.'
+        : m.envio === 'pend'
+          ? 'Sem internet: a nota vai para o professor quando a conexão voltar.'
+          : m.envio === 'erro'
+            ? 'O servidor recusou a entrega (' + esc(m.erro || '') + '). Fale com o professor.'
+            : 'Enviando para o professor…') +
+      '</p>' +
+      (erradas.length
+        ? '<div class="lbl" style="margin:10px 0 6px"><span>Para revisar</span></div>' +
+          erradas
+            .map(function (it) {
+              var q = lById(it.l).perguntas[it.q];
+              return '<div class="card tav-rev"><p class="sm" style="margin:0"><b>' + esc(q.pergunta) + '</b><br>✅ ' + esc(q.alternativas[q.correta]) + '<br><span class="muted">' + esc(q.explicacao) + '</span></p></div>';
+            })
+            .join('')
+        : '') +
+      '<div class="stack"><button class="btn primary center" data-act="turma_abrir">Voltar para a turma</button></div>'
+    );
+  }
+  var it = m.qs[m.i],
+    q = lById(it.l).perguntas[it.q];
+  return (
+    '<p class="muted sm">📝 Avaliação · ' +
+    esc(k ? tarefaTitulo(k) : '') +
+    ' · ' +
+    (m.i + 1) +
+    ' de ' +
+    m.qs.length +
+    '</p><div class="bar" style="margin:0 0 10px"><i style="width:' +
+    Math.round((m.i / m.qs.length) * 100) +
+    '%"></i></div><h2 style="font-size:20px">' +
+    esc(q.pergunta) +
+    '</h2><div class="stack">' +
+    it.ord
+      .map(function (ai) {
+        return '<button class="btn' + (m.sel === ai ? ' sel' : '') + '" aria-pressed="' + (m.sel === ai) + '" data-act="tav_pick" data-i="' + ai + '">' + esc(q.alternativas[ai]) + '</button>';
+      })
+      .join('') +
+    '</div><div class="stack"><button class="btn primary center" data-act="tav_next"' +
+    (m.sel == null ? ' disabled' : '') +
+    '>' +
+    (m.i + 1 < m.qs.length ? 'Próxima' : 'Entregar') +
+    '</button></div><p class="muted sm">A correção aparece no fim.</p>'
+  );
+}
+function tavPick(i) {
+  if (cur && cur.type === 'tav' && !cur.fim) {
+    cur.sel = i;
+    drawModal();
+  }
+}
+function tavNext() {
+  var m = cur;
+  if (!m || m.type !== 'tav' || m.sel == null) return;
+  m.picks.push(m.sel);
+  m.sel = null;
+  if (m.i + 1 < m.qs.length) {
+    m.i++;
+    return drawModal();
+  }
+  var resp = m.qs.map(function (it, i) {
+      return { l: it.l, q: it.q, ok: m.picks[i] === lById(it.l).perguntas[it.q].correta };
+    }),
+    hits = resp.filter(function (r) {
+      return r.ok;
+    }).length;
+  m.nota = Math.round((hits / m.qs.length) * 100) / 10;
+  m.fim = true;
+  m.envio = '';
+  drawModal();
+  ligaGanhar('desafio');
+  turmaRpc('turma_avaliacao', Object.assign(turmaIdent(), { p_tarefa: m.k, p_nota: m.nota, p_respostas: resp })).then(
+    function (r) {
+      var d = turmaGet();
+      if (r && !r.erro) {
+        m.envio = 'ok';
+        m.melhor = r.nota;
+        if (d) {
+          turmaMarcarEntrega(d, m.k, r);
+          turmaPut(d);
+        }
+      } else {
+        m.envio = 'erro';
+        m.erro = r ? r.erro : '';
+      }
+      if (cur === m) drawModal();
+    },
+    function () {
+      var d = turmaGet();
+      if (d) {
+        d.pend = (d.pend || []).concat([{ k: m.k, nota: m.nota, resp: resp }]);
+        (d.tarefas || []).forEach(function (k) {
+          if (k.id === m.k) k.feitas = (k.feitas || 0) + 1;
+        });
+        turmaPut(d);
+      }
+      m.envio = 'pend';
+      if (cur === m) drawModal();
+    }
+  );
+}
+
+/* ---------- cartões (tela inicial e aba Aprender) ---------- */
+function turmaCartao() {
+  var d = turmaGet();
+  if (!d) return '';
+  var o = lGet(),
+    abertas = (d.tarefas || []).filter(function (k) {
+      return !k.entregue;
+    }),
+    prox = abertas.filter(function (k) {
+      return k.prazo;
+    }).sort(function (a, b) {
+      return a.prazo < b.prazo ? -1 : 1;
+    })[0];
+  return (
+    '<button class="card liga-cartao turma-cartao" data-act="turma_abrir"><span class="liga-em">🎒</span><span><b>Turma ' +
+    esc(d.turma.nome) +
+    '</b><small>' +
+    (abertas.length
+      ? abertas.length + (abertas.length === 1 ? ' tarefa aberta' : ' tarefas abertas') + (prox ? ' · próxima até ' + dataBr(prox.prazo) + ' (' + tarefaFeitas(prox, o) + '/' + tarefaAulas(prox).length + ' aulas)' : '')
+      : (d.tarefas || []).length
+        ? 'Tudo entregue! 🎉'
+        : 'Nenhuma tarefa ainda') +
+    '</small></span><span class="seta" aria-hidden="true">›</span></button>'
+  );
+}
+/* na tela inicial: a turma, ou os dois convites (aluno e professor) */
+function escolaInicioHtml() {
+  if (!useSB()) return '';
+  if (turmaGet()) return turmaCartao();
+  return (
+    '<div class="mlist escola-cta"><button class="mrow" data-act="turma_entrar"><span class="e" aria-hidden="true">🎒</span><span><b>É aluno?</b><small>Entre na sua turma com o código do professor</small></span><span class="seta" aria-hidden="true">›</span></button>' +
+    '<button class="mrow" data-act="prof_abrir"><span class="e" aria-hidden="true">🧑‍🏫</span><span><b>É professor?</b><small>Crie turmas e ensine finanças de forma gamificada</small></span><span class="seta" aria-hidden="true">›</span></button></div>'
+  );
+}
+/* SITE/?turma=CODIGO abre o "Entrar na turma" já com o código */
+function turmaDaUrl() {
+  var m = /[?&]turma=([A-Za-z0-9-]{6,9})/.exec(location.search || '');
+  if (!m || !useSB()) return;
+  turmaEntrarAbrir(m[1].toUpperCase().replace(/[^A-Z0-9]/g, ''));
+}
+/* ==========================================================================
+ * 42 · MODO TURMA: O PAINEL DO PROFESSOR
+ * --------------------------------------------------------------------------
+ * Uma tela inteira (startView 'prof'), fora do jogo, pensada para o computador (tabela larga) e que
+ * também funciona no celular (a tabela rola de lado, com o nome do aluno fixo).
+ *
+ * Login: o professor entra com o Google.
+ *   - no app: o mesmo login do jogo (VGNative.googleSignIn → vgGoogleLoginResult, 24-auth-login.js);
+ *   - no site: o fluxo do Supabase (…/auth/v1/authorize?provider=google), que volta para
+ *     SITE/?professor=1#access_token=…; a sessão fica em 'vidagrana-prof', separada do jogo.
+ * Depois, o código da escola (8 letras, criado por nós no SQL Editor) liga o professor à escola.
+ *
+ * Abas da turma: Notas (aluno × tarefa, média, CSV), Tarefas (trilha, unidades, prazo, tentativas,
+ * se atrasada conta), Alunos (último acesso, código de reconexão, remover) e Questões (as mais erradas).
+ * Servidor: docs/supabase-turmas.sql (rpc prof_*, turma_*, tarefa_*, aluno_*).
+ * ========================================================================== */
+
+var PROF_KEY = 'vidagrana-prof';
+var PF = { painel: null, turma: null, sel: null, aba: 'notas', err: '', busy: false, carregando: false, form: null, novaTurma: false };
+
+/* ---------- sessão ---------- */
+function profSessao() {
+  if (IS_APP) return authGet();
+  try {
+    return JSON.parse(localStorage.getItem(PROF_KEY) || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+function profSessaoPut(s) {
+  if (IS_APP) return authPut(s);
+  try {
+    if (s) localStorage.setItem(PROF_KEY, JSON.stringify(s));
+    else localStorage.removeItem(PROF_KEY);
+  } catch (e) {}
+}
+function profLogado() {
+  var s = profSessao();
+  return !!(s && s.access_token);
+}
+function profRefresh() {
+  var s = profSessao();
+  if (!s || !s.refresh_token) return Promise.reject(401);
+  return fetch(SB_URL.replace(/\/$/, '') + '/auth/v1/token?grant_type=refresh_token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY },
+    body: JSON.stringify({ refresh_token: s.refresh_token }),
+  })
+    .then(function (r) {
+      return r.ok ? r.json() : Promise.reject(401);
+    })
+    .then(function (n) {
+      s.access_token = n.access_token;
+      s.refresh_token = n.refresh_token || s.refresh_token;
+      profSessaoPut(s);
+    });
+}
+function profRpcUma(fn, corpo) {
+  return fetch(SB_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (profSessao() || {}).access_token },
+    body: JSON.stringify(corpo || {}),
+  }).then(
+    function (r) {
+      return r.ok ? r.json() : Promise.reject(r.status);
+    },
+    function () {
+      return Promise.reject('net');
+    }
+  );
+}
+function profRpc(fn, corpo) {
+  return profRpcUma(fn, corpo).catch(function (st) {
+    if (st !== 401) return Promise.reject(st);
+    return profRefresh().then(
+      function () {
+        return profRpcUma(fn, corpo);
+      },
+      function () {
+        profSessaoPut(null);
+        return Promise.reject('login');
+      }
+    );
+  });
+}
+function profLogin() {
+  if (IS_APP) return googleSignIn();
+  location.href =
+    SB_URL.replace(/\/$/, '') + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(location.origin + location.pathname + '?professor=1');
+}
+/* volta do Google no site: SITE/?professor=1#access_token=…&refresh_token=… */
+function profDaUrl() {
+  var hs = location.hash || '',
+    q = location.search || '';
+  if (!/[?&]professor=1/.test(q) && hs.indexOf('access_token=') < 0) return;
+  var p = {};
+  hs.replace(/^#/, '')
+    .split('&')
+    .forEach(function (kv) {
+      var i = kv.indexOf('=');
+      if (i > 0) p[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1).replace(/\+/g, ' '));
+    });
+  try {
+    history.replaceState(null, '', location.pathname + '?professor=1');
+  } catch (e) {}
+  startView = 'prof';
+  if (p.error) PF.err = 'O Google não concluiu o login (' + (p.error_description || p.error) + ').';
+  if (p.access_token && !IS_APP) {
+    profSessaoPut({ access_token: p.access_token, refresh_token: p.refresh_token, name: '' });
+    fetch(SB_URL.replace(/\/$/, '') + '/auth/v1/user', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + p.access_token } })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (u) {
+        var s = profSessao();
+        if (u && s) {
+          s.user_id = u.id;
+          s.name = (u.user_metadata || {}).full_name || u.email || '';
+          profSessaoPut(s);
+          if (startView === 'prof') render();
+        }
+      })
+      .catch(function () {});
+  }
+  render();
+  profCarregar();
+}
+function profAbrir() {
+  if (S) {
+    save();
+    S = null;
+  }
+  cur = null;
+  modalQ = [];
+  startView = 'prof';
+  render();
+  profCarregar();
+}
+function profSairDaConta() {
+  if (!IS_APP) profSessaoPut(null);
+  PF.painel = PF.turma = PF.sel = null;
+  render();
+}
+
+/* ---------- dados ---------- */
+var PROF_ERROS = {
+  sem_login: 'Entre com o Google para continuar.',
+  escola_nao_encontrada: 'Não achamos esse código de escola. Confira com a coordenação.',
+  licenca_vencida: 'A licença dessa escola acabou. Fale com a coordenação para renovar.',
+  licenca_inativa: 'A licença da escola não está ativa hoje.',
+  nome_invalido: 'Escreva um nome de 2 a 60 letras.',
+  limite_turmas: 'A escola chegou ao limite de turmas da licença.',
+  limite_tarefas: 'Uma turma pode ter até 40 tarefas.',
+  tarefa_invalida: 'Confira as unidades e as tentativas da tarefa.',
+  net: 'Sem internet agora. Tente de novo em instantes.',
+  login: 'Sua sessão expirou. Entre com o Google de novo.',
+};
+function profErro(e) {
+  return PROF_ERROS[e] || 'Algo deu errado (' + e + ').';
+}
+function profCarregar() {
+  if (!useSB() || !profLogado()) return render();
+  PF.carregando = true;
+  render();
+  profRpc('prof_painel').then(
+    function (r) {
+      PF.carregando = false;
+      PF.painel = r;
+      if (PF.sel && r && r.turmas) profTurma(PF.sel);
+      else render();
+    },
+    function (e) {
+      PF.carregando = false;
+      PF.err = profErro(e);
+      render();
+    }
+  );
+}
+function profTurma(id) {
+  PF.sel = id;
+  PF.turma = null;
+  PF.carregando = true;
+  render();
+  profRpc('turma_painel', { p_turma: id }).then(
+    function (r) {
+      PF.carregando = false;
+      if (r && r.erro) {
+        PF.sel = null;
+        PF.err = profErro(r.erro);
+      } else PF.turma = r;
+      render();
+    },
+    function (e) {
+      PF.carregando = false;
+      PF.err = profErro(e);
+      render();
+    }
+  );
+}
+/* chama uma rpc que devolve o painel (prof_*) ou a turma (turma_painel) e redesenha */
+function profAcao(fn, corpo, deTurma, ok) {
+  if (PF.busy) return;
+  PF.busy = true;
+  PF.err = '';
+  render();
+  profRpc(fn, corpo).then(
+    function (r) {
+      PF.busy = false;
+      if (r && r.erro) PF.err = profErro(r.erro);
+      else {
+        if (deTurma) PF.turma = r;
+        else PF.painel = r;
+        if (ok) ok(r);
+      }
+      render();
+    },
+    function (e) {
+      PF.busy = false;
+      PF.err = profErro(e);
+      render();
+    }
+  );
+}
+function profVal(id) {
+  var el = document.getElementById(id);
+  return el ? String(el.value).trim() : '';
+}
+function profEntrarEscola() {
+  profAcao('prof_entrar', { p_codigo: profVal('pf-escola').toUpperCase(), p_nome: profVal('pf-nome') });
+}
+function profCriarTurma() {
+  profAcao('turma_criar', { p_nome: profVal('pf-turma') }, false, function () {
+    PF.novaTurma = false;
+  });
+}
+
+/* ---------- tarefas ---------- */
+function profFormNovo(k) {
+  var t = trilhaById(k ? k.trilha : TRILHAS[0].id) || TRILHAS[0];
+  PF.form = k
+    ? { id: k.id, trilha: k.trilha, ini: k.un_ini, fim: k.un_fim, prazo: k.prazo || '', tent: k.tentativas, atraso: k.aceita_atraso }
+    : { id: null, trilha: t.id, ini: 0, fim: t.u.length - 1, prazo: '', tent: 2, atraso: true };
+}
+function profFormLer() {
+  var f = PF.form;
+  if (!f) return;
+  var tr = profVal('pf-trilha') || f.trilha;
+  if (tr !== f.trilha) {
+    f.trilha = tr;
+    f.ini = 0;
+    f.fim = (trilhaById(tr) || TRILHAS[0]).u.length - 1;
+  } else {
+    f.ini = +profVal('pf-ini');
+    f.fim = Math.max(f.ini, +profVal('pf-fim'));
+  }
+  f.prazo = profVal('pf-prazo');
+  f.tent = +profVal('pf-tent');
+  var a = document.getElementById('pf-atraso');
+  f.atraso = a ? !!a.checked : f.atraso;
+}
+function profSalvarTarefa() {
+  profFormLer();
+  var f = PF.form;
+  profAcao(
+    'tarefa_salvar',
+    { p_turma: PF.sel, p_id: f.id, p_trilha: f.trilha, p_un_ini: f.ini, p_un_fim: f.fim, p_prazo: f.prazo || null, p_tentativas: f.tent, p_aceita_atraso: f.atraso },
+    true,
+    function () {
+      PF.form = null;
+    }
+  );
+}
+function tarefaCurta(k, i) {
+  var t = trilhaById(k.trilha);
+  return 'T' + (i + 1) + (t ? ' ' + t.e : '');
+}
+function tarefaLonga(k) {
+  return tarefaTitulo(k).replace(/^\S+\s/, '') + ' · ' + tarefaUnTxt(k);
+}
+
+/* ---------- notas ---------- */
+function profEntrega(T, aluno, tarefa) {
+  return (T.entregas || []).filter(function (e) {
+    return e.aluno === aluno && e.tarefa === tarefa;
+  })[0];
+}
+function profAtrasada(k, e) {
+  return !!(k.prazo && e && e.entregue && e.entregue > k.prazo);
+}
+/* a nota que conta: entrega atrasada vale 0 se o professor não aceita atraso; sem entrega, 0 depois do prazo */
+function profNotaConta(T, k, e) {
+  if (e && e.nota != null) return profAtrasada(k, e) && !k.aceita_atraso ? 0 : +e.nota;
+  if (k.prazo && T.hoje > k.prazo) return 0;
+  return null;
+}
+function profMedia(T, a) {
+  var ns = (T.tarefas || [])
+    .map(function (k) {
+      return profNotaConta(T, k, profEntrega(T, a.id, k.id));
+    })
+    .filter(function (n) {
+      return n != null;
+    });
+  return ns.length
+    ? ns.reduce(function (s, n) {
+        return s + n;
+      }, 0) / ns.length
+    : null;
+}
+function diasDesde(iso) {
+  if (!iso) return null;
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
+}
+function acessoTxt(iso) {
+  var d = diasDesde(iso);
+  return d == null ? '—' : d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias';
+}
+function profCsv() {
+  var T = PF.turma;
+  if (!T) return;
+  var cel = function (x) {
+      x = x == null ? '' : String(x);
+      return /[;"\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+    },
+    num = function (n) {
+      return n == null ? '' : String(Math.round(n * 10) / 10).replace('.', ',');
+    },
+    linhas = [['Aluno'].concat(
+      T.tarefas.map(function (k, i) {
+        return 'T' + (i + 1) + ' ' + tarefaLonga(k);
+      }),
+      ['Média', 'Último acesso']
+    )];
+  T.alunos.forEach(function (a) {
+    linhas.push(
+      [a.nome].concat(
+        T.tarefas.map(function (k) {
+          return num(profNotaConta(T, k, profEntrega(T, a.id, k.id)));
+        }),
+        [num(profMedia(T, a)), a.ultimo ? a.ultimo.slice(0, 10) : '']
+      )
+    );
+  });
+  var txt =
+      '﻿' +
+      linhas
+        .map(function (l) {
+          return l.map(cel).join(';');
+        })
+        .join('\r\n'),
+    nome = 'notas-' + T.turma.nome.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() + '.csv';
+  if (window.VGNative && VGNative.shareFile) {
+    try {
+      VGNative.shareFile(bytesParaB64(new TextEncoder().encode(txt)), 'text/csv', nome, '');
+      return;
+    } catch (e) {}
+  }
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = nome;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  toast('Planilha baixada.');
+}
+
+/* ---------- telas ---------- */
+function profScreen() {
+  var h =
+    '<div class="prof"><div class="prof-topo"><button class="btn" data-act="prof_voltar">← ' +
+    (PF.sel ? 'Turmas' : 'Voltar ao jogo') +
+    '</button><b>🧑‍🏫 Modo professor</b>' +
+    (profLogado() && !IS_APP ? '<button class="btn" data-act="prof_sair">Sair</button>' : '<span></span>') +
+    '</div>';
+  if (PF.err) h += '<div class="card prof-erro"><p class="sm" style="margin:0">⚠️ ' + esc(PF.err) + '</p></div>';
+  if (!useSB()) return h + '<div class="card"><p>O modo professor precisa do servidor do jogo.</p></div></div>';
+  if (!profLogado())
+    return (
+      h +
+      '<div class="card prof-boas"><div class="em">🧑‍🏫</div><h2>Ensine finanças jogando</h2><p>Crie turmas, passe trilhas de aulas com prazo e acompanhe as notas da avaliação de cada aluno. Os alunos entram com um código, sem criar conta e sem anúncios.</p><p class="sm muted">Você precisa do <b>código da escola</b>, que a coordenação recebe com a licença do semestre.</p><div class="stack"><button class="btn primary center" data-act="prof_login">Entrar com Google</button></div></div></div>'
+    );
+  var P = PF.painel;
+  if (!P) return h + '<p class="muted center">' + (PF.carregando ? 'Carregando…' : '') + '</p></div>';
+  if (P.erro === 'sem_escola' || P.erro === 'sem_login') {
+    var s = profSessao() || {};
+    return (
+      h +
+      '<div class="card prof-boas"><h2>Sua escola</h2><p>Digite o código da escola (8 letras) e o seu nome como os alunos conhecem.</p><label class="lbl" for="pf-nome">Seu nome</label><input id="pf-nome" class="input" maxlength="60" value="' +
+      esc(s.name || '') +
+      '"><label class="lbl" for="pf-escola">Código da escola</label><input id="pf-escola" class="input codigo" maxlength="9" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Ex.: ABCD-2345"><div class="stack"><button class="btn primary center" data-act="prof_escola"' +
+      (PF.busy ? ' disabled' : '') +
+      '>Entrar na escola</button></div></div></div>'
+    );
+  }
+  if (PF.sel) return h + profTurmaHtml() + '</div>';
+  var e = P.escola;
+  h +=
+    '<div class="card prof-escola"><b>' +
+    esc(e.nome) +
+    '</b><small>Prof. ' +
+    esc(P.professor) +
+    ' · licença ' +
+    (e.ativa ? 'ativa até ' + dataBr(e.fim) + '/' + e.fim.slice(0, 4) : '<span class="dn">fora do período (' + dataBr(e.inicio) + ' a ' + dataBr(e.fim) + '/' + e.fim.slice(0, 4) + ')</span>') +
+    '</small></div><div class="lbl" style="margin:14px 2px 8px"><span>Suas turmas</span></div><div class="prof-turmas">';
+  (P.turmas || []).forEach(function (t) {
+    h +=
+      '<button class="card prof-turma' +
+      (t.arquivada ? ' arquivada' : '') +
+      '" data-act="prof_turma" data-id="' +
+      t.id +
+      '"><b>' +
+      esc(t.nome) +
+      '</b><span class="codigo-big">' +
+      t.codigo +
+      '</span><small>' +
+      t.alunos +
+      (t.alunos === 1 ? ' aluno' : ' alunos') +
+      ' · ' +
+      t.tarefas +
+      (t.tarefas === 1 ? ' tarefa' : ' tarefas') +
+      (t.arquivada ? ' · arquivada' : '') +
+      '</small></button>';
+  });
+  h += '</div>';
+  if (!(P.turmas || []).length) h += '<p class="muted">Você ainda não tem turmas.</p>';
+  if (PF.novaTurma)
+    h +=
+      '<div class="card"><label class="lbl" for="pf-turma">Nome da turma</label><input id="pf-turma" class="input" maxlength="60" placeholder="Ex.: 8º ano A · 2027"><div class="row2"><button class="btn primary" data-act="prof_turma_criar"' +
+      (PF.busy ? ' disabled' : '') +
+      '>Criar turma</button><button class="btn" data-act="prof_turma_cancelar">Cancelar</button></div></div>';
+  else if (e.ativa) h += '<div class="stack"><button class="btn primary center" data-act="prof_turma_nova">＋ Nova turma</button></div>';
+  return h + '</div>';
+}
+function profTurmaHtml() {
+  var T = PF.turma;
+  if (!T) return '<p class="muted center">Carregando a turma…</p>';
+  var link = CERT_SITE + '?turma=' + T.turma.codigo,
+    h =
+      '<div class="card prof-cab"><div><h2 style="margin:0">' +
+      esc(T.turma.nome) +
+      '</h2><small class="muted">' +
+      T.alunos.length +
+      (T.alunos.length === 1 ? ' aluno' : ' alunos') +
+      (T.turma.arquivada ? ' · arquivada' : '') +
+      (T.turma.ativa ? '' : ' · licença inativa') +
+      '</small></div><div class="prof-codigo"><small>Código da turma</small><span class="codigo-big">' +
+      T.turma.codigo +
+      '</span><button class="btn" data-act="prof_copiar" data-t="' +
+      esc(link) +
+      '">Copiar link</button></div></div>' +
+      '<p class="sm muted">Os alunos abrem o link ou digitam o código em <b>🎒 É aluno?</b>, na tela inicial do jogo (site ou app).</p>' +
+      '<div class="seg prof-abas">' +
+      [
+        ['notas', '📊 Notas'],
+        ['tarefas', '📚 Tarefas'],
+        ['alunos', '🎒 Alunos'],
+        ['questoes', '❓ Questões'],
+      ]
+        .map(function (a) {
+          return '<button class="' + (PF.aba === a[0] ? 'on' : '') + '" data-act="prof_aba" data-a="' + a[0] + '">' + a[1] + '</button>';
+        })
+        .join('') +
+      '</div>';
+  if (PF.aba === 'tarefas') h += profTarefasHtml(T);
+  else if (PF.aba === 'alunos') h += profAlunosHtml(T);
+  else if (PF.aba === 'questoes') h += profQuestoesHtml(T);
+  else h += profNotasHtml(T);
+  h +=
+    '<div class="stack" style="margin-top:18px"><button class="btn center" data-act="prof_arquivar" data-v="' +
+    (T.turma.arquivada ? '0' : '1') +
+    '">' +
+    (T.turma.arquivada ? 'Desarquivar turma' : 'Arquivar turma (fim do semestre)') +
+    '</button></div>';
+  return h;
+}
+function profNotasHtml(T) {
+  if (!T.alunos.length) return '<div class="card"><p>Ainda não entrou nenhum aluno. Passe o código <b>' + T.turma.codigo + '</b> ou o link para a turma.</p></div>';
+  if (!T.tarefas.length) return '<div class="card"><p>Passe a primeira tarefa na aba <b>📚 Tarefas</b>.</p></div>';
+  var h =
+    '<div class="prof-tabela-wrap"><table class="prof-tabela"><thead><tr><th class="fixa">Aluno</th>' +
+    T.tarefas
+      .map(function (k, i) {
+        return '<th title="' + esc(tarefaLonga(k)) + '">' + tarefaCurta(k, i) + (k.prazo ? '<small>' + dataBr(k.prazo) + '</small>' : '') + '</th>';
+      })
+      .join('') +
+    '<th>Média</th><th>Acesso</th></tr></thead><tbody>';
+  T.alunos.forEach(function (a) {
+    var md = profMedia(T, a);
+    h += '<tr><th class="fixa">' + esc(a.nome) + '</th>';
+    T.tarefas.forEach(function (k) {
+      var e = profEntrega(T, a.id, k.id),
+        at = profAtrasada(k, e),
+        vencida = k.prazo && T.hoje > k.prazo;
+      if (e && e.nota != null)
+        h +=
+          '<td class="' +
+          (at && !k.aceita_atraso ? 'nao-conta' : e.nota >= 6 ? 'boa' : 'baixa') +
+          '" title="' +
+          e.tentativas +
+          (e.tentativas === 1 ? ' tentativa' : ' tentativas') +
+          (at ? ', entregue atrasada (' + dataBr(e.entregue) + ')' : '') +
+          (at && !k.aceita_atraso ? ': não conta' : '') +
+          '"><b>' +
+          notaTxt(e.nota) +
+          '</b>' +
+          (at ? '<small>⏰ atraso</small>' : '') +
+          '</td>';
+      else h += '<td class="' + (vencida ? 'falta' : '') + '"><small>' + (e && e.total ? e.aulas + '/' + e.total + ' aulas' : vencida ? 'não entregou' : '—') + '</small></td>';
+    });
+    var dd = diasDesde(a.ultimo);
+    h += '<td><b>' + notaTxt(md) + '</b></td><td class="' + (dd != null && dd > 7 ? 'falta' : '') + '"><small>' + acessoTxt(a.ultimo) + '</small></td></tr>';
+  });
+  h += '</tbody></table></div>';
+  var ativos = T.alunos.filter(function (a) {
+    var d = diasDesde(a.ultimo);
+    return d != null && d <= 7;
+  }).length;
+  return (
+    '<div class="prof-resumo"><span><b>' +
+    ativos +
+    '</b> de ' +
+    T.alunos.length +
+    ' ativos na semana</span></div>' +
+    h +
+    '<p class="sm muted">Passe o mouse (ou toque) na nota para ver tentativas e atraso. A média usa a nota que conta: entrega atrasada vale 0 quando a tarefa não aceita atraso, e quem não entregou depois do prazo fica com 0.</p><div class="stack"><button class="btn primary center" data-act="prof_csv">⬇️ Baixar planilha (CSV)</button></div>'
+  );
+}
+function profTarefasHtml(T) {
+  var h = '';
+  if (!T.tarefas.length && !PF.form) h += '<div class="card"><p>Nenhuma tarefa ainda. Escolha uma trilha (ou algumas unidades) e um prazo.</p></div>';
+  T.tarefas.forEach(function (k, i) {
+    if (PF.form && PF.form.id === k.id) {
+      h += profFormHtml();
+      return;
+    }
+    h +=
+      '<div class="card prof-tarefa"><div><b>T' +
+      (i + 1) +
+      ' · ' +
+      esc(tarefaTitulo(k)) +
+      '</b><small>' +
+      esc(tarefaUnTxt(k)) +
+      ' · ' +
+      tarefaAulas(k).length +
+      ' aulas</small><small>' +
+      (k.prazo ? 'Prazo ' + dataBr(k.prazo) + '/' + k.prazo.slice(0, 4) : 'Sem prazo') +
+      ' · ' +
+      (k.tentativas ? k.tentativas + (k.tentativas === 1 ? ' tentativa' : ' tentativas') : 'tentativas ilimitadas') +
+      ' · atrasada ' +
+      (k.aceita_atraso ? 'conta' : 'não conta') +
+      '</small></div><div class="row2"><button class="btn" data-act="prof_tarefa_editar" data-id="' +
+      k.id +
+      '">Editar</button><button class="btn" data-act="prof_tarefa_apagar" data-id="' +
+      k.id +
+      '">Apagar</button></div></div>';
+  });
+  if (PF.form && PF.form.id == null) h += profFormHtml();
+  else if (!PF.form) h += '<div class="stack"><button class="btn primary center" data-act="prof_tarefa_nova">＋ Nova tarefa</button></div>';
+  return h;
+}
+function profFormHtml() {
+  var f = PF.form,
+    t = trilhaById(f.trilha) || TRILHAS[0],
+    opUn = function (sel, min) {
+      return t.u
+        .map(function (u, i) {
+          return i < min ? '' : '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(u[0]) + '</option>';
+        })
+        .join('');
+    },
+    n = 0;
+  for (var u = f.ini; u <= f.fim && u < t.u.length; u++) n += t.u[u][1].length;
+  return (
+    '<div class="card prof-form"><h3 style="margin:0 0 8px">' +
+    (f.id ? 'Editar tarefa' : 'Nova tarefa') +
+    '</h3><label class="lbl" for="pf-trilha">Trilha</label><select id="pf-trilha" class="input">' +
+    TRILHAS.map(function (x) {
+      return '<option value="' + x.id + '"' + (x.id === t.id ? ' selected' : '') + '>' + x.e + ' ' + esc(x.n) + '</option>';
+    }).join('') +
+    '</select><p class="sm muted" style="margin:4px 0 0">' +
+    esc(t.d) +
+    '</p><div class="row2"><div><label class="lbl" for="pf-ini">Da unidade</label><select id="pf-ini" class="input">' +
+    opUn(f.ini, 0) +
+    '</select></div><div><label class="lbl" for="pf-fim">Até a unidade</label><select id="pf-fim" class="input">' +
+    opUn(f.fim, f.ini) +
+    '</select></div></div><p class="sm" style="margin:4px 0 0">' +
+    n +
+    ' aulas · cerca de ' +
+    Math.max(1, Math.round((n * 4) / 10) * 10) +
+    ' minutos de estudo + avaliação de até ' +
+    TAV_N +
+    ' perguntas</p><div class="row2"><div><label class="lbl" for="pf-prazo">Prazo</label><input id="pf-prazo" class="input" type="date" value="' +
+    esc(f.prazo || '') +
+    '"></div><div><label class="lbl" for="pf-tent">Tentativas na avaliação</label><select id="pf-tent" class="input">' +
+    [1, 2, 3, 4, 5, 0]
+      .map(function (v) {
+        return '<option value="' + v + '"' + (v === f.tent ? ' selected' : '') + '>' + (v ? v : 'Sem limite') + '</option>';
+      })
+      .join('') +
+    '</select></div></div><label class="prof-check"><input id="pf-atraso" type="checkbox"' +
+    (f.atraso ? ' checked' : '') +
+    '> Entrega atrasada conta na nota</label><p class="sm muted" style="margin:2px 0 0">O aluno sempre pode entregar depois do prazo; a entrega fica marcada com ⏰. Desmarcado, ela aparece no painel mas vale 0 na média e na planilha.</p><div class="row2"><button class="btn primary" data-act="prof_tarefa_salvar"' +
+    (PF.busy ? ' disabled' : '') +
+    '>Salvar tarefa</button><button class="btn" data-act="prof_tarefa_cancelar">Cancelar</button></div></div>'
+  );
+}
+function profAlunosHtml(T) {
+  if (!T.alunos.length) return '<div class="card"><p>Ainda não entrou nenhum aluno.</p></div>';
+  return T.alunos
+    .map(function (a) {
+      var d = diasDesde(a.ultimo);
+      return (
+        '<div class="card prof-aluno"><div><b>' +
+        esc(a.nome) +
+        '</b><small>Entrou em ' +
+        dataBr(a.entrou.slice(0, 10)) +
+        ' · último acesso ' +
+        acessoTxt(a.ultimo) +
+        (d != null && d <= 7 ? ' · 🟢 ativo' : ' · ⚪ parado') +
+        '</small>' +
+        (a.reconexao ? '<small>Código de reconexão: <b class="codigo-big">' + a.reconexao + '</b> (o aluno digita no lugar do código da turma; vale uma vez)</small>' : '') +
+        '</div><div class="row2"><button class="btn" data-act="prof_reconexao" data-id="' +
+        a.id +
+        '">Trocou de celular</button><button class="btn" data-act="prof_remover" data-id="' +
+        a.id +
+        '">Remover</button></div></div>'
+      );
+    })
+    .join('');
+}
+function profQuestoesHtml(T) {
+  var h = '';
+  T.tarefas.forEach(function (k, i) {
+    var es = (T.erros || []).filter(function (e) {
+      return e.tarefa === k.id;
+    }).slice(0, 5);
+    if (!es.length) return;
+    h += '<div class="lbl" style="margin:14px 2px 6px"><span>T' + (i + 1) + ' · ' + esc(tarefaLonga(k)) + '</span></div>';
+    es.forEach(function (e) {
+      var x = lById(e.licao),
+        q = x && x.perguntas[e.pergunta];
+      if (!q) return;
+      h +=
+        '<div class="card prof-questao"><div class="pct">' +
+        Math.round((e.erros / e.respostas) * 100) +
+        '%<small>erraram</small></div><div><b>' +
+        esc(q.pergunta) +
+        '</b><small>✅ ' +
+        esc(q.alternativas[q.correta]) +
+        '</small><small class="muted">Aula: ' +
+        esc(x.titulo) +
+        ' · ' +
+        e.erros +
+        ' de ' +
+        e.respostas +
+        ' respostas</small></div></div>';
+    });
+  });
+  return h || '<div class="card"><p>Quando os alunos fizerem as avaliações, as perguntas que mais erraram aparecem aqui, para você retomar em sala.</p></div>';
+}
+
+/* ---------- ações ---------- */
+function profAct(a, d) {
+  switch (a) {
+    case 'prof_voltar':
+      PF.err = '';
+      if (PF.sel) {
+        PF.sel = PF.turma = PF.form = null;
+        render();
+      } else {
+        startView = 'home';
+        try {
+          if (/[?&]professor=1/.test(location.search)) history.replaceState(null, '', location.pathname);
+        } catch (e) {}
+        render();
+      }
+      return true;
+    case 'prof_login':
+      profLogin();
+      return true;
+    case 'prof_sair':
+      profSairDaConta();
+      return true;
+    case 'prof_escola':
+      profEntrarEscola();
+      return true;
+    case 'prof_turma_nova':
+      PF.novaTurma = true;
+      render();
+      return true;
+    case 'prof_turma_cancelar':
+      PF.novaTurma = false;
+      render();
+      return true;
+    case 'prof_turma_criar':
+      profCriarTurma();
+      return true;
+    case 'prof_turma':
+      PF.aba = 'notas';
+      PF.form = null;
+      PF.err = '';
+      profTurma(d.id);
+      return true;
+    case 'prof_aba':
+      PF.aba = d.a;
+      PF.form = null;
+      render();
+      return true;
+    case 'prof_copiar':
+      copyText(d.t, 'Link da turma copiado.');
+      return true;
+    case 'prof_tarefa_nova':
+      profFormNovo(null);
+      render();
+      return true;
+    case 'prof_tarefa_editar':
+      profFormNovo(
+        PF.turma.tarefas.filter(function (k) {
+          return k.id === +d.id;
+        })[0]
+      );
+      render();
+      return true;
+    case 'prof_tarefa_cancelar':
+      PF.form = null;
+      render();
+      return true;
+    case 'prof_tarefa_salvar':
+      profSalvarTarefa();
+      return true;
+    case 'prof_tarefa_apagar':
+      if (PF.apagar !== +d.id) {
+        PF.apagar = +d.id;
+        toast('Toque de novo em Apagar para confirmar. As notas dessa tarefa somem.');
+        return true;
+      }
+      PF.apagar = null;
+      profAcao('tarefa_apagar', { p_tarefa: +d.id }, true);
+      return true;
+    case 'prof_remover':
+      if (PF.remover !== +d.id) {
+        PF.remover = +d.id;
+        toast('Toque de novo em Remover para confirmar. As notas desse aluno somem.');
+        return true;
+      }
+      PF.remover = null;
+      profAcao('aluno_remover', { p_aluno: +d.id }, true);
+      return true;
+    case 'prof_reconexao':
+      profAcao('aluno_reconexao', { p_aluno: +d.id }, true, function () {
+        toast('Código gerado: passe para o aluno digitar no lugar do código da turma.');
+      });
+      return true;
+    case 'prof_arquivar':
+      profAcao('turma_arquivar', { p_turma: PF.sel, p_arquivar: d.v === '1' }, false, function () {
+        profTurma(PF.sel);
+      });
+      return true;
+    case 'prof_csv':
+      profCsv();
+      return true;
+  }
+  return false;
 }
 })();
 </script>
