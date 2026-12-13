@@ -16539,7 +16539,9 @@ try {
       render();
       return;
     }
-    if (t && t.id && t.id.indexOf('pf-') === 0 && startView === 'prof' && t.id !== 'pf-prazo') {
+    // só as listas de trilha e unidade redesenham: nos campos de texto, o "change" chega quando o dedo
+    // sai do campo para tocar no botão, e redesenhar ali apagava o texto e engolia o toque
+    if (t && (t.id === 'pf-trilha' || t.id === 'pf-ini' || t.id === 'pf-fim') && startView === 'prof') {
       profFormLer(); // formulário da tarefa: trocar a trilha ou a unidade redesenha (42-professor.js)
       render();
       return;
