@@ -16733,6 +16733,7 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     vidasInf: vidasIlimitadas,
     ligaGanhar: ligaGanhar,
     ddiaDe: ddiaDe,
+    guiaImg: guiaImg,
     conviteTexto: conviteTexto,
     premioDoBau: premioDoBau,
     avatarLoad: function () {
@@ -22950,7 +22951,9 @@ function ddiaDe(d) {
   var n = ddiaNumero(d),
     tid = ddiaTema(d.getDay()),
     lista = ddiaLista(tid),
-    id = lista[Math.floor((n - 1) / 7) % lista.length],
+    k = Math.floor((n - 1) / 7) % lista.length,
+    // domingo e segunda são os dois de Hábitos: o domingo anda a lista de trás para frente, para não repetir a segunda
+    id = lista[d.getDay() === 0 ? lista.length - 1 - k : k],
     x = lById(id);
   return { n: n, t: trilhaById(tid), x: x, q: x.perguntas[AULA_N] };
 }
