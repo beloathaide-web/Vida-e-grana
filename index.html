@@ -3957,11 +3957,24 @@ html.desk .sheet {
   color: var(--muted);
 }
 
-/* Desafio do Dia (45-desafio-do-dia.js) */
+/* Palavra do Dia (45-palavra-do-dia.js) */
 .ddia-cta { margin-top: 10px; }
-.ddia-res { text-align: center; margin: 14px 0 4px; }
-.ddia-res span { display: block; font-size: 34px; letter-spacing: 4px; line-height: 1.2; }
-.ddia-res small { display: block; color: var(--muted, inherit); margin-top: 4px; }
+.pal-grade { display: grid; gap: 6px; margin: 8px auto 12px; width: min(100%, calc(var(--n) * 50px)); }
+.pal-linha { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.pal-q { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: 2px solid var(--line, #cdbda3); border-radius: 8px; font-weight: 800; font-size: clamp(18px, 6vw, 26px); text-transform: uppercase; background: var(--surface, #fffaf0); color: var(--ink, inherit); }
+.pal-q.vez { border-style: dashed; }
+.pal-q.dig { border-color: var(--ink, #2b2118); }
+.pal-q.c2, .pal-k.c2 { background: #2f7a4f; border-color: #2f7a4f; color: #fff; }
+.pal-q.c1, .pal-k.c1 { background: #d6a21e; border-color: #d6a21e; color: #1d1408; }
+.pal-q.c0, .pal-k.c0 { background: #6f6a63; border-color: #6f6a63; color: #fff; }
+.pal-teclado { display: grid; gap: 6px; }
+.pal-fila { display: flex; gap: 4px; justify-content: center; }
+.pal-k { flex: 1 1 0; min-width: 0; max-width: 42px; height: 50px; border: 0; border-radius: 8px; background: var(--surface2, #e9dfcc); color: var(--ink, #2b2118); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; padding: 0; }
+.pal-k.larga { max-width: 66px; flex-grow: 1.6; font-size: 13px; }
+.pal-fim { margin-top: 4px; }
+.pal-resp { margin: 0; font-size: 18px; }
+.pal-resp b { letter-spacing: 1px; }
+.pal-aula { background: none; border: 0; padding: 6px 0; color: var(--brand); text-decoration: underline; font: inherit; cursor: pointer; }
 
 /* Ligas de amigos (46-ligas-amigos.js) */
 .am-grupo { padding: 12px; }
@@ -8951,14 +8964,17 @@ function act(a, d, inModal) {
       render();
       window.scrollTo(0, 0);
       break;
-    case 'ddia_abrir':
-      ddiaAbrir();
+    case 'pal_abrir':
+      palAbrir();
       break;
-    case 'ddia_pick':
-      ddiaPick(+d.i);
+    case 'pal_k':
+      palTecla(d.k);
       break;
-    case 'ddia_share':
-      ddiaCompartilhar();
+    case 'pal_share':
+      palCompartilhar();
+      break;
+    case 'pal_aula':
+      lOpen(+d.k, true); // revisão: não gasta vida
       break;
     case 'convidar':
       convidar(d.v || 'inicio');
@@ -11599,8 +11615,8 @@ function modalHTML(m) {
     h = pessoalHTML();
   } else if (m.type === 'liga_amigos') {
     h = amigosHtml(m);
-  } else if (m.type === 'ddia') {
-    h = ddiaHtml(m);
+  } else if (m.type === 'palavra') {
+    h = palHtml(m);
   } else if (m.type === 'trilha') {
     h = trilhaEscolherHtml(m);
   } else if (m.type === 'desafio') {
@@ -15813,7 +15829,7 @@ function startScreen() {
     '<button class="diff cta" data-act="bolsa"><div class="e">📡</div><div><b>Bolsa de verdade</b><span>Ações reais da B3, dinheiro de mentira' +
     (useSB() ? '' : ' · só no app') +
     '</span></div></button>';
-  h += ddiaCartao(); // Desafio do Dia (45-desafio-do-dia.js)
+  h += palCartao(); // Palavra do Dia (45-palavra-do-dia.js)
   h += escolaInicioHtml(); // turma do aluno, ou os convites de aluno e professor (41-turma.js)
   // 3) o resto numa lista discreta
   var itens = [
@@ -16361,7 +16377,7 @@ function viewLearn() {
     h =
       turmaCartao() +
       trilhaMapaHtml() +
-      ddiaCartao() +
+      palCartao() +
       '<div class="lbl" style="margin:18px 4px 8px"><span>Extras: lições da vida real</span></div>' +
       '<div class="card" style="padding:12px 14px"><div class="lbl" style="margin:0 0 8px"><span>Lições desbloqueadas</span><b>' +
       S.lessons.length +
@@ -16608,7 +16624,7 @@ window.__vgBack = function () {
     'lesson',
     'info',
     'story',
-    'ddia',
+    'palavra',
     'liga_amigos',
   ];
   if (cur) {
@@ -16732,7 +16748,9 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     anuncio: anuncioDisponivel,
     vidasInf: vidasIlimitadas,
     ligaGanhar: ligaGanhar,
-    ddiaDe: ddiaDe,
+    palDe: palDe,
+    palCores: palCores,
+    guiaImg: guiaImg,
     conviteTexto: conviteTexto,
     premioDoBau: premioDoBau,
     avatarLoad: function () {
@@ -22820,7 +22838,7 @@ try {
  * só para a medição contar quantos chegaram por convite (evento "chegou_por_convite").
  *
  *   compartilharTexto(texto)  usa o menu de compartilhar do celular (navigator.share); no app e no
- *                             computador, abre o WhatsApp (wa.me) com o texto. Usado também no Desafio do Dia.
+ *                             computador, abre o WhatsApp (wa.me) com o texto. Usado também na Palavra do Dia.
  * ========================================================================== */
 
 var SITE_URL = 'https://beloathaide-web.github.io/Vida-e-grana/';
@@ -22883,51 +22901,54 @@ function conviteDaUrl() {
 }
 setTimeout(conviteDaUrl, 0);
 /* ==========================================================================
- * 45 · DESAFIO DO DIA
+ * 45 · PALAVRA DO DIA (estilo Termo, com termos de finanças)
  * --------------------------------------------------------------------------
- * Uma pergunta por dia, a mesma para todo mundo, aberta sem login e sem partida. Vem da 3ª pergunta
- * (a inédita, de aplicação) das aulas em data/licoes.json, e o tema muda com o dia da semana:
- *   seg Hábitos · ter Grandes compras · qua Monte sua carteira · qui Cabeça de investidor ·
- *   sex Investidor avançado · sáb Viver de renda · dom Hábitos
- * Duas chances: errou a 1ª, a alternativa marcada some e dá para tentar de novo.
- * O resultado vira emojis para mandar no WhatsApp sem entregar a resposta (🟩 de primeira, 🟨🟩 na 2ª,
- * 🟥🟥 errou as duas), com o link do site.
+ * Uma palavra por dia, a mesma para todo mundo, de 5 a 7 letras (o número de quadradinhos mostra
+ * quantas). Seis tentativas. Cada letra fica verde (lugar certo), amarela (existe em outro lugar) ou
+ * cinza (não existe). Acentos e cedilha não contam: AÇÕES se digita ACOES. Vale qualquer sequência de
+ * letras do tamanho certo. No fim aparece o que a palavra significa, a aula do jogo sobre ela (quando
+ * existe) e o resultado em emojis para mandar no WhatsApp.
  *
- * Fica salvo em "vidagrana-ddia": { r: { 'AAAA-MM-DD': 'p1' | 'p2' | 'x' }, seq, ult }
- * O número do desafio conta a partir de 14/12/2026 (#1). Abre sozinho com SITE/?desafio.
+ * As palavras e as explicações ficam em data/palavras.json ({p: palavra com acento, d: explicação}).
+ * A ordem é embaralhada uma vez, igual em todo aparelho, e cada dia pega a próxima: com 102 palavras,
+ * nenhuma se repete em 102 dias. #1 = 14/12/2026. Abre sozinho com SITE/?palavra (ou ?desafio).
+ *
+ * Fica salvo em "vidagrana-palavra": { r: { 'AAAA-MM-DD': { t: ['JUROS', ...], fim, ok } }, seq, ult }
  * ========================================================================== */
 
-/* funções (e não var): a tela inicial, que mostra o cartão do desafio, é desenhada no arquivo 23,
- * antes de este arquivo rodar, e uma var ainda estaria vazia */
-function ddiaKey() {
-  return 'vidagrana-ddia';
+var PALAVRAS = [{"p":"juros","d":"Preço do dinheiro no tempo: o que se paga para pegar emprestado ou se recebe por emprestar."},{"p":"lucro","d":"O que sobra das receitas depois de pagar todos os custos."},{"p":"renda","d":"Dinheiro que entra com regularidade, como salário, aluguel recebido ou dividendos."},{"p":"saldo","d":"Quanto há numa conta depois de somar as entradas e tirar as saídas."},{"p":"caixa","d":"Dinheiro disponível na hora, sem precisar vender nada."},{"p":"bolsa","d":"Mercado organizado onde se compram e vendem ações e outros ativos. No Brasil, é a B3."},{"p":"prazo","d":"Tempo até um título vencer ou até uma dívida terminar de ser paga."},{"p":"selic","d":"Taxa básica de juros da economia brasileira, definida pelo Copom do Banco Central."},{"p":"custo","d":"Quanto se gasta para ter algo ou para manter uma atividade funcionando."},{"p":"fundo","d":"Investimento coletivo: o dinheiro de muitos cotistas é aplicado por um gestor."},{"p":"ativo","d":"Bem ou direito que tem valor, como ações, imóveis ou dinheiro aplicado."},{"p":"risco","d":"Chance de o resultado ser diferente do esperado, inclusive de perder dinheiro."},{"p":"cotas","d":"Partes de um fundo. Quem investe compra cotas, e o valor delas sobe e desce."},{"p":"ganho","d":"Aumento do patrimônio numa operação ou num investimento."},{"p":"ações","d":"Pedaços do capital de uma empresa. Quem compra ações vira sócio dela."},{"p":"multa","d":"Valor cobrado por atraso ou por quebrar o que foi combinado em contrato."},{"p":"taxas","d":"Cobranças por um serviço, como a taxa de administração de um fundo."},{"p":"preço","d":"Quanto se paga por algo. Na Bolsa, é o valor do último negócio feito com um ativo."},{"p":"gasto","d":"Dinheiro que sai para pagar alguma coisa."},{"p":"metas","d":"Objetivos com valor e prazo, como juntar R$ 5 mil em um ano."},{"p":"dólar","d":"Moeda dos Estados Unidos, referência no comércio mundial. Quando sobe, importados ficam mais caros."},{"p":"banco","d":"Instituição que guarda dinheiro, empresta e oferece investimentos."},{"p":"golpe","d":"Fraude para tirar dinheiro de alguém, como o Pix falso ou a pirâmide financeira."},{"p":"crise","d":"Período de queda forte na economia ou nos preços dos ativos."},{"p":"queda","d":"Período em que os preços dos ativos caem. Vender no susto costuma transformar queda em perda."},{"p":"touro","d":"Símbolo do mercado em alta. O urso é o símbolo do mercado em baixa."},{"p":"ciclo","d":"Fases da economia que se repetem: crescimento, pico, recessão e recuperação."},{"p":"sócio","d":"Dono de uma parte de uma empresa. Quem tem ações é sócio."},{"p":"bruto","d":"Valor antes dos descontos, como o salário bruto."},{"p":"setor","d":"Grupo de empresas do mesmo ramo, como bancos, energia ou varejo."},{"p":"moeda","d":"O dinheiro de um país, como o real no Brasil."},{"p":"sobra","d":"O que fica do salário depois de pagar as contas do mês. É daí que sai o investimento."},{"p":"score","d":"Pontuação de crédito: mostra a chance de você pagar as contas em dia."},{"p":"perda","d":"Diminuição do patrimônio numa operação ou num investimento."},{"p":"bolha","d":"Alta de preços muito acima do valor real, que costuma estourar."},{"p":"cupom","d":"Juros pagos de tempos em tempos por alguns títulos, como o Tesouro IPCA+ com juros semestrais."},{"p":"ordem","d":"Pedido de compra ou de venda de um ativo enviado à corretora."},{"p":"bônus","d":"Pagamento extra além do salário, como um prêmio por bater uma meta."},{"p":"carnê","d":"Bloco de boletos de uma compra parcelada."},{"p":"saque","d":"Retirada de dinheiro de uma conta."},{"p":"fatura","d":"Conta mensal do cartão de crédito, com tudo o que foi comprado no período."},{"p":"aposta","d":"Dinheiro posto na sorte. Nas bets, a casa sempre ganha no longo prazo."},{"p":"pregão","d":"Sessão de negociação da Bolsa em um dia."},{"p":"imóvel","d":"Casa, apartamento, terreno ou sala comercial."},{"p":"dívida","d":"Dinheiro que se deve a alguém, com juros e prazo para pagar."},{"p":"cartão","d":"Cartão de crédito: compra agora e paga na fatura. Atrasar leva ao rotativo, um dos juros mais caros."},{"p":"aporte","d":"Dinheiro novo colocado num investimento."},{"p":"índice","d":"Número que acompanha um conjunto de preços, como o Ibovespa ou o IPCA."},{"p":"varejo","d":"Venda ao consumidor final. Também é um setor da Bolsa."},{"p":"câmbio","d":"Troca de uma moeda por outra e o preço dessa troca."},{"p":"seguro","d":"Pagar um valor fixo para se proteger de uma perda grande."},{"p":"prêmio","d":"No seguro, o valor que você paga pela proteção."},{"p":"credor","d":"Quem emprestou e tem dinheiro a receber."},{"p":"fiador","d":"Quem se compromete a pagar uma dívida ou um aluguel se o devedor não pagar."},{"p":"boleto","d":"Documento para pagar uma conta no banco, na lotérica ou no app."},{"p":"cheque","d":"Ordem de pagamento em papel. O cheque especial é um limite de empréstimo na conta, com juros altíssimos."},{"p":"limite","d":"Valor máximo que o banco deixa usar no cartão ou no cheque especial."},{"p":"manada","d":"Efeito manada: comprar ou vender só porque todo mundo está fazendo."},{"p":"título","d":"Papel de dívida: você empresta ao governo ou a uma empresa e recebe juros por isso."},{"p":"agiota","d":"Quem empresta dinheiro por conta própria cobrando juros abusivos, o que é crime."},{"p":"poupar","d":"Guardar parte do que se ganha, em vez de gastar tudo."},{"p":"margem","d":"Quanto do que uma empresa vende vira lucro, em porcentagem."},{"p":"isento","d":"Que não paga imposto, como a LCI e a LCA para pessoa física."},{"p":"leilão","d":"Venda pelo maior lance. Na Bolsa, o pregão abre e fecha com um leilão."},{"p":"cripto","d":"Criptomoeda: dinheiro digital, como o bitcoin, com preço que sobe e cai muito."},{"p":"tarifa","d":"Valor cobrado por um serviço bancário, como uma transferência ou a manutenção da conta."},{"p":"gestor","d":"Quem decide onde o dinheiro de um fundo é aplicado."},{"p":"quitar","d":"Pagar uma dívida por completo."},{"p":"calote","d":"Deixar de pagar uma dívida."},{"p":"atraso","d":"Pagar depois do vencimento, com multa e juros."},{"p":"opções","d":"Contratos que dão o direito de comprar ou vender um ativo a um preço combinado. São arriscados."},{"p":"oferta","d":"Quanto há de um produto à venda. Junto com a demanda, forma o preço."},{"p":"crédito","d":"Dinheiro emprestado que precisa ser devolvido com juros, como no cartão ou no empréstimo."},{"p":"parcela","d":"Cada pedaço de uma compra ou de uma dívida paga em várias vezes."},{"p":"reserva","d":"Dinheiro guardado para imprevistos, num investimento seguro e de resgate rápido."},{"p":"resgate","d":"Tirar dinheiro de um investimento."},{"p":"tesouro","d":"Tesouro Direto: títulos do governo federal vendidos para pessoas físicas pela internet."},{"p":"salário","d":"Pagamento mensal pelo trabalho com carteira assinada."},{"p":"imposto","d":"Valor que se paga ao governo, como o Imposto de Renda."},{"p":"líquido","d":"Valor que sobra depois dos descontos, como o salário líquido."},{"p":"balanço","d":"Retrato de uma empresa numa data: o que ela tem, o que deve e o que é dos sócios."},{"p":"aluguel","d":"Valor pago todo mês para usar um imóvel de outra pessoa."},{"p":"empresa","d":"Organização que produz e vende para ter lucro. Na Bolsa estão as de capital aberto."},{"p":"herança","d":"Bens deixados por quem morreu para os herdeiros."},{"p":"entrada","d":"Parte paga à vista numa compra financiada. Quanto maior, menos juros."},{"p":"devedor","d":"Quem pegou dinheiro emprestado e precisa pagar."},{"p":"extrato","d":"Lista das entradas e saídas de uma conta."},{"p":"emissor","d":"Quem emite um título e paga os juros: o governo, um banco ou uma empresa."},{"p":"impulso","d":"Compra por impulso: gastar na hora, sem ter planejado."},{"p":"consumo","d":"Gastar com bens e serviços."},{"p":"receita","d":"Dinheiro que entra numa empresa com as vendas."},{"p":"despesa","d":"Gasto para funcionar, como luz, aluguel e salários."},{"p":"capital","d":"Dinheiro investido num negócio ou num investimento."},{"p":"emprego","d":"Trabalho com vínculo. Quando o desemprego sobe, a renda das famílias cai."},{"p":"nominal","d":"Valor sem descontar a inflação. O que importa para o seu bolso é o ganho real."},{"p":"bitcoin","d":"A primeira e mais conhecida criptomoeda. O preço sobe e cai muito."},{"p":"retorno","d":"Quanto um investimento rendeu num período."},{"p":"cotista","d":"Quem tem cotas de um fundo."},{"p":"passivo","d":"Tudo o que uma empresa ou uma pessoa deve."},{"p":"mercado","d":"Onde compradores e vendedores se encontram e os preços se formam."},{"p":"demanda","d":"Quanto as pessoas querem comprar de algo. Junto com a oferta, forma o preço."},{"p":"estoque","d":"Produtos guardados para vender."}];
+
+/* funções (e não var): a tela inicial, que mostra o cartão, é desenhada no arquivo 23, antes de este
+ * arquivo rodar */
+function palKey() {
+  return 'vidagrana-palavra';
 }
-function ddiaInicio() {
+function palInicio() {
   return new Date(2026, 11, 14); // #1
 }
-function ddiaTema(dia) {
-  return ['habitos', 'habitos', 'compras', 'carteira', 'cabeca', 'avancado', 'renda'][dia]; // domingo = 0
+function palNorm(s) {
+  return String(s)
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Z]/g, '');
 }
 
-function ddiaNumero(d) {
+function palNumero(d) {
   d = d || new Date();
   var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()),
-    b = ddiaInicio();
+    b = palInicio();
   return Math.max(1, Math.round((a - b) / 86400000) + 1);
 }
 
-/* as aulas da trilha que têm a pergunta inédita, numa ordem embaralhada fixa (igual em todo aparelho) */
-function ddiaLista(tid) {
-  var t = trilhaById(tid) || TRILHAS[0],
-    ids = [];
-  t.u.forEach(function (u) {
-    u[1].forEach(function (id) {
-      var x = lById(id);
-      if (x && x.perguntas.length > AULA_N && ids.indexOf(id) < 0) ids.push(id);
-    });
-  });
-  var s = 0;
-  for (var i = 0; i < tid.length; i++) s = (s * 31 + tid.charCodeAt(i)) >>> 0;
+/* a ordem fixa das palavras (embaralhada com uma semente, igual em todo aparelho) */
+var PAL_ORDEM = null;
+function palOrdem() {
+  if (PAL_ORDEM) return PAL_ORDEM;
+  var ids = PALAVRAS.map(function (x, i) {
+      return i;
+    }),
+    s = 20261214;
   function rnd() {
     s = (s + 0x6d2b79f5) >>> 0;
     var z = s;
@@ -22937,155 +22958,240 @@ function ddiaLista(tid) {
   }
   for (var j = ids.length - 1; j > 0; j--) {
     var k = Math.floor(rnd() * (j + 1)),
-      tmp = ids[j];
+      t = ids[j];
     ids[j] = ids[k];
-    ids[k] = tmp;
+    ids[k] = t;
   }
-  return ids;
+  return (PAL_ORDEM = ids);
 }
 
-/* o desafio de uma data: trilha do dia da semana; cada semana, a próxima aula da lista */
-function ddiaDe(d) {
-  d = d || new Date();
-  var n = ddiaNumero(d),
-    tid = ddiaTema(d.getDay()),
-    lista = ddiaLista(tid),
-    id = lista[Math.floor((n - 1) / 7) % lista.length],
-    x = lById(id);
-  return { n: n, t: trilhaById(tid), x: x, q: x.perguntas[AULA_N] };
+/* a palavra de uma data: { n, p (com acento), w (sem acento, maiúscula), d (explicação), aula } */
+function palDe(d) {
+  var n = palNumero(d),
+    x = PALAVRAS[palOrdem()[(n - 1) % PALAVRAS.length]];
+  return { n: n, p: x.p, w: palNorm(x.p), d: x.d, aula: palAula(x.p) };
 }
 
-function ddiaGet() {
+/* a 1ª aula cujo título (ou, se nenhum, o texto) fala da palavra */
+function palAula(p) {
+  var re = new RegExp('(^| )' + palNorm(p) + '( |$)');
+  for (var f = 0; f < 2; f++)
+    for (var i = 0; i < LIC.length; i++) if (re.test(palEspacos(f ? LIC[i].texto : LIC[i].titulo))) return LIC[i].id;
+  return null;
+}
+/* como palNorm, mas troca o que não é letra por espaço (para achar a palavra inteira) */
+function palEspacos(s) {
+  return ' ' + String(s)
+    .toUpperCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^A-Z]+/g, ' ') + ' ';
+}
+
+/* cores de uma tentativa: 2 verde, 1 amarela, 0 cinza (letras repetidas contadas como no Termo) */
+function palCores(chute, alvo) {
+  var c = [],
+    sobra = {};
+  for (var i = 0; i < alvo.length; i++) {
+    if (chute[i] === alvo[i]) c[i] = 2;
+    else {
+      c[i] = 0;
+      sobra[alvo[i]] = (sobra[alvo[i]] || 0) + 1;
+    }
+  }
+  for (var j = 0; j < alvo.length; j++)
+    if (c[j] !== 2 && sobra[chute[j]]) {
+      c[j] = 1;
+      sobra[chute[j]]--;
+    }
+  return c;
+}
+
+function palGet() {
   try {
-    var o = JSON.parse(localStorage.getItem(ddiaKey()) || 'null');
+    var o = JSON.parse(localStorage.getItem(palKey()) || 'null');
     if (o && o.r) return o;
   } catch (e) {}
   return { r: {}, seq: 0, ult: '' };
 }
-function ddiaPut(o) {
+function palPut(o) {
   try {
-    localStorage.setItem(ddiaKey(), JSON.stringify(o));
+    localStorage.setItem(palKey(), JSON.stringify(o));
   } catch (e) {}
 }
-function ddiaFeito() {
-  return ddiaGet().r[hoje()] || '';
+function palHoje() {
+  return palGet().r[hoje()] || { t: [], fim: false, ok: false };
 }
 
-/* sequência: dias seguidos em que o desafio foi respondido (acertando ou não) */
-function ddiaRegistrar(res) {
-  var o = ddiaGet(),
-    h = hoje();
-  if (o.r[h]) return o;
-  o.r[h] = res;
-  o.seq = o.ult === ontem() ? o.seq + 1 : 1;
-  o.ult = h;
-  // guarda só os últimos 60 dias
-  var dias = Object.keys(o.r).sort();
-  while (dias.length > 60) delete o.r[dias.shift()];
-  ddiaPut(o);
-  return o;
-}
-
-function ddiaEmojis(res) {
-  return res === 'p1' ? '🟩' : res === 'p2' ? '🟨🟩' : '🟥🟥';
-}
-function ddiaFrase(res) {
-  return res === 'p1' ? 'de primeira' : res === 'p2' ? 'na segunda tentativa' : 'não foi dessa vez';
-}
-
-function ddiaAbrir() {
-  var dd = ddiaDe(),
-    feito = ddiaFeito();
-  cur = { type: 'ddia', fora: [], pick: null, fim: !!feito, res: feito };
+function palAbrir() {
+  cur = { type: 'palavra', txt: '' };
   drawModal();
-  if (!feito) medir('desafio_dia_abriu', { n: dd.n });
+  if (!palHoje().t.length) medir('palavra_abriu', { n: palDe().n });
 }
 
-function ddiaPick(i) {
+/* uma tecla: letra, 'apagar' ou 'enviar' */
+function palTecla(k) {
   var m = cur,
-    dd = ddiaDe();
-  if (!m || m.fim || m.fora.indexOf(i) >= 0) return;
-  if (i === dd.q.correta) {
-    m.res = m.fora.length ? 'p2' : 'p1';
-    m.fim = true;
-  } else if (m.fora.length) {
-    m.res = 'x';
-    m.fim = true;
-    m.pick = i;
-  } else {
-    m.fora.push(i);
-    toast('Não é essa. Você tem mais uma chance.');
-  }
-  if (m.fim) {
-    var o = ddiaRegistrar(m.res);
-    medir('desafio_dia', { n: dd.n, res: m.res, seq: o.seq });
-  }
+    dd = palDe(),
+    h = palHoje();
+  if (!m || m.type !== 'palavra' || h.fim) return;
+  if (k === 'apagar') m.txt = m.txt.slice(0, -1);
+  else if (k === 'enviar') {
+    if (m.txt.length < dd.w.length) {
+      toast('A palavra tem ' + dd.w.length + ' letras.');
+      return;
+    }
+    var o = palGet(),
+      dia = hoje(),
+      r = o.r[dia] || { t: [], fim: false, ok: false };
+    r.t.push(m.txt);
+    m.txt = '';
+    if (r.t[r.t.length - 1] === dd.w || r.t.length >= 6) {
+      r.fim = true;
+      r.ok = r.t[r.t.length - 1] === dd.w;
+      o.seq = o.ult === ontem() ? o.seq + 1 : 1;
+      o.ult = dia;
+      medir('palavra_dia', { n: dd.n, ok: r.ok, t: r.t.length, seq: o.seq });
+    }
+    o.r[dia] = r;
+    var dias = Object.keys(o.r).sort();
+    while (dias.length > 60) delete o.r[dias.shift()];
+    palPut(o);
+    if (r.fim) render(); // o cartão da tela de trás passa a mostrar o resultado
+  } else if (/^[A-Z]$/.test(k) && m.txt.length < dd.w.length) m.txt += k;
   drawModal();
 }
 
-function ddiaCompartilhar() {
-  var dd = ddiaDe(),
-    o = ddiaGet(),
-    res = o.r[hoje()] || 'x';
-  medir('compartilhou', { o: 'desafio_dia' });
+function palEmojis(t, alvo) {
+  return t
+    .map(function (x) {
+      return palCores(x, alvo)
+        .map(function (c) {
+          return c === 2 ? '🟩' : c === 1 ? '🟨' : '⬛';
+        })
+        .join('');
+    })
+    .join('\n');
+}
+
+function palCompartilhar() {
+  var dd = palDe(),
+    h = palHoje(),
+    o = palGet();
+  medir('compartilhou', { o: 'palavra_dia' });
   compartilharTexto(
-    'Vida & Grana · Desafio do Dia #' + dd.n + '\n' +
-      dd.t.e + ' ' + dd.t.n + '\n' +
-      ddiaEmojis(res) + ' ' + ddiaFrase(res) +
+    'Vida & Grana · Palavra do Dia #' + dd.n + ' · ' + (h.ok ? h.t.length : 'X') + '/6\n' +
+      palEmojis(h.t, dd.w) +
       (o.seq > 1 ? '\n🔥 ' + o.seq + ' dias seguidos' : '') +
-      '\nConsegue de primeira? ' +
-      (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + '?desafio&de=' + conviteCodigo()
+      '\n' + (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + '?palavra&de=' + conviteCodigo()
   );
 }
 
-function ddiaHtml(m) {
-  var dd = ddiaDe(),
-    q = dd.q,
-    o = ddiaGet(),
-    h =
-      '<p class="muted sm">🧩 Desafio do Dia #' + dd.n + ' · ' + dd.t.e + ' ' + esc(dd.t.n) + '</p>' +
-      '<h2 style="font-size:20px">' + esc(q.pergunta) + '</h2><div class="stack">' +
-      q.alternativas
-        .map(function (a, i) {
-          var c = 'btn',
-            off = m.fim || m.fora.indexOf(i) >= 0;
-          if (m.fim && i === q.correta) c += ' lq-ok';
-          else if ((m.fim && i === m.pick) || m.fora.indexOf(i) >= 0) c += ' lq-no';
-          return '<button class="' + c + '" ' + (off ? 'disabled' : '') + ' data-act="ddia_pick" data-i="' + i + '">' + esc(a) + '</button>';
-        })
-        .join('') +
-      '</div>';
-  if (!m.fim)
-    return h + '<p class="muted sm" style="margin:10px 0 0">Duas chances. Amanhã tem outro, igual para todo mundo.</p><div class="stack"><button class="btn center" data-act="close">Depois</button></div>';
+function palGrade(dd, h, txt) {
+  var linhas = '';
+  for (var i = 0; i < 6; i++) {
+    var chute = h.t[i],
+      cores = chute ? palCores(chute, dd.w) : null,
+      atual = !chute && i === h.t.length && !h.fim;
+    linhas += '<div class="pal-linha">';
+    for (var j = 0; j < dd.w.length; j++) {
+      var letra = chute ? chute[j] : atual ? txt[j] || '' : '';
+      linhas += '<span class="pal-q' + (cores ? ' c' + cores[j] : letra ? ' dig' : atual ? ' vez' : '') + '">' + letra + '</span>';
+    }
+    linhas += '</div>';
+  }
+  return '<div class="pal-grade" style="--n:' + dd.w.length + '" aria-label="Tentativas">' + linhas + '</div>';
+}
+
+function palTeclado(dd, h) {
+  var melhor = {}; // a melhor cor já vista de cada letra
+  h.t.forEach(function (x) {
+    palCores(x, dd.w).forEach(function (c, i) {
+      melhor[x[i]] = Math.max(melhor[x[i]] == null ? -1 : melhor[x[i]], c);
+    });
+  });
+  function tecla(k, rot, cls) {
+    return (
+      '<button class="pal-k' + (cls || '') + (melhor[k] != null ? ' c' + melhor[k] : '') + '" data-act="pal_k" data-k="' + k + '"' +
+      (k === 'apagar' ? ' aria-label="Apagar"' : '') + '>' + (rot || k) + '</button>'
+    );
+  }
   return (
-    h +
-    '<div class="card" style="margin:12px 0 0"><p style="margin:0"><b>' +
-    (m.res === 'x' ? 'Não foi dessa vez.' : m.res === 'p1' ? 'De primeira!' : 'Acertou na segunda.') +
-    '</b> ' + esc(q.explicacao) +
-    '</p><p class="sm muted" style="margin:8px 0 0">Da aula “' + esc(dd.x.titulo) + '”, na trilha ' + esc(dd.t.n) + '.</p></div>' +
-    '<div class="ddia-res" aria-label="Seu resultado"><span>' + ddiaEmojis(m.res) + '</span>' +
-    (o.seq > 1 ? '<small>🔥 ' + o.seq + ' dias seguidos</small>' : '<small>Volte amanhã para começar uma sequência</small>') +
-    '</div><div class="stack"><button class="btn gold center" data-act="ddia_share">📨 Desafiar um amigo</button><button class="btn center" data-act="close">Fechar</button></div>'
+    '<div class="pal-teclado">' +
+    ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM']
+      .map(function (fila, i) {
+        return (
+          '<div class="pal-fila">' +
+          (i === 2 ? tecla('enviar', 'Enviar', ' larga') : '') +
+          fila
+            .split('')
+            .map(function (k) {
+              return tecla(k);
+            })
+            .join('') +
+          (i === 2 ? tecla('apagar', '⌫', ' larga') : '') +
+          '</div>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
+}
+
+function palHtml(m) {
+  var dd = palDe(),
+    h = palHoje(),
+    o = palGet(),
+    topo = '<p class="muted sm">🔤 Palavra do Dia #' + dd.n + ' · ' + dd.w.length + ' letras · 6 tentativas</p>';
+  if (!h.fim)
+    return (
+      topo + palGrade(dd, h, m.txt) + palTeclado(dd, h) +
+      '<p class="muted sm" style="margin:8px 0 0;text-align:center">Um termo de finanças. Acentos não contam.</p>' +
+      '<div class="stack"><button class="btn center" data-act="close">Fechar</button></div>'
+    );
+  return (
+    topo + palGrade(dd, h, '') +
+    '<div class="card pal-fim"><p class="pal-resp">' +
+    (h.ok ? (h.t.length === 1 ? 'De primeira!' : 'Acertou em ' + h.t.length + '!') : 'Não foi dessa vez. Era') +
+    ' <b>' + esc(dd.p.toUpperCase()) + '</b></p>' +
+    '<p style="margin:6px 0 0">' + esc(dd.d) + '</p>' +
+    (dd.aula ? '<p class="sm" style="margin:10px 0 0"><button class="pal-aula" data-act="pal_aula" data-k="' + dd.aula + '">📖 Ver a aula sobre isso</button></p>' : '') +
+    '</div>' +
+    '<p class="muted sm" style="text-align:center;margin:10px 0 0">' + (o.seq > 1 ? '🔥 ' + o.seq + ' dias seguidos · ' : '') + 'Amanhã tem outra palavra.</p>' +
+    '<div class="stack"><button class="btn gold center" data-act="pal_share">📨 Desafiar um amigo</button><button class="btn center" data-act="close">Fechar</button></div>'
   );
 }
 
 /* cartão da tela inicial e da aba Aprender */
-function ddiaCartao() {
-  if (!TRILHAS) return ''; // primeira tela, antes do arquivo 33 rodar: o fim deste arquivo redesenha
-  var dd = ddiaDe(),
-    f = ddiaFeito();
+function palCartao() {
+  if (!PALAVRAS) return ''; // primeira tela, antes deste arquivo rodar: o fim dele redesenha
+  var dd = palDe(),
+    h = palHoje();
   return (
-    '<button class="diff cta ddia-cta" data-act="ddia_abrir"><div class="e">🧩</div><div><b>Desafio do Dia #' + dd.n + '</b><span>' +
-    (f ? ddiaEmojis(f) + ' feito hoje · veja e desafie um amigo' : dd.t.e + ' ' + esc(dd.t.n) + ' · uma pergunta, duas chances') +
+    '<button class="diff cta ddia-cta" data-act="pal_abrir"><div class="e">🔤</div><div><b>Palavra do Dia #' + dd.n + '</b><span>' +
+    (h.fim ? (h.ok ? h.t.length : 'X') + '/6 · feita hoje · desafie um amigo' : dd.w.length + ' letras · um termo de finanças em 6 tentativas') +
     '</span></div></button>'
   );
 }
 
-function ddiaDaUrl() {
-  if (/[?&]desafio\b/.test(location.search || '')) ddiaAbrir();
+/* teclado físico (computador) */
+try {
+  document.addEventListener('keydown', function (e) {
+    if (!cur || cur.type !== 'palavra' || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (k === 'Enter') palTecla('enviar');
+    else if (k === 'Backspace') palTecla('apagar');
+    else if (/^[a-zA-ZçÇ]$/.test(k)) palTecla(palNorm(k));
+    else return;
+    e.preventDefault();
+  });
+} catch (e) {}
+
+function palDaUrl() {
+  if (/[?&](palavra|desafio)\b/.test(location.search || '')) palAbrir();
 }
-setTimeout(ddiaDaUrl, 300);
-render(); // agora o cartão do desafio já pode aparecer na primeira tela
+setTimeout(palDaUrl, 300);
+render(); // agora o cartão da palavra já pode aparecer na primeira tela
 /* ==========================================================================
  * 46 · LIGAS DE AMIGOS E DIAS JUNTOS
  * --------------------------------------------------------------------------
