@@ -8,7 +8,12 @@
 <link rel="icon" href="img/icone.png">
 <meta property="og:title" content="Vida &amp; Grana">
 <meta property="og:description" content="Viva uma vida inteira e aprenda a investir na prática.">
-<meta property="og:image" content="img/capa.png">
+<meta property="og:url" content="https://beloathaide-web.github.io/Vida-e-grana/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://beloathaide-web.github.io/Vida-e-grana/img/capa.png">
+<meta property="og:image:width" content="1024">
+<meta property="og:image:height" content="576">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
@@ -3951,6 +3956,20 @@ html.desk .sheet {
   font-weight: 400;
   color: var(--muted);
 }
+
+/* Desafio do Dia (45-desafio-do-dia.js) */
+.ddia-cta { margin-top: 10px; }
+.ddia-res { text-align: center; margin: 14px 0 4px; }
+.ddia-res span { display: block; font-size: 34px; letter-spacing: 4px; line-height: 1.2; }
+.ddia-res small { display: block; color: var(--muted, inherit); margin-top: 4px; }
+
+/* Ligas de amigos (46-ligas-amigos.js) */
+.am-grupo { padding: 12px; }
+.am-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.am-extra { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.am-sair { background: none; border: 0; padding: 6px; color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer; }
+.am-grupo .rk-name { white-space: normal; overflow: visible; text-overflow: clip; }
+.am-extra { white-space: normal; line-height: 1.35; }
 </style>
 </head>
 <body>
@@ -7816,6 +7835,12 @@ function tick() {
   kidsTick();
   // 6) a cada 12 meses: inflação, reajuste do salário e promoção
   if (s.month % 12 === 0) yearTurn();
+  if (s.month === 1) medir('mes_1');
+  // fim do 1º ano: hora de escolher a trilha de aulas (até aqui, o jogador estava em Hábitos financeiros)
+  if (s.month === 12) {
+    medir('ano_1');
+    if (!lGet().trilha && !turmaGet()) modalQ.push({ type: 'trilha', ano1: true });
+  }
   // procurando emprego: chance mensal de chegarem propostas (menor se já está empregado)
   if (s.searching && chance(s.jobChance * (s.job ? 0.6 : 1))) offerJobs();
   // humor zerado ao fim do mês também dispara a crise
@@ -8240,6 +8265,13 @@ function act(a, d, inModal) {
       cur = { type: 'visual' };
       drawModal();
       break;
+    case 'letra_set':
+      letraSet(d.v);
+      cur = { type: 'visual' };
+      if (S) refresh();
+      else render();
+      drawModal();
+      break;
     case 'visual_set':
       visualSet(d.v);
       cur = { type: 'visual' };
@@ -8385,6 +8417,7 @@ function act(a, d, inModal) {
       var lt = lGet();
       lt.trilha = d.t;
       lPut(lt);
+      medir('trilha', { t: d.t });
       toast(trilhaById(d.t).e + ' Trilha: ' + trilhaById(d.t).n);
       closeModal();
       break;
@@ -8466,6 +8499,33 @@ function act(a, d, inModal) {
       break;
     case 'premio_vestir':
       premioVestir(d.k, d.v);
+      break;
+    case 'am_abrir':
+      amigosAbrir();
+      break;
+    case 'am_nick':
+      var amn = document.getElementById('liganick'),
+        amv = (amn ? String(amn.value) : '').replace(/\s+/g, ' ').trim().slice(0, 16);
+      if (!bNickOk(amv)) {
+        toast('Use de 2 a 16 letras, números, espaço, ponto ou hífen.');
+        break;
+      }
+      try {
+        localStorage.setItem(NICK, amv);
+      } catch (e) {}
+      amigosAbrir(cur && cur.codigo);
+      break;
+    case 'am_criar':
+      amigosCriar();
+      break;
+    case 'am_entrar':
+      amigosEntrar();
+      break;
+    case 'am_sair':
+      amigosSair(d.k);
+      break;
+    case 'am_convidar':
+      amigosConvidar(d.k, d.v);
       break;
     case 'liga_abrir':
       ligaAbrir();
@@ -8891,7 +8951,20 @@ function act(a, d, inModal) {
       render();
       window.scrollTo(0, 0);
       break;
+    case 'ddia_abrir':
+      ddiaAbrir();
+      break;
+    case 'ddia_pick':
+      ddiaPick(+d.i);
+      break;
+    case 'ddia_share':
+      ddiaCompartilhar();
+      break;
+    case 'convidar':
+      convidar(d.v || 'inicio');
+      break;
     case 'howto':
+      ob.tudo = true; // "Como jogar" mostra o tutorial inteiro
       startView = 'intro';
       render();
       window.scrollTo(0, 0);
@@ -8906,10 +8979,7 @@ function act(a, d, inModal) {
       window.scrollTo(0, 0);
       break;
     case 'ob_mode':
-      ob.k = d.k;
-      startView = 'nick';
-      render();
-      window.scrollTo(0, 0);
+      obEscolher(d.k);
       break;
     case 'ob_to':
       startView = d.v;
@@ -9874,7 +9944,7 @@ var SLIDES = [
       ['🏆', 'Rankings', 'Quem chega primeiro ao milhão e a viver de renda'],
     ],
     t: 'Tem muito mais',
-    b: '🎨 Prefere outro visual? Há três (gamificado, sério e pixel): troque em <b>Visual do jogo</b>, no início ou no menu.',
+    b: '🎨 Prefere outro visual ou letra maior? Troque em <b>Visual e letra</b>, no início ou no menu.',
   },
   {
     e: '🏆',
@@ -9882,7 +9952,12 @@ var SLIDES = [
     b: 'Seu tempo até o milhão entra no ranking da sua dificuldade. Quem chega primeiro?',
   },
 ];
+/* Na primeira vez, só o essencial (o 1º e o 5º slides) e o jogo começa logo; "Como jogar" mostra todos. */
+function obSlides() {
+  return ob.tudo ? SLIDES : [SLIDES[0], SLIDES[4]];
+}
 function introSeen() {
+  medir('intro_fim');
   try {
     localStorage.setItem(INTRO, '1');
   } catch (e) {}
@@ -9900,12 +9975,12 @@ function obSync() {
     [].forEach.call(d.children, function (x, j) {
       x.className = j === i ? 'on' : '';
     });
-  if (b) b.textContent = i >= SLIDES.length - 1 ? 'Escolher modo' : 'Próximo';
+  if (b) b.textContent = i >= obSlides().length - 1 ? 'Escolher a origem' : 'Próximo';
 }
 function obNext() {
   var t = document.getElementById('obt'),
     i = obIndex();
-  if (!t || !t.scrollTo || i >= SLIDES.length - 1) {
+  if (!t || !t.scrollTo || i >= obSlides().length - 1) {
     introSeen();
     startView = 'mode';
     render();
@@ -9915,11 +9990,22 @@ function obNext() {
   var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   t.scrollTo({ left: (i + 1) * t.clientWidth, behavior: rm ? 'auto' : 'smooth' });
 }
+/* Escolheu a origem: começa a vida na hora. A tela "nick" só aparece para o modo "vida real" (que pede
+ * o apelido) ou para confirmar que o jogo salvo será substituído. O apelido é pedido depois, ao entrar
+ * num ranking (janela "submit", Bolsa de verdade, liga). */
+function obEscolher(k) {
+  ob.k = k;
+  var sv = load();
+  if (k !== 'r' && !(sv && !sv.over)) return obStart();
+  startView = 'nick';
+  render();
+  window.scrollTo(0, 0);
+}
 function obStart() {
   var el = document.getElementById('nick0'),
     err = document.getElementById('nerr'),
-    nick = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim().slice(0, 16);
-  if (nick.length < 2) {
+    nick = (el ? String(el.value) : lsGet(NICK) || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+  if (el && nick.length < 2) {
     if (err) {
       err.textContent = 'Escolha um apelido com pelo menos 2 letras.';
       err.hidden = false;
@@ -9927,9 +10013,10 @@ function obStart() {
     return;
   }
   ob.nick = nick;
-  try {
-    localStorage.setItem(NICK, nick);
-  } catch (e) {}
+  if (nick)
+    try {
+      localStorage.setItem(NICK, nick);
+    } catch (e) {}
   if (ob.k === 'r') {
     startView = 'real';
     render();
@@ -9940,8 +10027,9 @@ function obStart() {
   S.nick = nick;
   tab = 'home';
   startView = 'home';
-  if (!lGet().trilha) modalQ.push({ type: 'trilha' }); // escolher a trilha de aulas (33-trilhas.js)
+  // a trilha de aulas começa em Hábitos; a escolha aparece no fim do 1º ano (yearTurn, arquivo 08)
   modalQ.push({ type: 'story' });
+  medir('partida_inicio', { dif: ob.k }); // 43-medicao.js
   refresh();
   window.scrollTo(0, 0);
 }
@@ -9959,7 +10047,7 @@ function stepHero(back, t, sub) {
 function introScreen() {
   return (
     '<div class="ob"><div class="ob-top"><b>Vida &amp; Grana</b><button class="ob-skip" data-act="ob_skip">Pular</button></div><div class="ob-track" id="obt">' +
-    SLIDES.map(function (x) {
+    obSlides().map(function (x) {
       if (x.print) return '<section class="ob-slide ob-com-print"><h2>' + x.t + '</h2><p>' + x.b + '</p>' + tutoPrint(x.print) + '</section>';
       if (x.feats)
         return (
@@ -9986,7 +10074,7 @@ function introScreen() {
       );
     }).join('') +
     '</div><div class="ob-dots" id="obd" aria-hidden="true">' +
-    SLIDES.map(function (x, i) {
+    obSlides().map(function (x, i) {
       return '<i class="' + (i ? '' : 'on') + '"></i>';
     }).join('') +
     '</div>' +
@@ -10023,17 +10111,19 @@ function nickScreen() {
   return (
     stepHero(
       'mode',
-      'Como vamos te chamar?',
-      'Seu apelido aparece no jogo' + (ob.k === 'r' ? '.' : ' e no ranking.')
+      ob.k === 'r' ? 'Como vamos te chamar?' : 'Começar uma vida nova?',
+      ob.k === 'r' ? 'Seu apelido aparece no jogo.' : 'Você tem uma vida em andamento neste aparelho.'
     ) +
     '<div class="diffs"><div class="card" style="margin:0"><div class="kv" style="align-items:center"><span>' +
     D.e +
     ' <b>' +
     D.n +
     '</b></span><button class="chip" data-act="ob_to" data-v="mode">Trocar</button></div>' +
-    '<div class="field"><label for="nick0">Apelido</label><input id="nick0" class="input" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Seu apelido" value="' +
-    esc(ob.nick || lsGet(NICK)) +
-    '"></div>' +
+    (ob.k === 'r'
+      ? '<div class="field"><label for="nick0">Apelido</label><input id="nick0" class="input" maxlength="16" autocomplete="nickname" enterkeyhint="go" placeholder="Seu apelido" value="' +
+        esc(ob.nick || lsGet(NICK)) +
+        '"></div>'
+      : '') +
     '<div class="err" id="nerr" hidden></div>' +
     (saved && !saved.over
       ? '<p class="muted sm">Começar agora substitui o jogo salvo neste aparelho.</p>'
@@ -11507,6 +11597,10 @@ function modalHTML(m) {
       'Pagar tudo sozinho quando o dinheiro der</button><button class="btn center" data-act="bills_cancel">Voltar</button></div>';
   } else if (m.type === 'pessoal') {
     h = pessoalHTML();
+  } else if (m.type === 'liga_amigos') {
+    h = amigosHtml(m);
+  } else if (m.type === 'ddia') {
+    h = ddiaHtml(m);
   } else if (m.type === 'trilha') {
     h = trilhaEscolherHtml(m);
   } else if (m.type === 'desafio') {
@@ -11633,7 +11727,7 @@ function modalHTML(m) {
       '</button><button class="btn center" data-act="close">Cancelar</button></div>';
   } else if (m.type === 'menu') {
     h =
-      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button>' + (useSB() ? (turmaGet() ? '<button class="btn center" data-act="turma_abrir">🎒 Minha turma</button>' : '<button class="btn center" data-act="turma_entrar">🎒 Entrar na turma</button>') + '<button class="btn center" data-act="prof_abrir">🧑‍🏫 Modo professor</button>' : '') + '<button class="btn center" data-act="visual_abrir">🎨 Visual do jogo</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
+      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button>' + (useSB() ? (turmaGet() ? '<button class="btn center" data-act="turma_abrir">🎒 Minha turma</button>' : '<button class="btn center" data-act="turma_entrar">🎒 Entrar na turma</button>') + '<button class="btn center" data-act="prof_abrir">🧑‍🏫 Modo professor</button>' : '') + '<button class="btn center" data-act="convidar" data-v="menu">📨 Convidar amigos</button><button class="btn center" data-act="visual_abrir">🎨 Visual e letra</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
   } else if (m.type === 'submit') {
     var Dd = DIFFS[S.key],
       eRenda = m.meta === 'renda';
@@ -15069,6 +15163,7 @@ function lFinish() {
   if (!cur.rev) {
     var novaAula = o.done.indexOf(x.id) < 0;
     if (novaAula) o.done.push(x.id);
+    medir('aula_fim', { id: x.id, nova: novaAula });
     if (primeira) {
       o.streak = (o.last === ontem() ? o.streak : 0) + 1;
       o.last = hoje();
@@ -15089,6 +15184,7 @@ function lFinish() {
     }
     if (primeira) energiaRecarregar();
     lPut(o);
+    if (primeira) amigosMarcarDia(); // dias juntos das ligas de amigos (46-ligas-amigos.js)
     cur.turmaEnergia = turmaAulaFeita(x.id, novaAula); // 41-turma.js
     if (window.VGNative && VGNative.lessonDone) {
       try {
@@ -15239,6 +15335,9 @@ function lFimBotoes(m) {
     '</div>' +
     (jogo && !m.rev
       ? '<p class="sm" style="margin:12px 0 0;text-align:center"><button data-act="aula_usar" style="background:none;border:0;padding:6px;color:var(--brand);text-decoration:underline;font:inherit;cursor:pointer">Ver onde usar isso no jogo →</button></p>'
+      : '') +
+    (!m.rev && !turmaGet()
+      ? '<p class="sm" style="margin:4px 0 0;text-align:center"><button data-act="convidar" data-v="aula" style="background:none;border:0;padding:6px;color:var(--brand);text-decoration:underline;font:inherit;cursor:pointer">📨 Chamar um amigo para jogar</button></p>'
       : '')
   );
 }
@@ -15471,6 +15570,7 @@ window.vgAdResult = function (json) {
   var r;
   try { r = JSON.parse(json); } catch (x) { r = null; }
   if (r && r.rewarded) {
+    medir('anuncio');
     energiaSomar(ENERGIA_ANUNCIO);
     toast('⚡ +' + ENERGIA_ANUNCIO + ' meses de energia!');
     if (cur && cur.type === 'energia') closeModal();
@@ -15498,6 +15598,7 @@ window.vgPremiumResult = function (json) {
   }
   var era = premiumAtivo();
   premiumPut(r.active);
+  if (r.active && !era) medir('pro_comprou');
   if (r.active && !era) toast('💎 Jogo ilimitado ativado. Obrigado por apoiar!');
   if (r.active && cur && (cur.type === 'energia' || cur.type === 'planos')) closeModal();
   else if (era !== r.active) refresh();
@@ -15712,13 +15813,16 @@ function startScreen() {
     '<button class="diff cta" data-act="bolsa"><div class="e">📡</div><div><b>Bolsa de verdade</b><span>Ações reais da B3, dinheiro de mentira' +
     (useSB() ? '' : ' · só no app') +
     '</span></div></button>';
+  h += ddiaCartao(); // Desafio do Dia (45-desafio-do-dia.js)
   h += escolaInicioHtml(); // turma do aluno, ou os convites de aluno e professor (41-turma.js)
   // 3) o resto numa lista discreta
   var itens = [
     ['rank_start', '🏆', 'Ranking'],
+    ['am_abrir', '👥', 'Ligas de amigos'],
+    ['convidar', '📨', 'Convidar amigos'],
     ['howto', '💡', 'Como jogar'],
     ['calc', '🧮', 'Calculadoras'],
-    ['visual_abrir', '🎨', 'Visual do jogo: ' + visualNome(visualAtual())],
+    ['visual_abrir', '🎨', 'Visual e letra: ' + visualNome(visualAtual())],
   ];
   if (IS_APP && premiumAtivo() && planoGerenciavel()) itens.push(['plano_gerenciar', '💎', 'Jogo ilimitado ativo']);
   else if (IS_APP && planoDisponivel()) itens.push(['energia_plano', '💎', 'Jogo ilimitado']);
@@ -16257,6 +16361,7 @@ function viewLearn() {
     h =
       turmaCartao() +
       trilhaMapaHtml() +
+      ddiaCartao() +
       '<div class="lbl" style="margin:18px 4px 8px"><span>Extras: lições da vida real</span></div>' +
       '<div class="card" style="padding:12px 14px"><div class="lbl" style="margin:0 0 8px"><span>Lições desbloqueadas</span><b>' +
       S.lessons.length +
@@ -16373,7 +16478,7 @@ function render() {
         : tab === 'learn'
           ? viewLearn()
           : tab === 'rank'
-            ? ligaCartao() + rankBody()
+            ? ligaCartao() + amigosCartao() + rankBody()
             : viewHome();
   var busy = S.over;
   var semEnergia = energiaCarga() <= 0;
@@ -16503,6 +16608,8 @@ window.__vgBack = function () {
     'lesson',
     'info',
     'story',
+    'ddia',
+    'liga_amigos',
   ];
   if (cur) {
     if (cur.type === 'submit') {
@@ -16553,6 +16660,7 @@ function fitScreen() {
     document.documentElement.classList.toggle('desk', desk);
     if (desk) z = w >= 1700 ? 1.15 : 1;
     else if (vm === 'phone') z = 1;
+    z *= letraEscala(); // opção "Tamanho da letra" (34-visuais.js)
     document.documentElement.style.zoom = z > 1.01 ? z.toFixed(3) : '';
   } catch (e) {}
 }
@@ -16624,6 +16732,8 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     anuncio: anuncioDisponivel,
     vidasInf: vidasIlimitadas,
     ligaGanhar: ligaGanhar,
+    ddiaDe: ddiaDe,
+    conviteTexto: conviteTexto,
     premioDoBau: premioDoBau,
     avatarLoad: function () {
       avatarLoad();
@@ -19638,6 +19748,7 @@ function desafioNext() {
     return;
   }
   m.fim = true;
+  medir('unidade_fim', { t: m.t, ui: m.ui, ok: m.hits >= m.qs.length - 1 });
   ligaGanhar(m.hits >= m.qs.length - 1 ? 'desafio' : 'tentativa');
   if (m.hits >= m.qs.length - 1) {
     var o = lGet();
@@ -19663,7 +19774,9 @@ function desafioNext() {
 function trilhaEscolherHtml(m) {
   var o = lGet();
   return (
-    '<h2>Qual trilha você quer seguir?</h2><p class="muted sm">Uma aula por dia, no seu ritmo. Dá para trocar quando quiser, e o progresso de cada trilha fica guardado.</p><div class="stack">' +
+    (m.ano1
+      ? '<h2>Um ano vivido. E agora, o que aprender?</h2><p class="muted sm">Até aqui você estava em Hábitos financeiros. Siga nela ou escolha outra trilha: dá para trocar quando quiser, e o progresso de cada uma fica guardado.</p><div class="stack">'
+      : '<h2>Qual trilha você quer seguir?</h2><p class="muted sm">Uma aula por dia, no seu ritmo. Dá para trocar quando quiser, e o progresso de cada trilha fica guardado.</p><div class="stack">') +
     TRILHAS.map(function (t, i) {
       var p = trilhaProgresso(t, o);
       return (
@@ -19825,6 +19938,10 @@ function errosHtml() {
  * Três roupas para o mesmo jogo: 'pixel' (aconchegante), 'banco' (sério) e 'jogo' (gamificado).
  * O script do <head> (index.template.html) já pôs o visual salvo em <html data-visual="...">;
  * aqui ficam a janela de escolha e a troca. As cores e formas estão em src/css/79-visuais.css.
+ *
+ * Na mesma janela fica o "Tamanho da letra" (Normal, Grande, Maior): o zoom de pinça continua
+ * desligado, e a letra cresce pelo mesmo zoom que fitScreen() (arquivo 23) já usa para tablet.
+ * A escolha fica em localStorage, chave "vidagrana-letra".
  * ========================================================================== */
 
 /* funções (não var): a tela inicial é desenhada antes deste arquivo rodar */
@@ -19868,10 +19985,46 @@ function visualSet(v) {
   }
 }
 
+/* ---------- tamanho da letra ---------- */
+function letras() {
+  return [
+    { v: 1, n: 'Normal' },
+    { v: 1.15, n: 'Grande' },
+    { v: 1.3, n: 'Maior' },
+  ];
+}
+function letraEscala() {
+  try {
+    var x = parseFloat(localStorage.getItem('vidagrana-letra'));
+    return x === 1.15 || x === 1.3 ? x : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+function letraSet(v) {
+  v = parseFloat(v);
+  if (v !== 1 && v !== 1.15 && v !== 1.3) return;
+  try {
+    if (v === 1) localStorage.removeItem('vidagrana-letra');
+    else localStorage.setItem('vidagrana-letra', String(v));
+  } catch (e) {}
+  fitScreen();
+}
+function letraHtml() {
+  var atual = letraEscala();
+  return (
+    '<h3 style="margin:16px 0 6px">Tamanho da letra</h3><div class="chips" role="group" aria-label="Tamanho da letra">' +
+    letras().map(function (o) {
+      return '<button class="chip' + (o.v === atual ? ' on' : '') + '" data-act="letra_set" data-v="' + o.v + '" aria-pressed="' + (o.v === atual) + '" style="font-size:' + Math.round(15 * o.v) + 'px">' + o.n + '</button>';
+    }).join('') +
+    '</div>'
+  );
+}
+
 function visualHtml() {
   var atual = visualAtual();
   return (
-    '<div class="em">🎨</div><h2>Visual do jogo</h2><p class="muted">Muda só a aparência: seu progresso, as aulas e as regras continuam iguais. Dá para trocar quando quiser.</p>' +
+    '<div class="em">🎨</div><h2>Visual e letra</h2><p class="muted">Muda só a aparência: seu progresso, as aulas e as regras continuam iguais. Dá para trocar quando quiser.</p>' +
     '<div class="vis-ops">' +
     visuais().map(function (o) {
       return (
@@ -19892,7 +20045,9 @@ function visualHtml() {
         '</small></span></button>'
       );
     }).join('') +
-    '</div><button class="btn primary center" style="width:100%;margin-top:14px" data-act="close">Pronto</button>'
+    '</div>' +
+    letraHtml() +
+    '<button class="btn primary center" style="width:100%;margin-top:14px" data-act="close">Pronto</button>'
   );
 }
 /* ==========================================================================
@@ -20487,6 +20642,7 @@ function conqBaixar(m) {
 function conqCompartilhar(m) {
   var f = S.conq[m.k],
     texto = conqTexto(m.k, f);
+  medir('compartilhou', { o: m.k });
   if (window.VGNative && VGNative.shareImage) {
     try {
       VGNative.shareImage(m.src.split(',')[1], texto);
@@ -21173,6 +21329,7 @@ function certBaixar() {
   toast('PDF salvo.');
 }
 function certCompartilhar() {
+  medir('compartilhou', { o: 'certificado' });
   var m = cur;
   if (!m || !m.jpg) return;
   var t = trilhaById(m.t),
@@ -21778,7 +21935,8 @@ function escolaInicioHtml() {
   if (turmaGet()) return turmaCartao();
   return (
     '<div class="mlist escola-cta"><button class="mrow" data-act="turma_entrar"><span class="e" aria-hidden="true">🎒</span><span><b>É aluno?</b><small>Entre na sua turma com o código do professor</small></span><span class="seta" aria-hidden="true">›</span></button>' +
-    '<button class="mrow" data-act="prof_abrir"><span class="e" aria-hidden="true">🧑‍🏫</span><span><b>É professor?</b><small>Crie turmas e ensine finanças de forma gamificada</small></span><span class="seta" aria-hidden="true">›</span></button></div>'
+    '<button class="mrow" data-act="prof_abrir"><span class="e" aria-hidden="true">🧑‍🏫</span><span><b>É professor?</b><small>Crie turmas e ensine finanças de forma gamificada</small></span><span class="seta" aria-hidden="true">›</span></button>' +
+    '<a class="mrow" href="' + (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + 'escolas.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="e" aria-hidden="true">🏫</span><span><b>Para escolas</b><small>Kit do professor, BNCC, preço e piloto grátis</small></span><span class="seta" aria-hidden="true">›</span></a></div>'
   );
 }
 /* SITE/?turma=CODIGO abre o "Entrar na turma" já com o código */
@@ -22551,6 +22709,616 @@ function profAct(a, d) {
   }
   return false;
 }
+/* ==========================================================================
+ * 43 · MEDIÇÃO DE USO
+ * --------------------------------------------------------------------------
+ * Conta o que as pessoas fazem no jogo, para saber se uma mudança funcionou (quantos voltam no dia
+ * seguinte e depois de uma semana, quantos chegam ao 1º mês, quantos compartilham...).
+ *
+ * O que vai para o servidor: o id aleatório do aparelho (o mesmo do ranking), o nome do evento, alguns
+ * números do jogo (ex.: a dificuldade escolhida), a versão e se é app ou site. Nada de nome, e-mail ou
+ * apelido. Aluno de turma (Modo Turma) não é medido.
+ *
+ *   medir('nome', {dados})   guarda o evento numa fila no aparelho e envia em lote (rpc eventos_registrar,
+ *                            docs/supabase-eventos.sql). Sem internet, a fila espera a próxima vez.
+ *
+ * Eventos usados hoje (procure por medir(' no código):
+ *   sessao (1 por dia) · intro_fim · partida_inicio · mes_1 · ano_1 · trilha · aula_fim · unidade_fim ·
+ *   compartilhou · convidou · chegou_por_convite · desafio_dia · liga_criou · liga_entrou · pro_comprou ·
+ *   anuncio
+ * As contas (volta no dia 1 e no dia 7, funil) estão em docs/supabase-eventos.sql, como consultas prontas.
+ * ========================================================================== */
+
+var MEDIR_KEY = 'vidagrana-medir',
+  MEDIR_MAX = 200, // a fila nunca passa disso (os mais antigos saem)
+  medirTimer = null,
+  medirEnviando = false;
+
+function medirLigado() {
+  try {
+    if (!useSB()) return false;
+    if (turmaGet()) return false; // aluno de turma: nada é medido
+  } catch (e) {
+    return false;
+  }
+  return true;
+}
+
+function medirFila() {
+  try {
+    var f = JSON.parse(localStorage.getItem(MEDIR_KEY) || '[]');
+    return Array.isArray(f) ? f : [];
+  } catch (e) {
+    return [];
+  }
+}
+function medirGuardar(f) {
+  try {
+    localStorage.setItem(MEDIR_KEY, JSON.stringify(f.slice(-MEDIR_MAX)));
+  } catch (e) {}
+}
+
+function medir(ev, dados) {
+  if (!medirLigado()) return;
+  var f = medirFila();
+  f.push({ e: String(ev).slice(0, 40), d: dados || {}, t: Date.now() });
+  medirGuardar(f);
+  clearTimeout(medirTimer);
+  medirTimer = setTimeout(medirEnviar, 3000); // junta os eventos de alguns segundos num envio só
+}
+
+function medirEnviar() {
+  if (medirEnviando || !medirLigado()) return;
+  var f = medirFila();
+  if (!f.length) return;
+  var lote = f.slice(0, 50);
+  medirEnviando = true;
+  sb('rpc/eventos_registrar', {
+    method: 'POST',
+    body: { p_aparelho: deviceId(), p_versao: APP_VER, p_app: IS_APP, p_lista: lote },
+  }).then(
+    function () {
+      medirEnviando = false;
+      // tira da fila só o que foi enviado (pode ter chegado evento novo durante o envio)
+      var resto = medirFila().filter(function (x) {
+        return !lote.some(function (y) {
+          return y.t === x.t && y.e === x.e;
+        });
+      });
+      medirGuardar(resto);
+      if (resto.length) medirTimer = setTimeout(medirEnviar, 1000);
+    },
+    function () {
+      medirEnviando = false; // sem internet ou servidor fora: tenta de novo na próxima vez
+    }
+  );
+}
+
+/* "sessao": uma vez por dia, para contar quem volta. Também tenta mandar o que ficou guardado. */
+function medirSessao() {
+  var dia = hoje(),
+    k = 'vidagrana-medir-dia';
+  if (lsGet(k) !== dia) {
+    try {
+      localStorage.setItem(k, dia);
+    } catch (e) {}
+    medir('sessao', { tela: startView });
+  }
+  setTimeout(medirEnviar, 4000);
+}
+setTimeout(medirSessao, 2500);
+try {
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') medirEnviar();
+  });
+} catch (e) {}
+/* ==========================================================================
+ * 44 · CONVIDAR AMIGOS
+ * --------------------------------------------------------------------------
+ * Botão "Convidar amigos" (tela inicial, menu ⋯ e fim da aula do dia): manda um texto pronto com o link
+ * do site + ?de=CODIGO. O código são 8 letras do id aleatório do aparelho (não é nome nem apelido): serve
+ * só para a medição contar quantos chegaram por convite (evento "chegou_por_convite").
+ *
+ *   compartilharTexto(texto)  usa o menu de compartilhar do celular (navigator.share); no app e no
+ *                             computador, abre o WhatsApp (wa.me) com o texto. Usado também no Desafio do Dia.
+ * ========================================================================== */
+
+var SITE_URL = 'https://beloathaide-web.github.io/Vida-e-grana/';
+
+function conviteCodigo() {
+  return deviceId().slice(2, 10);
+}
+function conviteLink() {
+  return (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + '?de=' + conviteCodigo();
+}
+function conviteTexto() {
+  return (
+    'Tô jogando Vida & Grana: você vive uma vida inteira em minutos e aprende a cuidar do dinheiro na prática. ' +
+    'É de graça e roda no celular. Bora? ' +
+    conviteLink()
+  );
+}
+
+function compartilharTexto(texto) {
+  if (!IS_APP && navigator.share) {
+    navigator.share({ text: texto }).catch(function (e) {
+      if (!e || e.name !== 'AbortError') compartilharWhats(texto);
+    });
+    return;
+  }
+  compartilharWhats(texto);
+}
+function compartilharWhats(texto) {
+  var u = 'https://wa.me/?text=' + encodeURIComponent(texto);
+  if (IS_APP) {
+    location.href = u; // o app abre links de fora no WhatsApp ou no navegador (MainActivity)
+    return;
+  }
+  var w = null;
+  try {
+    w = window.open(u, '_blank', 'noopener');
+  } catch (e) {}
+  if (!w) {
+    try {
+      navigator.clipboard.writeText(texto);
+      toast('Convite copiado. Cole onde quiser!');
+    } catch (e) {}
+  }
+}
+
+function convidar(onde) {
+  medir('convidou', { onde: onde || '' });
+  compartilharTexto(conviteTexto());
+}
+
+/* chegou por um link de convite: conta uma vez por aparelho */
+function conviteDaUrl() {
+  var m = /[?&]de=([0-9a-f]{8})\b/.exec(location.search || '');
+  if (!m || lsGet('vidagrana-convidado-por')) return;
+  if (m[1] === conviteCodigo()) return; // abriu o próprio link
+  try {
+    localStorage.setItem('vidagrana-convidado-por', m[1]);
+  } catch (e) {}
+  medir('chegou_por_convite', { de: m[1] });
+}
+setTimeout(conviteDaUrl, 0);
+/* ==========================================================================
+ * 45 · DESAFIO DO DIA
+ * --------------------------------------------------------------------------
+ * Uma pergunta por dia, a mesma para todo mundo, aberta sem login e sem partida. Vem da 3ª pergunta
+ * (a inédita, de aplicação) das aulas em data/licoes.json, e o tema muda com o dia da semana:
+ *   seg Hábitos · ter Grandes compras · qua Monte sua carteira · qui Cabeça de investidor ·
+ *   sex Investidor avançado · sáb Viver de renda · dom Hábitos
+ * Duas chances: errou a 1ª, a alternativa marcada some e dá para tentar de novo.
+ * O resultado vira emojis para mandar no WhatsApp sem entregar a resposta (🟩 de primeira, 🟨🟩 na 2ª,
+ * 🟥🟥 errou as duas), com o link do site.
+ *
+ * Fica salvo em "vidagrana-ddia": { r: { 'AAAA-MM-DD': 'p1' | 'p2' | 'x' }, seq, ult }
+ * O número do desafio conta a partir de 14/12/2026 (#1). Abre sozinho com SITE/?desafio.
+ * ========================================================================== */
+
+/* funções (e não var): a tela inicial, que mostra o cartão do desafio, é desenhada no arquivo 23,
+ * antes de este arquivo rodar, e uma var ainda estaria vazia */
+function ddiaKey() {
+  return 'vidagrana-ddia';
+}
+function ddiaInicio() {
+  return new Date(2026, 11, 14); // #1
+}
+function ddiaTema(dia) {
+  return ['habitos', 'habitos', 'compras', 'carteira', 'cabeca', 'avancado', 'renda'][dia]; // domingo = 0
+}
+
+function ddiaNumero(d) {
+  d = d || new Date();
+  var a = new Date(d.getFullYear(), d.getMonth(), d.getDate()),
+    b = ddiaInicio();
+  return Math.max(1, Math.round((a - b) / 86400000) + 1);
+}
+
+/* as aulas da trilha que têm a pergunta inédita, numa ordem embaralhada fixa (igual em todo aparelho) */
+function ddiaLista(tid) {
+  var t = trilhaById(tid) || TRILHAS[0],
+    ids = [];
+  t.u.forEach(function (u) {
+    u[1].forEach(function (id) {
+      var x = lById(id);
+      if (x && x.perguntas.length > AULA_N && ids.indexOf(id) < 0) ids.push(id);
+    });
+  });
+  var s = 0;
+  for (var i = 0; i < tid.length; i++) s = (s * 31 + tid.charCodeAt(i)) >>> 0;
+  function rnd() {
+    s = (s + 0x6d2b79f5) >>> 0;
+    var z = s;
+    z = Math.imul(z ^ (z >>> 15), z | 1);
+    z ^= z + Math.imul(z ^ (z >>> 7), z | 61);
+    return ((z ^ (z >>> 14)) >>> 0) / 4294967296;
+  }
+  for (var j = ids.length - 1; j > 0; j--) {
+    var k = Math.floor(rnd() * (j + 1)),
+      tmp = ids[j];
+    ids[j] = ids[k];
+    ids[k] = tmp;
+  }
+  return ids;
+}
+
+/* o desafio de uma data: trilha do dia da semana; cada semana, a próxima aula da lista */
+function ddiaDe(d) {
+  d = d || new Date();
+  var n = ddiaNumero(d),
+    tid = ddiaTema(d.getDay()),
+    lista = ddiaLista(tid),
+    id = lista[Math.floor((n - 1) / 7) % lista.length],
+    x = lById(id);
+  return { n: n, t: trilhaById(tid), x: x, q: x.perguntas[AULA_N] };
+}
+
+function ddiaGet() {
+  try {
+    var o = JSON.parse(localStorage.getItem(ddiaKey()) || 'null');
+    if (o && o.r) return o;
+  } catch (e) {}
+  return { r: {}, seq: 0, ult: '' };
+}
+function ddiaPut(o) {
+  try {
+    localStorage.setItem(ddiaKey(), JSON.stringify(o));
+  } catch (e) {}
+}
+function ddiaFeito() {
+  return ddiaGet().r[hoje()] || '';
+}
+
+/* sequência: dias seguidos em que o desafio foi respondido (acertando ou não) */
+function ddiaRegistrar(res) {
+  var o = ddiaGet(),
+    h = hoje();
+  if (o.r[h]) return o;
+  o.r[h] = res;
+  o.seq = o.ult === ontem() ? o.seq + 1 : 1;
+  o.ult = h;
+  // guarda só os últimos 60 dias
+  var dias = Object.keys(o.r).sort();
+  while (dias.length > 60) delete o.r[dias.shift()];
+  ddiaPut(o);
+  return o;
+}
+
+function ddiaEmojis(res) {
+  return res === 'p1' ? '🟩' : res === 'p2' ? '🟨🟩' : '🟥🟥';
+}
+function ddiaFrase(res) {
+  return res === 'p1' ? 'de primeira' : res === 'p2' ? 'na segunda tentativa' : 'não foi dessa vez';
+}
+
+function ddiaAbrir() {
+  var dd = ddiaDe(),
+    feito = ddiaFeito();
+  cur = { type: 'ddia', fora: [], pick: null, fim: !!feito, res: feito };
+  drawModal();
+  if (!feito) medir('desafio_dia_abriu', { n: dd.n });
+}
+
+function ddiaPick(i) {
+  var m = cur,
+    dd = ddiaDe();
+  if (!m || m.fim || m.fora.indexOf(i) >= 0) return;
+  if (i === dd.q.correta) {
+    m.res = m.fora.length ? 'p2' : 'p1';
+    m.fim = true;
+  } else if (m.fora.length) {
+    m.res = 'x';
+    m.fim = true;
+    m.pick = i;
+  } else {
+    m.fora.push(i);
+    toast('Não é essa. Você tem mais uma chance.');
+  }
+  if (m.fim) {
+    var o = ddiaRegistrar(m.res);
+    medir('desafio_dia', { n: dd.n, res: m.res, seq: o.seq });
+  }
+  drawModal();
+}
+
+function ddiaCompartilhar() {
+  var dd = ddiaDe(),
+    o = ddiaGet(),
+    res = o.r[hoje()] || 'x';
+  medir('compartilhou', { o: 'desafio_dia' });
+  compartilharTexto(
+    'Vida & Grana · Desafio do Dia #' + dd.n + '\n' +
+      dd.t.e + ' ' + dd.t.n + '\n' +
+      ddiaEmojis(res) + ' ' + ddiaFrase(res) +
+      (o.seq > 1 ? '\n🔥 ' + o.seq + ' dias seguidos' : '') +
+      '\nConsegue de primeira? ' +
+      (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + '?desafio&de=' + conviteCodigo()
+  );
+}
+
+function ddiaHtml(m) {
+  var dd = ddiaDe(),
+    q = dd.q,
+    o = ddiaGet(),
+    h =
+      '<p class="muted sm">🧩 Desafio do Dia #' + dd.n + ' · ' + dd.t.e + ' ' + esc(dd.t.n) + '</p>' +
+      '<h2 style="font-size:20px">' + esc(q.pergunta) + '</h2><div class="stack">' +
+      q.alternativas
+        .map(function (a, i) {
+          var c = 'btn',
+            off = m.fim || m.fora.indexOf(i) >= 0;
+          if (m.fim && i === q.correta) c += ' lq-ok';
+          else if ((m.fim && i === m.pick) || m.fora.indexOf(i) >= 0) c += ' lq-no';
+          return '<button class="' + c + '" ' + (off ? 'disabled' : '') + ' data-act="ddia_pick" data-i="' + i + '">' + esc(a) + '</button>';
+        })
+        .join('') +
+      '</div>';
+  if (!m.fim)
+    return h + '<p class="muted sm" style="margin:10px 0 0">Duas chances. Amanhã tem outro, igual para todo mundo.</p><div class="stack"><button class="btn center" data-act="close">Depois</button></div>';
+  return (
+    h +
+    '<div class="card" style="margin:12px 0 0"><p style="margin:0"><b>' +
+    (m.res === 'x' ? 'Não foi dessa vez.' : m.res === 'p1' ? 'De primeira!' : 'Acertou na segunda.') +
+    '</b> ' + esc(q.explicacao) +
+    '</p><p class="sm muted" style="margin:8px 0 0">Da aula “' + esc(dd.x.titulo) + '”, na trilha ' + esc(dd.t.n) + '.</p></div>' +
+    '<div class="ddia-res" aria-label="Seu resultado"><span>' + ddiaEmojis(m.res) + '</span>' +
+    (o.seq > 1 ? '<small>🔥 ' + o.seq + ' dias seguidos</small>' : '<small>Volte amanhã para começar uma sequência</small>') +
+    '</div><div class="stack"><button class="btn gold center" data-act="ddia_share">📨 Desafiar um amigo</button><button class="btn center" data-act="close">Fechar</button></div>'
+  );
+}
+
+/* cartão da tela inicial e da aba Aprender */
+function ddiaCartao() {
+  if (!TRILHAS) return ''; // primeira tela, antes do arquivo 33 rodar: o fim deste arquivo redesenha
+  var dd = ddiaDe(),
+    f = ddiaFeito();
+  return (
+    '<button class="diff cta ddia-cta" data-act="ddia_abrir"><div class="e">🧩</div><div><b>Desafio do Dia #' + dd.n + '</b><span>' +
+    (f ? ddiaEmojis(f) + ' feito hoje · veja e desafie um amigo' : dd.t.e + ' ' + esc(dd.t.n) + ' · uma pergunta, duas chances') +
+    '</span></div></button>'
+  );
+}
+
+function ddiaDaUrl() {
+  if (/[?&]desafio\b/.test(location.search || '')) ddiaAbrir();
+}
+setTimeout(ddiaDaUrl, 300);
+render(); // agora o cartão do desafio já pode aparecer na primeira tela
+/* ==========================================================================
+ * 46 · LIGAS DE AMIGOS E DIAS JUNTOS
+ * --------------------------------------------------------------------------
+ * Grupos fechados (até 30 pessoas, até 5 grupos por aparelho) criados por código ou pelo link
+ * SITE/?liga=CODIGO. O placar de cada grupo mostra, de cada amigo: o XP da semana (o mesmo da liga
+ * semanal, arquivo 38), a ofensiva (dias seguidos com aula), os "dias juntos" com você (a ofensiva em
+ * dupla: dias seguidos em que os dois fizeram aula) e o rendimento na Bolsa de verdade de quem entrou
+ * com a conta Google. Servidor: docs/supabase-ligas-amigos.sql (rpc amigos_*).
+ *
+ * No aparelho: lGet().amg = true quando a pessoa está em algum grupo; aí a 1ª aula de cada dia avisa o
+ * servidor (amigos_dia), que conta os dias juntos.
+ * ========================================================================== */
+
+var AM = { dados: null, carregando: false, err: '', busy: false };
+
+function amigosRpc(nome, corpo) {
+  // logado: vai com a conta, para o placar mostrar o rendimento da Bolsa de verdade
+  if (authLogged())
+    return sbAuth('rpc/' + nome, { method: 'POST', body: corpo, prefer: 'return=representation' }).catch(function () {
+      return sb('rpc/' + nome, { method: 'POST', body: corpo, prefer: 'return=representation' });
+    });
+  return sb('rpc/' + nome, { method: 'POST', body: corpo, prefer: 'return=representation' });
+}
+function amigosBase() {
+  return { p_device: deviceId(), p_segredo: deviceSecret() };
+}
+
+function amigosAbrir(codigo) {
+  cur = { type: 'liga_amigos', codigo: codigo || '' };
+  AM.err = '';
+  if (!useSB() || !bNickOk(ligaApelido())) return drawModal();
+  if (codigo) return amigosEntrar(codigo);
+  amigosCarregar();
+}
+
+function amigosCarregar() {
+  AM.carregando = true;
+  drawModal();
+  // manda antes o XP guardado, para o placar já mostrar as aulas de hoje
+  ligaEnviar(function () {
+    var c = amigosBase();
+    amigosRpc('amigos_placar', c).then(
+      function (r) {
+        AM.carregando = false;
+        AM.dados = r && r.grupos ? r.grupos : [];
+        var o = lGet();
+        if (!!o.amg !== AM.dados.length > 0) {
+          o.amg = AM.dados.length > 0;
+          lPut(o);
+        }
+        if (cur && cur.type === 'liga_amigos') drawModal();
+      },
+      function (e) {
+        AM.carregando = false;
+        AM.err = e && e.code === 'net' ? 'net' : 'erro';
+        if (cur && cur.type === 'liga_amigos') drawModal();
+      }
+    );
+  });
+}
+
+function amigosErro(c) {
+  return (
+    {
+      nome_invalido: 'Dê um nome de 2 a 30 letras ao grupo.',
+      codigo_invalido: 'Não achamos um grupo com esse código.',
+      grupo_cheio: 'Esse grupo já tem 30 pessoas.',
+      limite_grupos: 'Dá para estar em até 5 grupos. Saia de um para entrar em outro.',
+      muitos_hoje: 'Muitos grupos criados hoje. Tente amanhã.',
+      apelido_invalido: 'Escolha um apelido de 2 a 16 letras.',
+      segredo_errado: 'Este aparelho não pode usar esse apelido de grupo.',
+    }[c] || 'Não deu certo agora. Tente de novo.'
+  );
+}
+
+function amigosCriar() {
+  var el = document.getElementById('am-nome'),
+    nome = (el ? String(el.value) : '').replace(/\s+/g, ' ').trim();
+  if (nome.length < 2) return toast(amigosErro('nome_invalido'));
+  if (AM.busy) return;
+  AM.busy = true;
+  var c = amigosBase();
+  c.p_nick = ligaApelido();
+  c.p_avatar = avatarExiste() ? avEncode(avSt) : null;
+  c.p_nome = nome;
+  amigosRpc('amigos_criar', c).then(
+    function (r) {
+      AM.busy = false;
+      if (!r || r.erro) return toast(amigosErro(r && r.erro));
+      medir('liga_criou');
+      toast('Grupo criado! Agora chame os amigos.');
+      amigosMarcarDia();
+      amigosCarregar();
+      setTimeout(function () {
+        amigosConvidar(r.codigo, r.nome);
+      }, 600);
+    },
+    function () {
+      AM.busy = false;
+      toast('Sem internet agora. Tente de novo.');
+    }
+  );
+}
+
+function amigosEntrar(codigo) {
+  var el = document.getElementById('am-cod');
+  codigo = String(codigo || (el ? el.value : '')).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (codigo.length !== 6) return toast('O código do grupo tem 6 letras e números.');
+  if (AM.busy) return;
+  AM.busy = true;
+  var c = amigosBase();
+  c.p_nick = ligaApelido();
+  c.p_avatar = avatarExiste() ? avEncode(avSt) : null;
+  c.p_codigo = codigo;
+  amigosRpc('amigos_entrar', c).then(
+    function (r) {
+      AM.busy = false;
+      if (!r || r.erro) {
+        toast(amigosErro(r && r.erro));
+        return amigosCarregar();
+      }
+      if (!r.ja) medir('liga_entrou');
+      toast(r.ja ? 'Você já está em ' + r.nome + '.' : '👥 Você entrou em ' + r.nome + '!');
+      amigosMarcarDia();
+      amigosCarregar();
+    },
+    function () {
+      AM.busy = false;
+      toast('Sem internet agora. Tente de novo.');
+    }
+  );
+}
+
+function amigosSair(codigo) {
+  var c = amigosBase();
+  c.p_codigo = codigo;
+  amigosRpc('amigos_sair', c).then(
+    function () {
+      toast('Você saiu do grupo.');
+      amigosCarregar();
+    },
+    function () {
+      toast('Sem internet agora. Tente de novo.');
+    }
+  );
+}
+
+function amigosConvidar(codigo, nome) {
+  medir('convidou', { onde: 'liga' });
+  compartilharTexto(
+    'Entra no meu grupo "' + nome + '" no Vida & Grana: a gente compete nas aulas e na Bolsa de verdade e conta os dias seguidos estudando juntos. ' +
+      'Código ' + codigo + ' ou direto pelo link: ' +
+      (SITE_URL || 'https://beloathaide-web.github.io/Vida-e-grana/') + '?liga=' + codigo
+  );
+}
+
+/* 1ª aula do dia de quem está em algum grupo: conta para os dias juntos (chamado em lFinish) */
+function amigosMarcarDia() {
+  if (!useSB() || !lGet().amg) return;
+  var c = amigosBase();
+  c.p_ofensiva = lStreak(lGet());
+  amigosRpc('amigos_dia', c).catch(function () {});
+}
+
+function amigosHtml(m) {
+  var h = '<div class="em">👥</div><h2>Ligas de amigos</h2>';
+  if (!useSB()) return h + '<p>As ligas de amigos precisam de internet.</p><div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  if (!bNickOk(ligaApelido()))
+    return (
+      h +
+      '<p>Escolha um apelido para seus amigos te reconhecerem. Ele também vale para os rankings.</p><label class="lbl" for="liganick">Apelido</label><input id="liganick" class="input" maxlength="16" autocomplete="nickname" value="' +
+      esc(ligaApelido()) +
+      '"><div class="stack"><button class="btn primary center" data-act="am_nick">Continuar</button><button class="btn center" data-act="close">Agora não</button></div>'
+    );
+  if (AM.carregando && !AM.dados) return h + '<p class="muted">Carregando seus grupos…</p>';
+  if (AM.err && !AM.dados)
+    return (
+      h +
+      '<p>' + (AM.err === 'net' ? 'Sem internet agora.' : 'Não deu para carregar seus grupos agora.') + '</p>' +
+      '<div class="stack"><button class="btn center" data-act="am_abrir">Tentar de novo</button><button class="btn center" data-act="close">Fechar</button></div>'
+    );
+  var gs = AM.dados || [];
+  if (!gs.length)
+    h += '<p class="muted sm">Crie um grupo com quem você quiser (família, turma, trabalho) e compare XP da semana, dias seguidos estudando juntos e a Bolsa de verdade.</p>';
+  gs.forEach(function (g) {
+    h +=
+      '<div class="card am-grupo"><div class="am-topo"><b>' + esc(g.nome) + '</b><span class="muted sm">código ' + esc(g.codigo) + '</span></div><div class="liga-tab">';
+    (g.tabela || []).forEach(function (x) {
+      var extra = [];
+      if (x.ofensiva) extra.push('🔥 ' + x.ofensiva);
+      if (x.juntos) extra.push('🤝 ' + x.juntos + (x.juntos === 1 ? ' dia junto' : ' dias juntos'));
+      if (x.bolsa != null) extra.push('📈 ' + (x.bolsa > 0 ? '+' : '') + String(x.bolsa).replace('.', ',') + '%');
+      h +=
+        '<div class="rk-row' + (x.eu ? ' me' : '') + '"><div class="rk-pos">' + x.pos + '</div>' + rankAv(x.avatar) +
+        '<div class="rk-name">' + esc(x.nick) + (x.eu ? ' <span class="muted sm">(você)</span>' : '') +
+        (extra.length ? '<small class="am-extra">' + extra.join(' · ') + '</small>' : '') +
+        '</div><div class="rk-time">' + x.xp + '<small>XP</small></div></div>';
+    });
+    h +=
+      '</div>' +
+      ((g.tabela || []).length < 2 ? '<p class="muted sm">Só você por enquanto. Chame alguém!</p>' : '') +
+      '<div class="stack"><button class="btn gold center" data-act="am_convidar" data-k="' + esc(g.codigo) + '" data-v="' + esc(g.nome) + '">📨 Chamar para o grupo</button></div>' +
+      '<p class="sm" style="margin:6px 0 0;text-align:center"><button class="am-sair" data-act="am_sair" data-k="' + esc(g.codigo) + '">Sair do grupo</button></p></div>';
+  });
+  h +=
+    '<p class="muted sm">XP da semana: aulas, desafios e revisões. 🔥 dias seguidos com aula · 🤝 dias seguidos em que vocês dois fizeram aula · 📈 Bolsa de verdade (de quem entrou com o Google).</p>' +
+    (gs.length < 5
+      ? '<div class="card"><label class="lbl" for="am-nome">Criar um grupo</label><input id="am-nome" class="input" maxlength="30" placeholder="Ex.: Família Silva" autocomplete="off">' +
+        '<div class="stack"><button class="btn primary center" data-act="am_criar">Criar grupo</button></div>' +
+        '<label class="lbl" for="am-cod" style="margin-top:12px">Ou entre com um código</label><input id="am-cod" class="input" maxlength="8" placeholder="Ex.: K7P2QX" autocomplete="off" autocapitalize="characters" value="' +
+        esc(m.codigo || '') +
+        '"><div class="stack"><button class="btn center" data-act="am_entrar">Entrar no grupo</button></div></div>'
+      : '') +
+    '<div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+  return h;
+}
+
+/* cartão no alto da aba Ranking, embaixo da liga da semana */
+function amigosCartao() {
+  if (!useSB()) return '';
+  var n = AM.dados ? AM.dados.length : 0;
+  return (
+    '<button class="card liga-cartao" data-act="am_abrir"><span class="liga-em">👥</span><span><b>Ligas de amigos</b><small>' +
+    (n ? n + (n === 1 ? ' grupo' : ' grupos') + '. Veja o placar e os dias juntos.' : 'Compita com quem você conhece e estudem juntos todo dia.') +
+    '</small></span><span class="seta" aria-hidden="true">›</span></button>'
+  );
+}
+
+function amigosDaUrl() {
+  var m = /[?&]liga=([A-Za-z0-9]{6})\b/.exec(location.search || '');
+  if (m && useSB()) amigosAbrir(m[1].toUpperCase());
+}
+setTimeout(amigosDaUrl, 400);
 })();
 </script>
 </body>
