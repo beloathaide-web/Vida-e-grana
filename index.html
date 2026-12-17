@@ -23487,7 +23487,7 @@ setTimeout(amigosDaUrl, 400);
  * sequência do dia acendendo.
  *
  * Toque nos botões (preferência 'bot', ligada por padrão, só toca com o som ligado): um som curto
- * por tipo de botão, no pointerdown (somBotaoTipo decide): navegação, confirmar, cancelar/fechar e
+ * por tipo de botão, ao soltar o dedo sem ter arrastado (somBotaoTipo decide): navegação, confirmar, cancelar/fechar e
  * botão desabilitado. Botões que já têm som próprio (resposta de aula, desafio e revisão, e os de
  * som) ficam de fora. A passagem do mês dá um tique (no +3 e no +1 ano, um a cada 3 meses) e o
  * aniversário toca uma notinha de festa com aviso. O nome do mês desliza no cabeçalho (.top-mes).
@@ -23652,12 +23652,33 @@ function somBotaoTipo(el) {
   if (SOM_BOT_OK.test(a)) return 'confirmar';
   return 'nav';
 }
+/* Só toca num toque de verdade: guarda onde o dedo encostou e toca ao soltar, se ele não andou
+ * (rolar a tela por cima de um botão não faz som). Ao rolar, o navegador manda pointercancel. */
+var SOM_TOQUE = null;
 document.addEventListener(
   'pointerdown',
   function (e) {
+    SOM_TOQUE = e.isPrimary === false || (e.button && e.button !== 0) ? null : { x: e.clientX, y: e.clientY, alvo: e.target };
+  },
+  true
+);
+document.addEventListener(
+  'pointercancel',
+  function () {
+    SOM_TOQUE = null;
+  },
+  true
+);
+document.addEventListener(
+  'pointerup',
+  function (e) {
+    var t0 = SOM_TOQUE;
+    SOM_TOQUE = null;
+    if (!t0 || Math.abs(e.clientX - t0.x) > 10 || Math.abs(e.clientY - t0.y) > 10) return;
     var p = somPref();
-    if (!p.on || !p.bot || (e.button && e.button !== 0)) return;
-    var el = e.target.closest && e.target.closest('button,[data-act],a.btn');
+    if (!p.on || !p.bot) return;
+    var alvo = t0.alvo,
+      el = alvo && alvo.closest && alvo.closest('button,[data-act],a.btn');
     if (!el && document.elementsFromPoint) {
       /* botão desabilitado pode não receber o toque: procura embaixo do dedo */
       el = document.elementsFromPoint(e.clientX, e.clientY).filter(function (x) {
