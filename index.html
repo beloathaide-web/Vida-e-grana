@@ -3562,6 +3562,23 @@ body {
   border-color: var(--gold);
   background: var(--gold-soft);
 }
+
+/* sons e animações (47-sons-e-animacoes.js); quem pede "reduzir movimento" não vê nada se mexer */
+@keyframes fx-pop { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+@keyframes fx-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes fx-chama { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+@keyframes fx-bau { 0%, 100% { transform: rotate(0); } 15%, 45% { transform: rotate(-5deg); } 30%, 60% { transform: rotate(5deg); } 80% { transform: scale(1.06); } }
+.fx-pop { animation: fx-pop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.fx-shake { animation: fx-shake 0.4s; }
+.fx-chama { animation: fx-chama 0.5s 2; display: inline-block; }
+.card.bau { animation: fx-bau 0.9s ease-out; }
+#fx-camada { position: fixed; inset: 0; pointer-events: none; z-index: 9999; overflow: hidden; }
+.fx-moeda { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #ef9f27; border: 2px solid #854f0b; }
+html[data-visual='pixel'] .fx-moeda { border-radius: 0; box-shadow: 0 0 0 1px #1a1230; }
+.fx-confete { position: absolute; width: 8px; height: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-pop, .fx-shake, .fx-chama, .card.bau { animation: none !important; }
+}
 /* LAYOUT DE COMPUTADOR: colunas e janelas centrais em telas largas */
 
 /* ===== Layout de computador (tela larga) ===== */
@@ -8274,6 +8291,10 @@ function act(a, d, inModal) {
     case 'casa_de_novo':
       drawModal();
       break;
+    case 'som_on':
+    case 'som_vol':
+      somAct(a, d);
+      break;
     case 'visual_abrir':
       cur = { type: 'visual' };
       drawModal();
@@ -8572,9 +8593,11 @@ function act(a, d, inModal) {
     case 'l_pick':
       if (cur.pick == null) {
         cur.pick = +d.i;
-        if (cur.pick === lById(cur.id).perguntas[cur.q].correta) cur.hits++;
+        var lCerto = cur.pick === lById(cur.id).perguntas[cur.q].correta;
+        if (lCerto) cur.hits++;
         else if (!cur.rev) errou(cur.id, cur.q, cur.pick); // erro em aula nova custa uma vida
         drawModal();
+        animarResposta(cur.pick, lCerto); // 47-sons-e-animacoes.js
       }
       break;
     case 'l_next':
@@ -15184,6 +15207,7 @@ function lFinish() {
       o.streak = (o.last === ontem() ? o.streak : 0) + 1;
       o.last = hoje();
       o.best = Math.max(o.best, o.streak);
+      cur.seqNova = true; // 47-sons-e-animacoes.js: som e chama no fim da aula
       // +2 de humor na partida: na que está aberta, ou na salva
       if (S && !S.over) {
         S.happy = Math.min(100, (S.happy || 60) + 2);
@@ -15211,6 +15235,10 @@ function lFinish() {
   cur.step = 'fim';
   cur.primeira = primeira && !cur.rev;
   drawModal();
+  if (cur.seqNova) {
+    animar(document.querySelector('.sheet .em'), 'fx-chama'); // 47-sons-e-animacoes.js
+    sfx('sequencia');
+  }
 }
 function lHTML(m) {
   var x = lById(m.id),
@@ -16537,6 +16565,7 @@ function render() {
       })
       .join('') +
     '</nav></footer>';
+  fxDepoisDoRender(); // 47-sons-e-animacoes.js: caixa que subiu conta e solta moedas
   save();
 }
 function refresh() {
@@ -16742,6 +16771,8 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     render: render,
     avEncode: avEncode,
     licao: lById,
+    somPref: somPref,
+    fxConquista: fxConquista,
     trilha: trilhaById,
     ofensivaProteger: ofensivaProteger,
     turmaAtiva: turmaAtiva,
@@ -19751,6 +19782,7 @@ function desafioPick(i) {
   if (i === q.correta) m.hits++;
   else errou(it.l, it.q, i);
   drawModal();
+  animarResposta(i, i === q.correta); // 47-sons-e-animacoes.js
 }
 function desafioNext() {
   var m = cur;
@@ -19786,6 +19818,8 @@ function desafioNext() {
     }
   }
   drawModal();
+  if (m.premioItem) sfx('bau'); // 47-sons-e-animacoes.js: o .card.bau anima pelo CSS
+  else if (m.hits >= m.qs.length - 1) sfx('unidade');
 }
 
 /* ---------- escolha da trilha ---------- */
@@ -20065,6 +20099,7 @@ function visualHtml() {
     }).join('') +
     '</div>' +
     letraHtml() +
+    somHtml() + // 47-sons-e-animacoes.js
     '<button class="btn primary center" style="width:100%;margin-top:14px" data-act="close">Pronto</button>'
   );
 }
@@ -20315,6 +20350,7 @@ function revisaoPick(i) {
   if (certo) m.hits++;
   lPut(o);
   drawModal();
+  animarResposta(i, certo); // 47-sons-e-animacoes.js
 }
 
 function revisaoNext() {
@@ -20454,6 +20490,7 @@ function conqTropeco() {
 function conqGuardar(k) {
   S.conq = S.conq || {};
   if (S.conq[k]) return;
+  fxConquista(k); // 47-sons-e-animacoes.js: confete e fanfarra na casa própria e no primeiro milhão
   var f = {
     idade: age(),
     mes: S.month,
@@ -23425,6 +23462,300 @@ function amigosDaUrl() {
   if (m && useSB()) amigosAbrir(m[1].toUpperCase());
 }
 setTimeout(amigosDaUrl, 400);
+/* ==========================================================================
+ * 47 · SONS E ANIMAÇÕES
+ * --------------------------------------------------------------------------
+ * Sons gerados na hora (Web Audio), sem arquivos: Pixel usa onda quadrada (8 bits), Gamificado
+ * triangular e Sério senoidal uma oitava acima. As três têm volumes diferentes de propósito
+ * (SOM_GANHO) para soarem iguais; um limitador (compressor) segura quando vários tocam juntos.
+ * Preferência em localStorage 'vidagrana-som' = { on, vol } (vol de 0 a 1). Sem preferência salva:
+ * ligado, menos para aluno de turma (sala de aula), que começa sem som.
+ * Vibração curta junto (navigator.vibrate; no app precisa da permissão VIBRATE).
+ * Animações respeitam "reduzir movimento" do aparelho (SOM_REDUZ): o som toca, nada se mexe.
+ *
+ * Onde toca: acerto e erro (aula, desafio, revisão), dinheiro entrando no caixa (cabeçalho conta e
+ * solta moedas), baú aberto, unidade vencida, objetivo da vida (casa, milhão) com confete, e a
+ * sequência do dia acendendo.
+ * ========================================================================== */
+
+var SOM_KEY = 'vidagrana-som',
+  SOM_GANHO = { pixel: 0.55, jogo: 1.6, banco: 1.9 },
+  SOM_ONDA = { pixel: 'square', jogo: 'triangle', banco: 'sine' },
+  SOM_OITAVA = { pixel: 1, jogo: 1, banco: 1.5 },
+  SOM_CTX = null,
+  SOM_SAIDA = null,
+  SOM_ULT = {},
+  SOM_REDUZ = false;
+try {
+  SOM_REDUZ = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+} catch (e) {}
+
+function somPref() {
+  var p = null;
+  try {
+    p = JSON.parse(localStorage.getItem(SOM_KEY) || 'null');
+  } catch (e) {}
+  if (!p) p = { on: !turmaGet(), vol: 0.7 };
+  if (typeof p.vol !== 'number') p.vol = 0.7;
+  return p;
+}
+function somPrefPut(p) {
+  try {
+    localStorage.setItem(SOM_KEY, JSON.stringify(p));
+  } catch (e) {}
+}
+function somSaida() {
+  if (!SOM_CTX) {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    SOM_CTX = new AC();
+    SOM_SAIDA = SOM_CTX.createDynamicsCompressor();
+    SOM_SAIDA.threshold.value = -14;
+    SOM_SAIDA.ratio.value = 4;
+    SOM_SAIDA.connect(SOM_CTX.destination);
+  }
+  if (SOM_CTX.state === 'suspended') SOM_CTX.resume();
+  return SOM_SAIDA;
+}
+/* uma nota: frequência, início (s), duração (s), força (0 a 1) */
+function somNota(f, t, d, v) {
+  var p = somPref();
+  if (!p.on || p.vol <= 0) return;
+  try {
+    var out = somSaida();
+    if (!out) return;
+    var vis = visualAtual(),
+      o = SOM_CTX.createOscillator(),
+      g = SOM_CTX.createGain(),
+      k = p.vol * (SOM_GANHO[vis] || 1) * (v || 1) * 0.3,
+      t0 = SOM_CTX.currentTime + t;
+    o.type = SOM_ONDA[vis] || 'square';
+    o.frequency.setValueAtTime(f * (SOM_OITAVA[vis] || 1), t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(k, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g);
+    g.connect(out);
+    o.start(t0);
+    o.stop(t0 + d + 0.02);
+  } catch (e) {}
+}
+function somSeq(notas, passo, v) {
+  notas.forEach(function (n, i) {
+    somNota(n, i * passo, passo * 1.6, v);
+  });
+}
+function vibrar(p) {
+  if (!somPref().on) return;
+  try {
+    if (navigator.vibrate) navigator.vibrate(p);
+  } catch (e) {}
+}
+/* o mesmo som no máximo uma vez a cada ms (avançar +1 ano não vira uma rajada) */
+function somVez(nome, ms) {
+  var a = Date.now();
+  if (SOM_ULT[nome] && a - SOM_ULT[nome] < ms) return false;
+  SOM_ULT[nome] = a;
+  return true;
+}
+
+var SFX = {
+  acerto: function () {
+    somSeq([660, 880], 0.08);
+    vibrar(20);
+  },
+  erro: function () {
+    somNota(220, 0, 0.25);
+    somNota(165, 0.12, 0.3);
+    vibrar([30, 40, 30]);
+  },
+  moeda: function () {
+    if (!somVez('moeda', 700)) return;
+    somSeq([988, 1319], 0.06, 0.8);
+    setTimeout(function () {
+      somSeq([988, 1319], 0.06, 0.6);
+    }, 160);
+  },
+  bau: function () {
+    somNota(130, 0, 0.5, 0.8);
+    vibrar(15);
+    setTimeout(function () {
+      somSeq([523, 659, 784, 1047], 0.09);
+      vibrar(40);
+    }, SOM_REDUZ ? 0 : 650);
+  },
+  unidade: function () {
+    somSeq([523, 659, 784, 1047], 0.1);
+    vibrar(30);
+  },
+  objetivo: function () {
+    somSeq([523, 659, 784, 1047, 784, 1047], 0.11);
+    vibrar([40, 60, 80]);
+  },
+  sequencia: function () {
+    somSeq([440, 587, 880], 0.07);
+    vibrar(25);
+  },
+};
+function sfx(nome) {
+  if (SFX[nome]) SFX[nome]();
+}
+
+/* ---------- animações ---------- */
+function animar(el, classe) {
+  if (!el || SOM_REDUZ) return;
+  el.classList.remove(classe);
+  void el.offsetWidth;
+  el.classList.add(classe);
+}
+/* a resposta escolhida (já redesenhada) pula se acertou e balança se errou */
+function animarResposta(i, certo) {
+  var el = document.querySelector('.sheet [data-i="' + i + '"]');
+  animar(el, certo ? 'fx-pop' : 'fx-shake');
+  sfx(certo ? 'acerto' : 'erro');
+}
+function fxCamada() {
+  var c = document.getElementById('fx-camada');
+  if (!c) {
+    c = document.createElement('div');
+    c.id = 'fx-camada';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(c);
+  }
+  return c;
+}
+function fxMoedas(de, n) {
+  if (SOM_REDUZ || !de || !de.getBoundingClientRect || !Element.prototype.animate) return;
+  var r = de.getBoundingClientRect(),
+    cam = fxCamada();
+  for (var i = 0; i < n; i++) {
+    var c = document.createElement('div');
+    c.className = 'fx-moeda';
+    c.style.left = r.left + r.width / 2 - 8 + (Math.random() - 0.5) * 50 + 'px';
+    c.style.top = r.bottom + 6 + 'px';
+    cam.appendChild(c);
+    c.animate(
+      [
+        { transform: 'translate(0,0) scale(.6)', opacity: 0 },
+        { transform: 'translate(' + (Math.random() - 0.5) * 30 + 'px,-' + (r.height + 20) + 'px) scale(1)', opacity: 1, offset: 0.7 },
+        { transform: 'translate(0,-' + (r.height + 6) + 'px) scale(.4)', opacity: 0 },
+      ],
+      { duration: 650 + i * 70, easing: 'cubic-bezier(.2,.7,.3,1)' }
+    ).onfinish = (function (el) {
+      return function () {
+        el.remove();
+      };
+    })(c);
+  }
+}
+function fxConfete() {
+  if (SOM_REDUZ || !Element.prototype.animate) return;
+  var cam = fxCamada(),
+    w = window.innerWidth,
+    cores = ['#1D9E75', '#EF9F27', '#D85A30', '#7F77DD', '#378ADD'];
+  for (var i = 0; i < 48; i++) {
+    var c = document.createElement('div'),
+      a = Math.random() * Math.PI,
+      v = 120 + Math.random() * 180;
+    c.className = 'fx-confete';
+    c.style.background = cores[i % cores.length];
+    c.style.left = w / 2 + 'px';
+    c.style.top = '18vh';
+    cam.appendChild(c);
+    c.animate(
+      [
+        { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+        { transform: 'translate(' + Math.cos(a) * v * (Math.random() > 0.5 ? 1 : -1) + 'px,' + (220 + Math.random() * 120) + 'px) rotate(' + Math.random() * 720 + 'deg)', opacity: 0 },
+      ],
+      { duration: 1200 + Math.random() * 600, easing: 'cubic-bezier(.2,.6,.4,1)' }
+    ).onfinish = (function (el) {
+      return function () {
+        el.remove();
+      };
+    })(c);
+  }
+}
+function fxContar(el, de, ate, fmt) {
+  if (!el) return;
+  if (SOM_REDUZ || !window.requestAnimationFrame) {
+    el.textContent = fmt(ate);
+    return;
+  }
+  var t0 = performance.now();
+  (function passo(t) {
+    var p = Math.min(1, (t - t0) / 700),
+      e = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmt(de + (ate - de) * e);
+    if (p < 1 && el.isConnected) requestAnimationFrame(passo);
+  })(t0);
+}
+
+/* ---------- depois de cada render: o caixa do cabeçalho ---------- */
+var FX_CAIXA = { jogo: null, v: null };
+function fxDepoisDoRender() {
+  if (!S) {
+    FX_CAIXA = { jogo: null, v: null };
+    return;
+  }
+  var el = document.querySelector('.stats .stat b'),
+    id = S, // o próprio objeto da partida: outra partida carregada = outro objeto
+    v = S.cash;
+  if (!el || FX_CAIXA.jogo !== id || FX_CAIXA.v == null) {
+    FX_CAIXA = { jogo: id, v: v };
+    return;
+  }
+  var antes = FX_CAIXA.v;
+  FX_CAIXA.v = v;
+  if (v - antes >= 1) {
+    fxContar(el, antes, v, fmtS);
+    animar(el.parentNode, 'fx-pop');
+    fxMoedas(el, Math.min(8, 3 + Math.round(Math.log10(Math.max(10, v - antes)))));
+    sfx('moeda');
+  }
+}
+
+/* ---------- conquistas da vida: casa própria e primeiro milhão ---------- */
+function fxConquista(k) {
+  if (k !== 'casa' && k !== 'milhao') return;
+  setTimeout(function () {
+    fxConfete();
+    sfx('objetivo');
+  }, 250);
+}
+
+/* ---------- janela "Visual e letra": som ---------- */
+function somHtml() {
+  var p = somPref(),
+    niveis = [
+      [0.35, 'Baixo'],
+      [0.7, 'Médio'],
+      [1, 'Alto'],
+    ];
+  return (
+    '<h3 style="margin:16px 0 6px">Som</h3><div class="chips" role="group" aria-label="Som">' +
+    '<button class="chip' + (p.on ? ' on' : '') + '" data-act="som_on" data-v="1" aria-pressed="' + p.on + '">🔊 Ligado</button>' +
+    '<button class="chip' + (!p.on ? ' on' : '') + '" data-act="som_on" data-v="0" aria-pressed="' + !p.on + '">🔇 Desligado</button></div>' +
+    (p.on
+      ? '<div class="chips" role="group" aria-label="Volume" style="margin-top:8px">' +
+        niveis
+          .map(function (n) {
+            var on = Math.abs(p.vol - n[0]) < 0.05;
+            return '<button class="chip' + (on ? ' on' : '') + '" data-act="som_vol" data-v="' + n[0] + '" aria-pressed="' + on + '">' + n[1] + '</button>';
+          })
+          .join('') +
+        '</div>'
+      : '')
+  );
+}
+function somAct(a, d) {
+  var p = somPref();
+  if (a === 'som_on') p.on = d.v === '1';
+  else p.vol = +d.v;
+  somPrefPut(p);
+  if (p.on) sfx('acerto');
+  cur = { type: 'visual' };
+  drawModal();
+}
 })();
 </script>
 </body>
