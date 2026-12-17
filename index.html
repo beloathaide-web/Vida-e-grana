@@ -3576,8 +3576,15 @@ body {
 .fx-moeda { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #ef9f27; border: 2px solid #854f0b; }
 html[data-visual='pixel'] .fx-moeda { border-radius: 0; box-shadow: 0 0 0 1px #1a1230; }
 .fx-confete { position: absolute; width: 8px; height: 12px; }
+/* o mês novo desliza de baixo no cabeçalho */
+.top-mes { display: inline-block; }
+.fx-mes { animation: fx-mes 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+@keyframes fx-mes {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .fx-pop, .fx-shake, .fx-chama, .card.bau { animation: none !important; }
+  .fx-pop, .fx-shake, .fx-chama, .fx-mes, .card.bau { animation: none !important; }
 }
 /* LAYOUT DE COMPUTADOR: colunas e janelas centrais em telas largas */
 
@@ -8293,6 +8300,7 @@ function act(a, d, inModal) {
       break;
     case 'som_on':
     case 'som_vol':
+    case 'som_bot':
       somAct(a, d);
       break;
     case 'visual_abrir':
@@ -15456,7 +15464,7 @@ function aulaFaixa() {
  *                VGNative.buyPremium('mensal' | 'anual')
  *                VGNative.manageSubscription()    abre a página de assinaturas da Play Store
  *   app → jogo:  window.vgAdResult('{"rewarded":true}')
- *                window.vgPlansResult('{"plans":[{"id":"mensal","price":"R$ 5,00"},…]}')
+ *                window.vgPlansResult('{"plans":[{"id":"mensal","price":"R$ 9,99"},…]}')
  *                window.vgPremiumResult('{"active":true}')  ou  '{"pending":true}'  ou  '{"error":"cancelled"}'
  * Se o app não tiver essas funções (site, versões antigas), os botões nem aparecem.
  * ========================================================================== */
@@ -15468,8 +15476,8 @@ var ENERGIA_ANUNCIO = 6;
 /* Planos da assinatura "jogo_ilimitado" (Play Console). O preço mostrado vem da Play Store quando ela responde;
  * estes valores só aparecem antes disso. O id precisa ser igual ao do "plano básico" cadastrado lá. */
 var PLANOS = [
-  { id: 'mensal', price: 'R$ 5,00', per: 'mês' },
-  { id: 'anual', price: 'R$ 25,00', per: 'ano' },
+  { id: 'mensal', price: 'R$ 9,99', per: 'mês' },
+  { id: 'anual', price: 'R$ 59,99', per: 'ano' },
 ];
 
 /* ---------- plano ilimitado ---------- */
@@ -15984,9 +15992,9 @@ function header() {
     '<span><b>' +
     (s.nick ? esc(s.nick) + ', ' : '') +
     age() +
-    ' anos</b> <span class="muted">· ' +
+    ' anos</b> <span class="muted">· <span class="top-mes">' +
     MESES[s.month % 12] +
-    '</span></span></div><button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
+    '</span></span></span></div><button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
     '<div class="stats"><div class="stat"><span>💵 Caixa</span><b>' +
     fmtS(s.cash) +
     '</b></div><div class="stat"><span>📈 Investido</span><b>' +
@@ -16772,6 +16780,7 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     avEncode: avEncode,
     licao: lById,
     somPref: somPref,
+    somBotaoTipo: somBotaoTipo,
     fxConquista: fxConquista,
     trilha: trilhaById,
     ofensivaProteger: ofensivaProteger,
@@ -23469,13 +23478,19 @@ setTimeout(amigosDaUrl, 400);
  * triangular e Sério senoidal uma oitava acima. As três têm volumes diferentes de propósito
  * (SOM_GANHO) para soarem iguais; um limitador (compressor) segura quando vários tocam juntos.
  * Preferência em localStorage 'vidagrana-som' = { on, vol } (vol de 0 a 1). Sem preferência salva:
- * ligado, menos para aluno de turma (sala de aula), que começa sem som.
+ * ligado para todos, inclusive aluno de turma.
  * Vibração curta junto (navigator.vibrate; no app precisa da permissão VIBRATE).
  * Animações respeitam "reduzir movimento" do aparelho (SOM_REDUZ): o som toca, nada se mexe.
  *
  * Onde toca: acerto e erro (aula, desafio, revisão), dinheiro entrando no caixa (cabeçalho conta e
  * solta moedas), baú aberto, unidade vencida, objetivo da vida (casa, milhão) com confete, e a
  * sequência do dia acendendo.
+ *
+ * Toque nos botões (preferência 'bot', ligada por padrão, só toca com o som ligado): um som curto
+ * por tipo de botão, no pointerdown (somBotaoTipo decide): navegação, confirmar, cancelar/fechar e
+ * botão desabilitado. Botões que já têm som próprio (resposta de aula, desafio e revisão, e os de
+ * som) ficam de fora. A passagem do mês dá um tique (no +3 e no +1 ano, um a cada 3 meses) e o
+ * aniversário toca uma notinha de festa com aviso. O nome do mês desliza no cabeçalho (.top-mes).
  * ========================================================================== */
 
 var SOM_KEY = 'vidagrana-som',
@@ -23495,8 +23510,9 @@ function somPref() {
   try {
     p = JSON.parse(localStorage.getItem(SOM_KEY) || 'null');
   } catch (e) {}
-  if (!p) p = { on: !turmaGet(), vol: 0.7 };
+  if (!p) p = { on: true, vol: 0.7 };
   if (typeof p.vol !== 'number') p.vol = 0.7;
+  if (typeof p.bot !== 'boolean') p.bot = true;
   return p;
 }
 function somPrefPut(p) {
@@ -23592,14 +23608,67 @@ var SFX = {
     somSeq([523, 659, 784, 1047, 784, 1047], 0.11);
     vibrar([40, 60, 80]);
   },
+  nav: function () {
+    somNota(1200, 0, 0.03, 0.35);
+  },
+  confirmar: function () {
+    somNota(784, 0, 0.05, 0.45);
+    somNota(1047, 0.05, 0.07, 0.45);
+  },
+  fechar: function () {
+    somNota(660, 0, 0.05, 0.3);
+    somNota(494, 0.045, 0.07, 0.3);
+  },
+  bloqueado: function () {
+    somNota(140, 0, 0.07, 0.6);
+  },
+  mes: function (n) {
+    var k = n <= 1 ? 1 : Math.min(4, Math.ceil(n / 3));
+    for (var i = 0; i < k; i++) somNota(n <= 1 ? 660 : 740, i * 0.14, 0.06, 0.8);
+  },
+  aniversario: function () {
+    somSeq([523, 659, 784, 1047], 0.09);
+    vibrar(25);
+  },
   sequencia: function () {
     somSeq([440, 587, 880], 0.07);
     vibrar(25);
   },
 };
-function sfx(nome) {
-  if (SFX[nome]) SFX[nome]();
+function sfx(nome, x) {
+  if (SFX[nome]) SFX[nome](x);
 }
+
+/* ---------- toque nos botões ---------- */
+var SOM_BOT_SEM = /^(l_pick|d_pick|r_pick|tav_pick|som_on|som_vol|som_bot)$/,
+  SOM_BOT_FECHAR = /^(close|back|decline|b_exit|b_exit_m|h_exit_m|h_end|submit_close|planos_voltar|ind_voltar|rank_back|study_quit|turma_sair|am_sair)$|_cancel$/,
+  SOM_BOT_OK = /_ok$|_confirm$|_criar$|_create$|_send$|_comprar$|^(buy|hbuy|trade_ok|winsend|submit_send|cert_emitir|offer|paydebt|payarr|sellprop|sellcar|newgame|newrun|h_start|ob_start|rank_start|l_go|turma_entrar_ok)/;
+function somBotaoTipo(el) {
+  if (!el) return null;
+  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return 'bloqueado';
+  var a = el.getAttribute('data-act') || '';
+  if (SOM_BOT_SEM.test(a)) return null;
+  if (SOM_BOT_FECHAR.test(a)) return 'fechar';
+  if (SOM_BOT_OK.test(a)) return 'confirmar';
+  return 'nav';
+}
+document.addEventListener(
+  'pointerdown',
+  function (e) {
+    var p = somPref();
+    if (!p.on || !p.bot || (e.button && e.button !== 0)) return;
+    var el = e.target.closest && e.target.closest('button,[data-act],a.btn');
+    if (!el && document.elementsFromPoint) {
+      /* botão desabilitado pode não receber o toque: procura embaixo do dedo */
+      el = document.elementsFromPoint(e.clientX, e.clientY).filter(function (x) {
+        return x.tagName === 'BUTTON' && x.disabled;
+      })[0];
+    }
+    var t = somBotaoTipo(el);
+    if (t && somVez('bot', 60)) sfx(t);
+  },
+  true
+);
 
 /* ---------- animações ---------- */
 function animar(el, classe) {
@@ -23701,11 +23770,25 @@ function fxDepoisDoRender() {
     id = S, // o próprio objeto da partida: outra partida carregada = outro objeto
     v = S.cash;
   if (!el || FX_CAIXA.jogo !== id || FX_CAIXA.v == null) {
-    FX_CAIXA = { jogo: id, v: v };
+    FX_CAIXA = { jogo: id, v: v, mes: S.month, idade: age() };
     return;
   }
-  var antes = FX_CAIXA.v;
+  var antes = FX_CAIXA.v,
+    meses = S.month - FX_CAIXA.mes,
+    idade = age();
   FX_CAIXA.v = v;
+  FX_CAIXA.mes = S.month;
+  if (meses > 0) {
+    sfx('mes', meses);
+    animar(document.querySelector('.top-mes'), 'fx-mes'); // o mês novo desliza de baixo
+  }
+  if (idade > FX_CAIXA.idade) {
+    setTimeout(function () {
+      sfx('aniversario');
+      toast('🎂 Feliz aniversário: ' + idade + ' anos!');
+    }, 200 + Math.min(4, Math.ceil(meses / 3)) * 140);
+  }
+  FX_CAIXA.idade = idade;
   if (v - antes >= 1) {
     fxContar(el, antes, v, fmtS);
     animar(el.parentNode, 'fx-pop');
@@ -23743,13 +23826,17 @@ function somHtml() {
             return '<button class="chip' + (on ? ' on' : '') + '" data-act="som_vol" data-v="' + n[0] + '" aria-pressed="' + on + '">' + n[1] + '</button>';
           })
           .join('') +
-        '</div>'
+        '</div>' +
+        '<div class="chips" role="group" aria-label="Toque nos botões" style="margin-top:8px">' +
+        '<button class="chip' + (p.bot ? ' on' : '') + '" data-act="som_bot" data-v="1" aria-pressed="' + p.bot + '">👆 Toque nos botões</button>' +
+        '<button class="chip' + (!p.bot ? ' on' : '') + '" data-act="som_bot" data-v="0" aria-pressed="' + !p.bot + '">Sem toque</button></div>'
       : '')
   );
 }
 function somAct(a, d) {
   var p = somPref();
   if (a === 'som_on') p.on = d.v === '1';
+  else if (a === 'som_bot') p.bot = d.v === '1';
   else p.vol = +d.v;
   somPrefPut(p);
   if (p.on) sfx('acerto');
