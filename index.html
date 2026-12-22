@@ -918,6 +918,40 @@ main {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+#toast.topo,
+#overlay:not([hidden]) + #toast {
+  bottom: auto;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  z-index: 60;
+}
+/* selo de aulas novas no ícone Aprender e nas lições da fila */
+.tab {
+  position: relative;
+}
+.tab-selo {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 22px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #d94b3d;
+  color: #fff;
+  font: 700 11px/18px system-ui, sans-serif;
+  font-style: normal;
+}
+.ltile.nova {
+  outline: 3px solid var(--brand-hi, #e9a23b);
+}
+
+/* título do jogador na linha do ranking (49-metas-titulos-crises.js) */
+.rk-tit {
+  display: block;
+  font-size: 11px;
+  opacity: 0.75;
+  font-weight: 400;
+}
 /* INÍCIO E COMPLEMENTOS: tela inicial e componentes das outras telas */
 
 /* início */
@@ -1497,6 +1531,27 @@ main {
 }
 .flow b {
   font-size: 14px;
+}
+
+/* tela inicial em grupos (A10): Jogar, Aprender e competir, Escolas e o menu Mais */
+.inicio-sec {
+  margin: 18px 4px 8px;
+}
+.inicio-mais {
+  margin-top: 14px;
+}
+.inicio-mais > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.inicio-mais > summary::-webkit-details-marker {
+  display: none;
+}
+.inicio-mais[open] > summary .seta {
+  transform: rotate(90deg);
+}
+.inicio-mais .mlist {
+  margin-top: 6px;
 }
 /* ESTILO PIXEL ACONCHEGANTE: sobrepõe o visual anterior (fontes, bordas e sombras de pixel) */
 
@@ -2643,6 +2698,53 @@ body {
     display: none;
   }
 }
+
+/* A10: guia recolhido numa linha quando repete a frase; botão pequeno da Bolsa de verdade no canto */
+.guia.guia-min {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.guia.guia-min img,
+.guia.guia-min canvas {
+  width: 28px;
+  height: 28px;
+}
+.mundo-canto {
+  float: right;
+  margin: -4px 0 8px 8px;
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* minigráfico com o período escrito embaixo; a % do preço diz "no mês" */
+.spark-w {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.spark-w small {
+  font-size: 9px;
+  opacity: 0.6;
+  margin-top: 1px;
+}
+.ap-per {
+  font-size: 10px;
+  opacity: 0.7;
+}
+.arow .spark-w { flex: none; }
 /* VISUAIS (2.8): três roupas para o mesmo jogo, escolhidas em "Visual do jogo".
  *   pixel  → o pixel aconchegante de sempre (o que está nos arquivos 70 e 78; nada muda aqui)
  *   banco  → sério, de banco de investimentos: azul-marinho, papel, serifa nos títulos, bordas finas
@@ -4206,7 +4308,7 @@ var BASEJOBS = [
   { t: 'Atendente de loja', s: 1700 },
   { t: 'Auxiliar de cozinha', s: 1650 },
   { t: 'Auxiliar de estoque', s: 1750 },
-  { t: 'Entregador de app', s: 2000, v: 0.25 },
+  { t: 'Entregador de app', s: 2000, v: 0.25, pj: true }, // autônomo: sem 13º
   { t: 'Vendedor (com comissão)', s: 2300, v: 0.3 },
 ];
 var TRACKS = {
@@ -6626,6 +6728,10 @@ function monthlyExp() {
   });
   return t;
 }
+/* emprego com carteira assinada (recebe 13º)? O entregador de app é autônomo. */
+function jobCLT(j) {
+  return !!j && !j.pj && j.t !== 'Entregador de app';
+}
 function goal() {
   return GOAL;
 }
@@ -6659,10 +6765,43 @@ function addLog(t) {
   S.log.unshift({ m: S.month, t: t });
   if (S.log.length > 60) S.log.length = 60;
 }
+/* Lição de situação desbloqueada. No máximo UMA janela de lição por mês de jogo: as outras entram na
+ * fila (S.licFila), aparecem com selo na aba Aprender e uma por mês nas viradas seguintes
+ * (licDaFila, chamada por tick). A fila segue a ordem de LIC_ORDEM (ordem pedagógica; sem ordem
+ * definida, a ordem das lições no arquivo). */
+var LIC_ORDEM = typeof LICOES_ORDEM !== 'undefined' ? LICOES_ORDEM : Object.keys(LESSONS);
 function unlock(id) {
   if (S.lessons.indexOf(id) >= 0) return;
   S.lessons.push(id);
-  modalQ.push({ type: 'lesson', id: id });
+  if (S.licMes !== S.month && !licJanelaNaFila()) {
+    S.licMes = S.month;
+    modalQ.push({ type: 'lesson', id: id });
+  } else licEnfileirar(id);
+}
+function licJanelaNaFila() {
+  return modalQ.some(function (m) {
+    return m.type === 'lesson';
+  });
+}
+function licEnfileirar(id) {
+  S.licFila = S.licFila || [];
+  if (S.licFila.indexOf(id) >= 0) return;
+  S.licFila.push(id);
+  S.licFila.sort(function (a, b) {
+    var ia = LIC_ORDEM.indexOf(a),
+      ib = LIC_ORDEM.indexOf(b);
+    return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+  });
+}
+/* virada do mês: se ainda não houve janela de lição neste mês, mostra a primeira da fila */
+function licDaFila() {
+  if (!S.licFila || !S.licFila.length || S.licMes === S.month || licJanelaNaFila()) return;
+  S.licMes = S.month;
+  modalQ.push({ type: 'lesson', id: S.licFila.shift() });
+}
+/* quantas aulas novas esperam na aba Aprender (selo no ícone) */
+function licNovas() {
+  return (S.licFila || []).length;
 }
 function spend(a) {
   if (a <= 0) return;
@@ -7183,17 +7322,11 @@ function crisis() {
     txt = '',
     end = ' Depois de um tempo, você se reorganiza e retoma o sonho do milhão.';
   if (k === 'party') {
-    var tot = 0,
-      tax = 0;
+    var tot = 0;
     risky.forEach(function (id) {
-      var h = s.port[id],
-        v = hv(id),
-        t = irVenda(id, h, v);
-      tot += v - t;
-      tax += t;
-      delete s.port[id];
+      var r = venderPosicao(id, hv(id));
+      tot += r.liq;
     });
-    s.stats.taxes += tax;
     txt =
       'Você vendeu suas ações e fundos (' +
       fmt(tot) +
@@ -7675,6 +7808,12 @@ function clearDebts() {
  * Comece lendo tick(): é o melhor mapa de como o jogo funciona.
  * ========================================================================== */
 
+/* Manchetes do próximo mês. O mercado não espera a confirmação: assim que a manchete sai, o preço
+ * já anda NOT_ANTECIPA do efeito esperado (o "já está no preço"). Na virada do mês, se a notícia se
+ * confirma, anda o resto; se era boato, o movimento antecipado se desfaz. Com NOT_CONFIRMA igual a
+ * NOT_ANTECIPA, comprar depois de ler a manchete não dá vantagem na média (e ainda paga custos e IR). */
+var NOT_CONFIRMA = 0.6,
+  NOT_ANTECIPA = 0.6;
 function genNews() {
   var keys = Object.keys(SECT),
     chosen = [],
@@ -7690,9 +7829,24 @@ function genNews() {
       sector: k,
       dir: dir,
       mag: rnd(m[0], m[1]),
-      real: chance(0.75),
+      real: chance(NOT_CONFIRMA),
       text: pick(HEAD[k][dir > 0 ? 'up' : 'dn']),
     };
+  });
+  S.nextNews.forEach(function (nw) {
+    moverPorNoticia(nw, nw.dir * nw.mag * NOT_ANTECIPA);
+  });
+}
+/* aplica um movimento x (ex.: +0,03) aos ativos atingidos por uma notícia: o setor dela, ou a renda
+ * variável toda (pelo beta) se for notícia do mercado todo. Ajusta também o último ponto do histórico. */
+function moverPorNoticia(nw, x) {
+  ASSETS.forEach(function (a) {
+    var f = nw.sector === 'macro' ? (a.tipo === 'Ação' || a.tipo === 'ETF' || a.tipo === 'Fundo imobiliário' ? a.beta || 0 : 0) : a.sector === nw.sector ? 1 : 0;
+    if (!f || a.id === 'dolr' || a.id === 'ouro') return;
+    var k = 1 + Math.max(-0.4, f * x);
+    S.prices[a.id] *= k;
+    var hs = S.hist[a.id];
+    if (hs && hs.length) hs[hs.length - 1] = S.prices[a.id];
   });
 }
 
@@ -7715,15 +7869,20 @@ function tick() {
     i;
   // zera o resumo do mês (aparece na aba Notícias)
   s.whatHappened = [];
+  // imposto da bolsa do mês que acabou (DARF): entra nas saídas
+  out += irFecharMes();
   // humor no zero: crise de motivação (largar emprego ou curso, torrar investimentos, fazer compras)
   if (s.happy <= 0.5) crisis();
   // 1) ENTRADAS. Renda variável (v) sorteia ±v% todo mês; em dezembro (cm === 11) entra também o 13º
+  var salMes = 0; // salário do mês (base do aporte automático)
   if (s.job) {
     var p = s.job.salary;
     if (s.job.v) p *= 1 + rnd(-s.job.v, s.job.v);
     inc += p;
+    salMes = p;
     s.job.months++;
-    if (cm === 11) {
+    if (cm === 11 && jobCLT(s.job)) {
+      // 13º: direito de quem tem carteira assinada (entregador de app é autônomo e não recebe)
       inc += s.job.salary;
       unlock('decimo');
       addLog('🎁 O 13º salário caiu na conta.');
@@ -7818,6 +7977,7 @@ function tick() {
   if ((s.arrears || 0) > 0.5) s.arrears *= 1.01;
   // 3) FECHA O MÊS: soma as entradas e desconta as saídas. O que faltar vira dívida do cartão (spend, arquivo 06)
   s.cash += inc;
+  aporteAutoMes(salMes, out); // "pague-se primeiro": antes das contas (48-aporte-automatico.js)
   spend(out);
   // 4) CARTÃO: paga tudo, o mínimo (15%) ou nada, conforme a escolha da tela de contas
   if (s.debt > 0.5) {
@@ -7834,7 +7994,11 @@ function tick() {
     s.debt += ji;
     s.debtChg = (s.debtChg || 0) + ji;
     s.stats.interest += ji;
-    if (ji > 0.5) addLog('🔥 Juros do cartão: ' + fmt(ji) + '.');
+    if (ji > 0.5) {
+      addLog('🔥 Juros do cartão: ' + fmt(ji) + '.');
+      s.usouRotativo = true;
+      s.rotNoMes = true; // tira do ranking "Investidor paciente" e do título "Nunca usou o rotativo"
+    }
     else if (!s.capNoted) {
       s.capNoted = true;
       unlock('renegociar');
@@ -7885,6 +8049,12 @@ function tick() {
   // sorteia um evento da vida; se nenhum saiu, há 12% de chance de um evento social
   if (!drawEvent() && chance(0.12)) drawEvent(true);
   // assinante do jornal recebe o resumo (só no último mês de um avanço, para não interromper o avanço de vários meses)
+  licDaFila(); // no máximo uma lição por mês: a próxima da fila
+  metasMes(!!s.rotNoMes);
+  s.rotNoMes = false;
+  if (s.aporteAuto && s.aporteAuto.on) s.aporteMeses = (s.aporteMeses || 0) + 1;
+  criseLembrar();
+  loginLembrarMes(); // 51-login-bonus.js
   if (s.news && s.auto <= 1) modalQ.push({ type: 'newsbrief' });
   // vitória: patrimônio líquido chegou à meta (GOAL, R$ 1 milhão)
   if (!s.won && netWorth() >= GOAL) {
@@ -7942,14 +8112,16 @@ function market() {
       [1, 0.58],
       [2, 0.22],
     ]);
-  var M = REG[s.regime].mu + 0.03 * gauss(),
-    sh = {};
+  var M = REG[s.regime].mu + 0.03 * gauss() + criseRecup(),
+    sh = {},
+    quedaCrise = crisePode(); // 49-metas-titulos-crises.js
+  // o que a manchete ainda não tinha posto no preço: o resto do efeito (confirmou) ou desfazer a antecipação (boato)
   s.nextNews.forEach(function (n) {
-    if (n.real) {
-      if (n.sector === 'macro') M += n.dir * n.mag;
-      else sh[n.sector] = (sh[n.sector] || 0) + n.dir * n.mag;
-      s.whatHappened.push('✅ Confirmou: ' + n.text);
-    } else {
+    var x = n.real ? n.dir * n.mag * (1 - NOT_ANTECIPA) : -n.dir * n.mag * NOT_ANTECIPA;
+    if (n.sector === 'macro') M += x;
+    else sh[n.sector] = (sh[n.sector] || 0) + x;
+    if (n.real) s.whatHappened.push('✅ Confirmou: ' + n.text);
+    else {
       s.whatHappened.push('❌ Era boato: ' + n.text);
       if (s.news) unlock('noticias');
     }
@@ -7994,6 +8166,7 @@ function market() {
         })
         .join(' · ')
   );
+  if (quedaCrise) criseMes(quedaCrise);
   var p = pv();
   if (p > 1000) {
     for (var id in s.port) {
@@ -8043,7 +8216,7 @@ function offerJobs() {
     min = s.job ? s.job.salary * 1.08 : 0;
   function add(j, t) {
     var sal = Math.round((j.s * s.infl * rnd(0.95, 1.08)) / 10) * 10;
-    if (sal > min) pool.push({ t: j.t, salary: sal, v: j.v || 0, tier: t });
+    if (sal > min) pool.push({ t: j.t, salary: sal, v: j.v || 0, pj: j.pj, tier: t });
   }
   BASEJOBS.forEach(function (j) {
     add(j, 0);
@@ -8100,7 +8273,8 @@ function drawEvent(soc, forcar) {
 /* ==========================================================================
  * 09 · MISSÕES E DICAS
  * --------------------------------------------------------------------------
- * missions() devolve as 8 etapas (5 missões de início e os 3 objetivos: casa, R$ 1 milhão, viver de renda); tip() escolhe a dica do mentor conforme a
+ * missions() devolve as 12 etapas (5 missões de início, 4 degraus de meta de 49-metas-titulos-crises.js e
+ * os 3 objetivos: casa, R$ 1 milhão, viver de renda); tip() escolhe a dica do mentor conforme a
  * situação do jogador; checkMissions() avisa quando uma missão é cumprida.
  * ========================================================================== */
 
@@ -8144,6 +8318,7 @@ function missions() {
       d: 'Misture tipos diferentes de investimento.',
       done: distinct() >= 3,
     },
+  ].concat(degrausMeta(), [
     {
       id: 'casa',
       t: 'Objetivo 1: casa própria',
@@ -8171,7 +8346,7 @@ function missions() {
         (s.houseMonth && s.won ? '' : ' O jogo termina quando os três objetivos estiverem cumpridos.'),
       done: !!s.rendaMonth,
     },
-  ];
+  ]);
 }
 function tip() {
   var s = S,
@@ -9078,6 +9253,18 @@ function act(a, d, inModal) {
       refresh();
       window.scrollTo(0, 0);
       break;
+    case 'diario_f':
+      diarioFiltro = d.v === 'mercado' ? 'mercado' : 'vida';
+      refresh();
+      break;
+    case 'guia_abrir':
+      GUIA_ABERTO[d.g] = true;
+      refresh();
+      break;
+    case 'padrao_abrir':
+      cur = { type: 'padrao' };
+      drawModal();
+      break;
     case 'sub_life':
       homeSub = 'resumo';
       refresh();
@@ -9105,6 +9292,7 @@ function act(a, d, inModal) {
       indVoltar();
       break;
     case 'lessonv':
+      if (S.licFila) S.licFila = S.licFila.filter(function (x) { return x !== d.id; }); // vista: sai da fila
       modalQ.unshift({ type: 'lessonv', id: d.id });
       refresh();
       break;
@@ -9295,7 +9483,7 @@ function act(a, d, inModal) {
       refresh();
       break;
     case 'rankmeta':
-      rk.meta = d.m === 'renda' ? 'renda' : 'milhao';
+      rk.meta = d.m === 'renda' || d.m === 'paciente' ? d.m : 'milhao';
       loadRank();
       break;
     case 'submit_send':
@@ -9366,6 +9554,7 @@ function act(a, d, inModal) {
       S.life = parseInt(d.i, 10);
       if (S.life === 2) unlock('padrao_vida');
       refresh();
+      if (cur && cur.type === 'padrao') drawModal();
       break;
     case 'paydebt':
       var pay = Math.min(S.cash, S.debt);
@@ -9558,6 +9747,33 @@ function act(a, d, inModal) {
       $ov.hidden = true;
       refresh();
       break;
+    case 'ap_auto_on':
+    case 'ap_auto_pct':
+    case 'ap_auto_dest':
+      aporteAct(a, d);
+      break;
+    case 'login_bonus_sim':
+    case 'login_bonus_nao':
+      loginOfertaAct(a);
+      break;
+    case 'dsf_start':
+    case 'dsf_send':
+    case 'dsf_rank':
+      desafioAct(a);
+      break;
+    case 'crise_vender':
+      criseEscolher('vender');
+      break;
+    case 'crise_segurar':
+      criseEscolher('segurar');
+      break;
+    case 'reset_ask':
+      cur = { type: 'reset_conf' };
+      drawModal();
+      break;
+    case 'inicio_voltar':
+      voltarAoInicio();
+      break;
     case 'again':
     case 'end_again':
     case 'reset_ok':
@@ -9574,6 +9790,19 @@ function act(a, d, inModal) {
       window.scrollTo(0, 0);
       break;
   }
+}
+/* sai da partida para a tela inicial sem apagar nada: a partida fica salva e o "Continuar" volta a ela */
+function voltarAoInicio() {
+  save();
+  S = null;
+  cur = null;
+  modalQ = [];
+  $ov.hidden = true;
+  $ov.innerHTML = '';
+  tab = 'home';
+  startView = 'home';
+  render();
+  window.scrollTo(0, 0);
 }
 function go(n) {
   if (cur || S.over) return;
@@ -9622,7 +9851,7 @@ function resolveEvent(i) {
 }
 function takeJob(i) {
   var o = cur.offers[i];
-  S.job = { t: o.t, salary: o.salary, v: o.v, months: 0 };
+  S.job = { t: o.t, salary: o.salary, v: o.v, pj: o.pj, months: 0 };
   S.everJob = true;
   S.searching = false;
   addLog('💼 Novo emprego: ' + o.t + ' (' + fmt(o.salary) + ' líquidos).');
@@ -9680,56 +9909,92 @@ function tradePreview() {
     box.innerHTML = 'Digite quanto quer ' + (m.mode === 'buy' ? 'investir' : 'vender') + '.';
     return;
   }
+  var c = custoOp(a.id),
+    pr = S.prices[a.id];
   if (m.mode === 'buy') {
-    box.innerHTML =
-      amt > S.cash + 0.01
-        ? '<span class="dn">Você só tem ' + fmt2(S.cash) + ' no caixa.</span>'
-        : 'Você compra <b>' +
-          (amt / S.prices[a.id]).toFixed(3).replace('.', ',') +
-          '</b> cotas a ' +
-          fmt2(S.prices[a.id]) +
-          '.';
+    if (amt > S.cash + 0.01) {
+      box.innerHTML = '<span class="dn">Você só tem ' + fmt2(S.cash) + ' no caixa.</span>';
+      return;
+    }
+    if (cotaInteira(a.id)) {
+      var q = Math.floor((amt * (1 - c)) / pr + 1e-9);
+      box.innerHTML =
+        q < 1
+          ? '<span class="dn">Não dá nem 1 cota: cada uma custa ' + fmt2(pr * (1 + c)) + ' com o custo da operação.</span>'
+          : 'Você compra <b>' + q + (q === 1 ? ' cota' : ' cotas') + '</b> a ' + fmt2(pr) + ' = <b>' + fmt2((q * pr) / (1 - c)) + '</b>' +
+            '<br><span class="muted">Inclui ' + fmt2((q * pr * c) / (1 - c)) + ' de custo da operação (corretagem e taxas, ' + (c * 100).toFixed(1).replace('.', ',') + '%). O troco fica no caixa.</span>';
+    } else
+      box.innerHTML =
+        'Você compra <b>' + ((amt * (1 - c)) / pr).toFixed(3).replace('.', ',') + '</b> cotas a ' + fmt2(pr) + '.' +
+        (c ? '<br><span class="muted">Custo da operação: ' + fmt2(amt * c) + ' (' + (c * 100).toFixed(1).replace('.', ',') + '%).</span>' : '');
   } else {
     var h = S.port[m.id],
       val = hv(m.id),
-      a2 = Math.min(amt, val),
-      f = a2 / val,
-      profit = a2 - h.cost * f,
-      tax = irVenda(m.id, h, a2);
+      a2 = Math.min(amt, val);
+    if (cotaInteira(a.id) && a2 < val - 0.01) a2 = Math.floor(a2 / pr + 1e-9) * pr;
+    var profit = lucroVenda(m.id, h, a2),
+      tax = irVenda(m.id, h, a2),
+      rv = irPrevistoRV(m.id, h, a2),
+      linhaIR = a.tf
+        ? ''
+        : rv
+        ? ' · Imposto: <b>' + fmt2(rv.v) + '</b> <span class="muted">(' + rv.txt + ')</span>'
+        : ' · Imposto retido (' + (irAliquotaFonte(m.id, h) * 100).toFixed(1).replace('.', ',').replace(',0', '') + '%): <b>' + fmt2(tax) + '</b>';
     box.innerHTML =
       (amt > val + 0.01 ? '<span class="dn">Você tem só ' + fmt2(val) + ' aqui.</span><br>' : '') +
+      (cotaInteira(a.id) && a2 < val - 0.01 ? 'Vende <b>' + Math.round(a2 / pr) + ' cotas</b> (' + fmt2(a2) + ').<br>' : '') +
       'Lucro estimado: <b class="' +
       (profit >= 0 ? 'up' : 'dn') +
       '">' +
       fmt2(profit) +
       '</b>' +
-      (a.tf ? '' : ' · Imposto (15%): <b>' + fmt2(tax) + '</b>') +
+      linhaIR +
+      (c ? '<br><span class="muted">Custo da operação: ' + fmt2(a2 * c) + '.</span>' : '') +
       (h.cc ? '<br><span class="muted">Parte do rendimento já pagou imposto no come-cotas.</span>' : '') +
       '<br>Cai no caixa: <b>' +
-      fmt2(a2 - tax) +
+      fmt2(a2 * (1 - c) - tax) +
       '</b>';
   }
 }
 function doTrade() {
   var m = cur,
-    a = ASSET[m.id],
-    amt = readAmt(),
-    price = S.prices[a.id];
+    amt = readAmt();
   if (amt <= 0) {
     toast('Digite um valor.');
     return;
   }
-  if (m.mode === 'buy') {
+  if (executarOrdem(m.id, m.mode, amt)) closeModal();
+}
+/* compra (mode 'buy') ou venda de `amt` reais de um ativo. Usada pela janela de negociação, pelo aporte
+ * automático e pelos testes. Devolve false se a ordem não pôde ser feita (e avisa com um toast). */
+function executarOrdem(id, mode, amt, quieto) {
+  var a = ASSET[id],
+    price = S.prices[a.id];
+  if (mode === 'buy') {
     if (amt > S.cash + 0.01) {
-      toast('Caixa insuficiente.');
-      return;
+      if (!quieto) toast('Caixa insuficiente.');
+      return false;
     }
     amt = Math.min(amt, S.cash);
+    var c = custoOp(a.id),
+      q = (amt * (1 - c)) / price;
+    if (cotaInteira(a.id)) {
+      // ações, ETFs e FIIs: só cotas inteiras; o troco fica no caixa
+      q = Math.floor(q + 1e-9);
+      if (q < 1) {
+        if (!quieto) toast('Não dá nem 1 cota: cada uma custa ' + fmt2(price * (1 + c)) + '.');
+        return false;
+      }
+      amt = (q * price) / (1 - c);
+    }
     var h = S.port[a.id] || { q: 0, cost: 0 };
-    h.q += amt / price;
+    // data média de aplicação (para a tabela regressiva do IR)
+    h.m0 = h.cost > 0 && h.m0 != null ? (h.m0 * h.cost + S.month * amt) / (h.cost + amt) : h.cost > 0 ? h.m0 : S.month;
+    h.mc = S.month; // mês da última compra: vender no mesmo mês é day trade
+    h.q += q;
     h.cost += amt;
     S.port[a.id] = h;
-    aplicarLote(a.id, amt / price, amt);
+    aplicarLote(a.id, q, amt);
     S.cash -= amt;
     S.everInvested = true;
     unlock('juros_compostos');
@@ -9745,32 +10010,35 @@ function doTrade() {
     else if (a.tipo === 'ETF') unlock('etf');
     else if (a.tipo === 'Fundo imobiliário') unlock('fii');
     else if (a.tipo === 'Cripto') unlock('risco');
-    addLog('📈 Comprou ' + fmt(amt) + ' de ' + a.tk + '.');
-    toast('Comprou ' + fmt(amt) + ' de ' + a.tk);
+    addLog('📈 Comprou ' + (cotaInteira(a.id) ? q + (q === 1 ? ' cota' : ' cotas') + ' de ' + a.tk + ' (' + fmt(amt) + ')' : fmt(amt) + ' de ' + a.tk) + '.');
+    if (!quieto) toast('Comprou ' + fmt(amt) + ' de ' + a.tk);
   } else {
     if (travado(a.id)) {
-      toast('Este título só resgata no vencimento.');
-      return;
+      if (!quieto) toast('Este título só resgata no vencimento.');
+      return false;
     }
     var val = hv(a.id);
     if (amt > val) amt = val;
-    var hh = S.port[a.id],
-      f = amt / val,
-      profit = amt - hh.cost * f,
-      tax = irVenda(a.id, hh, amt);
-    hh.q *= 1 - f;
-    hh.cost *= 1 - f;
-    if (hh.cc) hh.cc *= 1 - f;
-    if (f > 0.9999 || hh.q * price < 0.01) delete S.port[a.id];
-    S.cash += amt - tax;
-    S.stats.taxes += tax;
+    var hh = S.port[a.id];
+    if (cotaInteira(a.id) && amt < val - 0.01) {
+      // venda parcial em cotas inteiras
+      var qv = Math.min(Math.floor(hh.q + 1e-9), Math.floor(amt / price + 1e-9));
+      if (qv < 1) {
+        if (!quieto) toast('Não dá nem 1 cota: cada uma vale ' + fmt2(price) + '.');
+        return false;
+      }
+      amt = qv * price;
+    }
+    var profit = lucroVenda(a.id, hh, amt),
+      r = venderPosicao(a.id, amt);
+    S.cash += r.liq;
     if (profit > 0 && !a.tf) unlock('imposto');
     addLog(
-      '💸 Vendeu ' + fmt(amt) + ' de ' + a.tk + (tax > 0 ? ' (imposto ' + fmt(tax) + ')' : '') + '.'
+      '💸 Vendeu ' + fmt(amt) + ' de ' + a.tk + (r.tax > 0 ? ' (imposto retido ' + fmt(r.tax) + ')' : '') + '.'
     );
-    toast('Vendeu ' + fmt(amt) + ' de ' + a.tk);
+    if (!quieto) toast('Vendeu ' + fmt(amt) + ' de ' + a.tk);
   }
-  closeModal();
+  return true;
 }
 /* ==========================================================================
  * 11 · RANKING, ONBOARDING E MODO "VIDA REAL"
@@ -9842,7 +10110,13 @@ function sb(path, opt) {
 }
 /* dois rankings: tempo até R$ 1 milhão (view "ranking") e até viver de renda (view "ranking_renda") */
 function rkView(meta) {
-  return meta === 'renda' ? 'ranking_renda' : 'ranking';
+  return meta === 'renda' ? 'ranking_renda' : meta === 'paciente' ? 'ranking_paciente' : 'ranking';
+}
+/* ranking "Investidor paciente": chegou a R$ 1 milhão vendendo pouco (até RK_PAC_VENDAS vendas na vida,
+ * sem contar vencimentos) e sem nunca pagar juros do rotativo do cartão */
+var RK_PAC_VENDAS = 12;
+function pacienteElegivel() {
+  return !!S && S.wonMonth != null && (S.stats.vendas || 0) <= RK_PAC_VENDAS && !S.usouRotativo;
 }
 function sbPos(k, months, meta) {
   return sb(rkView(meta) + '?select=device_id&mode=eq.' + k + '&months=lt.' + months + '&limit=1000').then(
@@ -9910,12 +10184,12 @@ function loadRankSB(k, tok, meta) {
     vw = rkView(meta);
   return sb(
     vw +
-      '?select=device_id,nick,months&mode=eq.' +
+      '?select=device_id,nick,months,titulo&mode=eq.' +
       k +
       '&order=months.asc,created_at.asc&limit=50'
   ).then(function (rows) {
     rows = (rows || []).map(function (x) {
-      return { id: x.device_id, nick: String(x.nick || 'Jogador'), m: x.months };
+      return { id: x.device_id, nick: String(x.nick || 'Jogador'), m: x.months, tit: x.titulo || '' };
     });
     return rankAvatarBuscar(rows).then(function (rows) {
       return sb(vw + '?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (mine) {
@@ -9928,29 +10202,42 @@ function loadRankSB(k, tok, meta) {
     });
   });
 }
+/* Envia ao ranking com a conta logada (o banco só aceita linha de quem tem login e com um tempo
+ * possível para a dificuldade: docs/supabase-ranking-seguro.sql). Quem chega ao milhão como
+ * "Investidor paciente" entra também nessa tabela. */
 function sendRankSB(nick, meta) {
   var me = deviceId(),
     k = S.key,
     renda = meta === 'renda',
     months = renda ? S.rendaMonth : S.wonMonth,
-    body = {
-      device_id: me,
-      nick: nick,
-      mode: k,
-      months: months,
-      age: renda ? S.rendaAge : S.wonAge,
-      app_version: APP_VER,
+    linha = function (mt) {
+      return {
+        device_id: me,
+        nick: nick,
+        mode: k,
+        months: months,
+        age: renda ? S.rendaAge : S.wonAge,
+        app_version: APP_VER,
+        meta: mt,
+        titulo: tituloPrincipal() || null, // 49-metas-titulos-crises.js
+      };
     };
-  if (renda) body.meta = 'renda'; // sem a coluna, o servidor antigo continua aceitando o ranking do milhão
   return sb(rkView(meta) + '?select=months&mode=eq.' + k + '&device_id=eq.' + me).then(function (old) {
     var prev = old && old[0] ? old[0].months : null;
-    return sb('runs', { method: 'POST', body: body }).then(function () {
-      rankAvatarSalvar();
-      var best = prev ? Math.min(prev, months) : months;
-      return sbPos(k, best, meta).then(function (pos) {
-        return { pos: pos, best: best, improved: !prev || months < prev };
+    return sbAuth('runs', { method: 'POST', body: linha(renda ? 'renda' : 'milhao'), prefer: 'return=minimal' })
+      .then(function () {
+        if (!renda && pacienteElegivel())
+          return sbAuth('runs', { method: 'POST', body: linha('paciente'), prefer: 'return=minimal' }).catch(function () {});
+      })
+      .then(function () {
+        rankAvatarSalvar();
+        var best = prev ? Math.min(prev, months) : months;
+        return sbPos(k, best, meta).then(function (pos) {
+          return { pos: pos, best: best, improved: !prev || months < prev, paciente: !renda && pacienteElegivel() };
+        });
+      }, function (st) {
+        throw st === 401 || st === 403 ? { code: 'login' } : { code: 'sb', status: st };
       });
-    });
   });
 }
 var rk = { k: 'f', meta: 'milhao', rows: null, loading: false, err: '', mine: null, minePos: 0, uid: null, tok: 0 };
@@ -10215,7 +10502,8 @@ function rankErr(e) {
     return IS_APP
       ? 'O ranking global ainda não funciona no app. Ele está disponível na versão online do jogo.'
       : 'O ranking só funciona na página publicada, com a sua conta conectada.';
-  if (c === 'noid') return 'Entre na sua conta para participar do ranking.';
+  if (c === 'noid' || c === 'login') return 'Entre com sua conta Google para participar do ranking.';
+  if (c === 'sb' && e.status === 400) return 'O ranking recusou este tempo. Se você acha que é um erro, fale com a gente pelo Instagram.';
   if (c === 'net') return 'Sem conexão com a internet. Conecte-se e tente de novo.';
   if (c === 'invalid_argument')
     return 'Seu acesso não permite enviar pontuações. Peça acesso de colaborador ao dono do jogo.';
@@ -10299,11 +10587,15 @@ function rankBody() {
         (rk.meta === 'milhao' ? 'on' : '') +
         '" data-act="rankmeta" data-m="milhao">💰 R$ 1 milhão</button><button class="chip ' +
         (rk.meta === 'renda' ? 'on' : '') +
-        '" data-act="rankmeta" data-m="renda">🌴 Viver de renda</button></div>'
+        '" data-act="rankmeta" data-m="renda">🌴 Viver de renda</button><button class="chip ' +
+        (rk.meta === 'paciente' ? 'on' : '') +
+        '" data-act="rankmeta" data-m="paciente">🧘 Investidor paciente</button></div>'
       : '') +
     '<p class="muted sm">' +
     (rk.meta === 'renda'
       ? 'Menor tempo para cumprir os três objetivos: casa própria, R$ 1 milhão e viver de renda.'
+      : rk.meta === 'paciente'
+      ? 'Menor tempo até R$ 1 milhão sem nunca pagar juros do cartão e com no máximo ' + RK_PAC_VENDAS + ' vendas de investimentos na vida.'
       : 'Menor tempo para chegar a R$ 1 milhão de patrimônio líquido.') +
     ' Cada dificuldade tem a sua tabela.</p><div class="chips" style="margin-top:8px">' +
     DKEYS.map(function (k) {
@@ -10350,6 +10642,7 @@ function rankBody() {
       '<div class="rk-name">' +
       esc(r.nick) +
       (me ? ' <span class="muted sm">(você)</span>' : '') +
+      (r.tit ? '<small class="rk-tit">' + esc(r.tit) + '</small>' : '') +
       '</div><div class="rk-time">' +
       timeShort(r.m) +
       '<small>aos ' +
@@ -10422,7 +10715,7 @@ function realScreen() {
 }
 function rankStandalone() {
   return (
-    '<div class="hero" style="padding:22px 20px 28px"><button class="icon" data-act="rank_back" aria-label="Voltar" style="margin-bottom:14px;width:44px;height:36px">←</button><h1 style="font-size:44px">Ranking</h1><p>Quem chegou mais rápido a R$ 1 milhão e a viver de renda.</p></div><div style="padding:14px 14px 40px">' +
+    '<div class="hero" style="padding:22px 20px 28px"><button class="icon" data-act="rank_back" aria-label="Voltar" style="margin-bottom:14px;width:44px;height:36px">←</button><h1 style="font-size:44px">Ranking</h1><p>Quem chegou mais rápido a R$ 1 milhão, a viver de renda e com paciência.</p></div><div style="padding:14px 14px 40px">' +
     rankBody() +
     '</div>'
   );
@@ -10443,6 +10736,11 @@ function closeSubmit() {
 function sendRank() {
   var m = cur;
   if (!m || m.type !== 'submit' || m.busy || !S || !S.won) return;
+  if (useSB() && !authLogged()) {
+    m.err = IS_APP ? 'Entre com sua conta Google para aparecer no ranking.' : 'O ranking global é do app: baixe e entre com sua conta Google.';
+    drawModal();
+    return;
+  }
   var renda = m.meta === 'renda';
   if (renda && (!S.rendaMonth || !useSB())) return;
   var el = document.getElementById('nick'),
@@ -10816,7 +11114,7 @@ function modalHTML(m) {
         ? '<div class="kv"><span>Mesada</span><b>' + fmt(S.allowance) + ' / mês</b></div>'
         : '') +
       '<div class="kv"><span>Gastos fixos</span><b>' +
-      fmt(S.living) +
+      fmt(livingNow()) +
       ' / mês</b></div>' +
       '<div class="kv"><span>Meta</span><b>R$ 1 milhão</b></div></div>' +
       (S.key === 'r' ? realProj() : '') +
@@ -10830,7 +11128,7 @@ function modalHTML(m) {
     h =
       '<div class="em">📰</div><h2>Jornal de ' +
       MESES[S.month % 12] +
-      '</h2><p class="muted sm">Manchetes que podem mexer nos preços no próximo mês. Cerca de 3 em cada 4 se confirmam; o resto é boato.</p><div class="stack">';
+      '</h2><p class="muted sm">Manchetes que acabaram de sair. O mercado reage na hora, então parte do efeito já está no preço. Cerca de 6 em cada 10 se confirmam; o resto é boato e o preço volta.</p><div class="stack">';
     S.nextNews.forEach(function (n, i) {
       var S2 = SECT[n.sector];
       h +=
@@ -10881,13 +11179,13 @@ function modalHTML(m) {
       '</span>' +
       newsTarget(nw) +
       '.</p>' +
-      '<h3 class="sec">No jogo</h3><p class="sm">Se a notícia for real, ela empurra ' +
-      (SECT_ASSET[nw.sector] ? 'o ativo' : 'o mercado') +
-      ' entre ' +
+      '<h3 class="sec">No jogo</h3><p class="sm">O efeito total vai de ' +
       Math.round(mg[0] * 100) +
-      '% e ' +
+      '% a ' +
       Math.round(mg[1] * 100) +
-      '% no mês seguinte, além das oscilações normais. Cerca de 25% das manchetes são boato, e você só descobre depois.</p>' +
+      '% sobre ' +
+      (SECT_ASSET[nw.sector] ? 'o ativo' : 'o mercado') +
+      '. Mais da metade disso já entrou no preço quando a manchete saiu. Se ela se confirmar, o resto vem no mês seguinte; se for boato (cerca de 4 em cada 10), o preço devolve o que subiu ou caiu. Por isso, correr atrás da manchete raramente compensa.</p>' +
       '<h3 class="sec">Fontes para se aprofundar</h3><div class="stack" style="margin-top:6px">' +
       (SRC[nw.sector] || [])
         .map(function (x) {
@@ -10948,7 +11246,7 @@ function modalHTML(m) {
       ' de 5</span></div>' +
       '<p>' +
       aa.desc +
-      (aa.div ? ' Paga dividendos.' : '') +
+      (aa.div && !/dividendo/i.test(aa.desc) ? ' Paga dividendos.' : '') +
       '</p>' +
       jogoAnaliseHtml(m.id) +
       lotesHtml(m.id) +
@@ -11772,9 +12070,25 @@ function modalHTML(m) {
       '<button class="btn primary center" data-act="trade_ok">' +
       (buy ? 'Confirmar compra' : 'Confirmar venda') +
       '</button><button class="btn center" data-act="close">Cancelar</button></div>';
+  } else if (m.type === 'login_oferta') {
+    h = loginOfertaHtml(m);
+  } else if (m.type === 'padrao') {
+    h =
+      '<div class="em">' + LS[S.life].e + '</div><h2>Padrão de vida</h2><p>Mais conforto deixa o humor alto, mas o milhão fica mais longe.</p><div class="stack">' +
+      LS.map(function (l, i) {
+        return '<button class="btn center' + (S.life === i ? ' primary' : '') + '" data-act="life" data-i="' + i + '">' + l.e + ' ' + l.n + (S.life === i ? ' ✓' : '') + '</button>';
+      }).join('') +
+      '<button class="btn center" data-act="close">Fechar</button></div>';
+  } else if (m.type === 'dsf_rank') {
+    h = desafioRankHtml();
+  } else if (m.type === 'crise' || m.type === 'crise_fim') {
+    h = criseHtml(m);
+  } else if (m.type === 'reset_conf') {
+    h =
+      '<div class="em">⚠️</div><h2>Abandonar esta partida?</h2><p>Sua vida atual será apagada e não dá para recuperar. Para só sair sem perder nada, use <b>Voltar ao início</b>.</p><div class="stack"><button class="btn center" data-act="reset_ok">Sim, apagar e abandonar</button><button class="btn primary center" data-act="menu">Cancelar</button><button class="btn center" data-act="inicio_voltar">🏠 Voltar ao início sem apagar</button></div>';
   } else if (m.type === 'menu') {
     h =
-      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button>' + (useSB() ? (turmaGet() ? '<button class="btn center" data-act="turma_abrir">🎒 Minha turma</button>' : '<button class="btn center" data-act="turma_entrar">🎒 Entrar na turma</button>') + '<button class="btn center" data-act="prof_abrir">🧑‍🏫 Modo professor</button>' : '') + '<button class="btn center" data-act="convidar" data-v="menu">📨 Convidar amigos</button><button class="btn center" data-act="visual_abrir">🎨 Visual e letra</button><button class="btn center" data-act="reset_ok">Abandonar e voltar ao início</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
+      '<h2>Menu</h2><p class="muted">Seu progresso é salvo automaticamente neste aparelho.</p><div class="stack"><button class="btn center" data-act="personagem">🎭 Meu personagem</button><button class="btn center" data-act="conqs_abrir">🏅 Minhas conquistas</button>' + (useSB() ? (turmaGet() ? '<button class="btn center" data-act="turma_abrir">🎒 Minha turma</button>' : '<button class="btn center" data-act="turma_entrar">🎒 Entrar na turma</button>') + '<button class="btn center" data-act="prof_abrir">🧑‍🏫 Modo professor</button>' : '') + '<button class="btn center" data-act="convidar" data-v="menu">📨 Convidar amigos</button><button class="btn center" data-act="visual_abrir">🎨 Visual e letra</button><button class="btn center" data-act="inicio_voltar">🏠 Voltar ao início</button><button class="btn center" data-act="reset_ask">Abandonar partida</button><button class="btn primary center" data-act="close">Continuar jogando</button></div>';
   } else if (m.type === 'submit') {
     var Dd = DIFFS[S.key],
       eRenda = m.meta === 'renda';
@@ -11789,6 +12103,7 @@ function modalHTML(m) {
         (m.res.improved
           ? 'Novo recorde pessoal: <b>' + timeShort(m.res.best) + '</b>.'
           : 'Seu recorde continua sendo <b>' + timeShort(m.res.best) + '</b>.') +
+        (m.res.paciente ? ' Você também entrou no ranking 🧘 <b>Investidor paciente</b>: sem juros do cartão e com poucas vendas.' : '') +
         '</p><div class="stack">' +
         (S.over
           ? ''
@@ -11805,7 +12120,13 @@ function modalHTML(m) {
         '</b> de jogo, no modo <b>' +
         Dd.n +
         '</b>.</p>' +
-        '<div class="stack"><input id="nick" class="input" style="font-size:18px" maxlength="16" placeholder="Seu apelido" autocomplete="off" value="' +
+        (useSB() && !authLogged()
+          ? IS_APP
+            ? '<p class="muted sm">O ranking só aceita quem entrou com a conta Google: assim ninguém manda tempos de mentira.</p><div class="stack"><button class="btn center" data-act="google_login" style="background:#4285F4;color:#fff;border-color:#2a5bb0">🔑 Entrar com Google</button>'
+            : '<p class="muted sm">O ranking global é do app, com login pela conta Google: assim ninguém manda tempos de mentira.</p><div class="stack">' +
+              (PLAY_URL ? '<a class="btn primary center" style="display:block;text-decoration:none" href="' + PLAY_URL + '" target="_blank" rel="noopener">📲 Baixar o app</a>' : '')
+          : '') +
+        (useSB() && !authLogged() ? '' : '<div class="stack"><input id="nick" class="input" style="font-size:18px" maxlength="16" placeholder="Seu apelido" autocomplete="off" value="' +
         esc(m.nick || '') +
         '"' +
         (m.busy ? ' disabled' : '') +
@@ -11815,7 +12136,8 @@ function modalHTML(m) {
         (m.busy ? ' disabled' : '') +
         '>' +
         (m.busy ? 'Enviando…' : 'Enviar ao ranking') +
-        '</button><button class="btn center" data-act="submit_close"' +
+        '</button>') +
+        '<button class="btn center" data-act="submit_close"' +
         (m.busy ? ' disabled' : '') +
         '>Agora não</button></div>';
     }
@@ -11881,6 +12203,7 @@ function modalHTML(m) {
       '<div class="kv"><span>Gastos do mês</span><b>' +
       fmt(monthlyExp()) +
       '</b></div></div>' +
+      titulosHtml() +
       '<div class="stack">' +
       conqBotao('fim') +
       (S.submittedRenda || S.key === 'r' || !useSB()
@@ -11941,6 +12264,7 @@ function modalHTML(m) {
       ' de ' +
       Object.keys(LESSONS).length +
       '</b></div></div>' +
+      titulosHtml() +
       '<div class="stack">' +
       conqBotao('fim') +
       (S.won && !S.submitted && S.key !== 'r'
@@ -12028,7 +12352,12 @@ function drawModal() {
  * ========================================================================== */
 
 /* ---------- telas ---------- */
+/* minigráfico do histórico (até 36 meses). A cor compara o primeiro e o último ponto do PERÍODO DO
+ * GRÁFICO, por isso vem com o rótulo do período ("36 meses"); a % ao lado do preço é só a do mês. */
 function spark(arr) {
+  return '<span class="spark-w">' + sparkSvg(arr) + '<small>' + (arr.length > 1 ? arr.length - 1 + ' meses' : '') + '</small></span>';
+}
+function sparkSvg(arr) {
   var w = 84,
     h = 28;
   if (arr.length < 2) return '<svg class="spark"></svg>';
@@ -13391,11 +13720,14 @@ function hYmd(s) {
 function hEndDate() {
   return Math.floor(HEND / 100) + '-' + ('0' + (HEND % 100)).slice(-2) + '-' + hDim(HEND);
 }
+/* aporte corrigido pela inflação desde o início: no mês ym vale o aporte inicial vezes a inflação
+ * acumulada do início do 1º mês até o início de ym (o índice do fim do mês anterior) */
 function hApAt(H, ym) {
   if (!(H.v >= 3)) return hToEra(H.ap, ym);
   if (ym === H.ym0) return H.ap;
-  return (H.ap * HD.cum[hAdd(ym, -1)]) / HD.cum[H.ym0];
-} // aporte corrigido pela inflação desde o início
+  var base0 = HD.cum[hAdd(H.ym0, -1)] || HD.cum[H.ym0] / (1 + hInd(H.ym0).ipca);
+  return (H.ap * HD.cum[hAdd(ym, -1)]) / base0;
+}
 function hPoup(ym) {
   var s = hInd(ym).selic;
   if (ym < 201205) return 0.005;
@@ -13482,12 +13814,18 @@ function hDeposit(H, ym, extra) {
   H.ibov += c;
   H.dep.push(c);
 }
-function hStart() {
-  var ap = hNum(document.getElementById('hap') && document.getElementById('hap').value),
-    ini = hNum(document.getElementById('hini') && document.getElementById('hini').value);
+/* começa a viagem com o que está na tela; `desafio` (50-desafios-semanais.js) começa com o período e o
+ * dinheiro fixos do desafio da semana */
+function hStart(desafio) {
+  var ap = desafio ? desafio.ap : hNum(document.getElementById('hap') && document.getElementById('hap').value),
+    ini = desafio ? desafio.ini : hNum(document.getElementById('hini') && document.getElementById('hini').value);
+  if (!desafio) hKeep();
+  else {
+    HS.d0 = desafio.d0;
+    HS.d1 = desafio.d1;
+  }
   HS.ap = String(ap);
   HS.ini = String(ini);
-  hKeep();
   var A = hYmd(HS.d0),
     B = hYmd(HS.d1),
     ym0 = A.ym,
@@ -13529,6 +13867,7 @@ function hStart() {
       trades: [],
       hist: [],
       seen: {},
+      desafio: desafio ? { id: desafio.id, semana: desafio.semana, regra: desafio.regra } : null,
     };
     hOpen(H, ym0);
     hDeposit(H, ym0, ini);
@@ -13693,6 +14032,7 @@ function hSetupHTML() {
     mx = hEndDate();
   h +=
     '<div class="hero" style="padding-bottom:26px"><h1 style="font-size:40px">⏳ Viagem<br><em>no tempo</em></h1><p>A bolsa de verdade, com os preços reais da B3, em qualquer período de 2008 até hoje. Compre e venda o que quiser e avance mês a mês.</p></div><div class="diffs">';
+  h += desafioCartao(); // 50-desafios-semanais.js
   h +=
     '<div class="card"><h3>Momentos famosos</h3><div class="chips">' +
     HMOM.map(function (o, i) {
@@ -13831,7 +14171,7 @@ function histScreen() {
           '</b></div>'
         : '') +
       (H.taxes > 0
-        ? '<div class="kv"><span>Imposto pago</span><b>' + fmt2(H.taxes) + '</b></div>'
+        ? '<div class="kv"><span>Imposto pago</span><b>' + fmt2(H.taxes) + '</b></div><p class="muted sm" style="margin:2px 0 0">' + H_TXT_IR + '</p>'
         : '') +
       (done
         ? ''
@@ -14018,11 +14358,30 @@ function histScreen() {
     '</nav></footer>';
   return h;
 }
+/* texto curto sobre o imposto (a Parte B do relatório pode refinar) */
+var H_TXT_IR =
+  'Renda fixa: o imposto cai com o tempo, de 22,5% (até 6 meses) para 15% (mais de 2 anos). Ações: isentas quando o total vendido em ações no mês fica até R$ 20 mil. FIIs pagam 20% e ETFs 15% sobre o lucro.';
 function hExempt(t, sold) {
   return t === 'SELIC' || t === 'CDB' ? false : bExempt(t, sold);
 }
-function hRate(t) {
-  return t === 'SELIC' || t === 'CDB' ? 0.15 : bTaxRate(t);
+/* ação comum (conta para a isenção de R$ 20 mil vendidos no mês)? */
+function hEhAcao(t) {
+  return t !== 'SELIC' && t !== 'CDB' && !ETFS[t] && !FIIS[t] && !BDRS[t];
+}
+/* alíquota: renda fixa pela tabela regressiva, contada desde a data média de compra (P.m0, em meses
+ * da viagem); FII 20%; ações e ETFs 15% */
+function hRate(t, P) {
+  if (t === 'SELIC' || t === 'CDB') {
+    var H = hGet(),
+      meses = P && P.m0 != null ? H.i - P.m0 : 999;
+    return bIrRegressivo(meses * 30);
+  }
+  return bTaxRate(t);
+}
+/* vendas de ações do mês (só ações contam para a isenção) */
+function hVendasAcoes(H, ym) {
+  if (!H.soldAc) H.soldAc = {};
+  return H.soldAc[ym] || 0;
 }
 function hTradeHTML(m) {
   var H = hGet(),
@@ -14082,9 +14441,9 @@ function hTradeHTML(m) {
     else {
       var ym = hAdd(H.ym0, H.i),
         profit = n * (px - P.cost / P.q),
-        sold = (H.sold[ym] || 0) + tot,
+        sold = hVendasAcoes(H, ym) + (hEhAcao(m.t) ? tot : 0),
         ex = hExempt(m.t, sold),
-        tax = profit > 0 && !ex ? profit * hRate(m.t) : 0;
+        tax = profit > 0 && !ex ? profit * hRate(m.t, P) : 0;
       h +=
         '<p class="preview">Recebe: <b>' +
         fmt2(tot - tax) +
@@ -14096,7 +14455,8 @@ function hTradeHTML(m) {
         (profit > 0
           ? ex
             ? ' · isento de IR (vendas do mês até R$ 20 mil)'
-            : ' · IR ' + hRate(m.t) * 100 + '%: ' + fmt2(tax)
+            : ' · IR ' + String(hRate(m.t, P) * 100).replace('.', ',') + '%: ' + fmt2(tax) +
+              (m.t === 'SELIC' || m.t === 'CDB' ? ' (tabela regressiva: cai de 22,5% para 15% com o tempo)' : '')
           : '') +
         (n > held ? '<br><span class="dn">Você só tem ' + held + '.</span>' : '') +
         '</p>';
@@ -14125,11 +14485,17 @@ function hExec() {
     }
     H.cash -= tot;
     var P = H.pos[m.t] || { q: 0, cost: 0 };
+    // data média de compra, para a tabela regressiva do IR da renda fixa
+    P.m0 = P.q > 0 && P.m0 != null ? (P.m0 * P.cost + H.i * tot) / (P.cost + tot) : P.q > 0 ? P.m0 : H.i;
     P.q += n;
     P.cost += tot;
     H.pos[m.t] = P;
     toast('Comprou ' + n + ' ' + hName(m.t));
   } else {
+    if (H.desafio && H.desafio.regra === 'sem_venda') {
+      toast('No desafio desta semana não vale vender. Segure!');
+      return;
+    }
     var P2 = H.pos[m.t];
     if (!P2 || n > P2.q) {
       toast('Quantidade maior que a sua posição.');
@@ -14140,7 +14506,8 @@ function hExec() {
       profit = n * (px - avg),
       ym = hAdd(H.ym0, H.i);
     H.sold[ym] = (H.sold[ym] || 0) + tot2;
-    var tax = profit > 0 && !hExempt(m.t, H.sold[ym]) ? profit * hRate(m.t) : 0;
+    if (hEhAcao(m.t)) H.soldAc[ym] = hVendasAcoes(H, ym) + tot2;
+    var tax = profit > 0 && !hExempt(m.t, hVendasAcoes(H, ym)) ? profit * hRate(m.t, P2) : 0;
     H.cash += tot2 - tax;
     H.taxes += tax;
     P2.q -= n;
@@ -14271,7 +14638,8 @@ function hEndHTML() {
     kvr('Tudo no Ibovespa', fmt(L.ibov)) +
     kvr('Tudo na poupança', fmt(L.poup)) +
     kvr('Só para empatar com a inflação', fmt(corr)) +
-    '</div>';
+    '</div>' +
+    desafioFimHtml(H, pat); // 50-desafios-semanais.js
   h +=
     '<p>' +
     (pat >= L.ibov
@@ -14383,8 +14751,12 @@ function rRegr(age) {
 function rRate(kind, age, sale) {
   // alíquota de IR sobre o ganho
   if (kind instanceof Array) {
-    var s = 0;
-    for (var j = 0; j < kind.length; j++) s += rRate(kind[j], age, sale / kind.length);
+    // a isenção de R$ 20 mil vale para o TOTAL vendido em ações no mês, não para cada ação
+    var nAc = kind.filter(rEhAcao).length,
+      vendaAcoes = (sale * nAc) / kind.length,
+      s = 0;
+    for (var j = 0; j < kind.length; j++)
+      s += rEhAcao(kind[j]) ? (vendaAcoes <= 20000 ? 0 : 0.15) : rRate(kind[j], age, sale / kind.length);
     return s / kind.length;
   }
   if (kind === 'seg' || kind === 'CDI') return rRegr(age);
@@ -14394,6 +14766,9 @@ function rRate(kind, age, sale) {
   if (ETFS[kind]) return 0.15;
   return sale <= 20000 ? 0 : 0.15;
 } // ações: isentas se vender até R$ 20 mil no mês
+function rEhAcao(t) {
+  return typeof t === 'string' && t !== 'seg' && t !== 'CDI' && t !== 'arr' && t !== 'mod' && !FIIS[t] && !ETFS[t];
+}
 /* fase de saques: patrimônio C (moeda da época) aguenta os saques líquidos wd[t] e termina com o mesmo poder de compra, já descontado o IR latente? */
 function rSim(C, kind, i0, n, wd, infl) {
   var V = C,
@@ -14432,15 +14807,32 @@ function rRealOf(kind, i0, n, infl) {
     net = gy * (1 - rRate(kind, 999, Infinity));
   return { gross: (1 + gy) / (1 + iy) - 1, net: (1 + net) / (1 + iy) - 1 };
 }
-/* meta: patrimônio (reais de hoje) para viver da renda g por mês, com saques mensais, em todo o histórico */
-function rTarget(kind, g) {
+/* o período histórico escolhido (o mesmo nos três modos): índices, saques de g por mês (a cada RS.f
+ * meses, em moeda da época), inflação do período e fator para reais de hoje */
+function rPeriodo(g) {
   var S = rSeries(),
-    n = S.m.length,
+    y1 = RS.y1 || Math.floor(HEND / 100),
+    ym0 = RS.y0 * 100 + 1,
+    ymE = Math.min(y1 * 100 + 12, HEND),
+    i0 = S.m.indexOf(ym0),
+    i1 = S.m.indexOf(ymE),
+    n = i1 - i0 + 1,
+    k = RS.f,
     today = HD.cum[HEND],
     wd = [];
-  for (var t = 0; t < n; t++) wd.push((g * rBase(t)) / today);
-  var C = rNeed(kind, 0, n, wd, rEndIdx(n - 1) / rBase(0));
-  return isFinite(C) ? (C * today) / rBase(0) : Infinity;
+  for (var t = 0; t < n; t++) wd.push(t % k === 0 ? (g * k * rBase(i0 + t)) / today : 0);
+  return { ym0: ym0, ymE: ymE, i0: i0, i1: i1, n: n, wd: wd, infl: rEndIdx(i1) / rBase(i0), toT: today / rBase(i0) };
+}
+/* juro real (depois do IR) abaixo disto: nenhum patrimônio sustenta a renda na prática */
+var R_JURO_MIN = 0.005;
+/* meta: patrimônio (reais de hoje) para viver da renda g por mês no período escolhido. Devolve
+ * Infinity se não sustenta e marca semJuro quando o juro real do período ficou perto de zero. */
+function rTarget(kind, g) {
+  var P = rPeriodo(g),
+    real = rRealOf(kind, P.i0, P.n, P.infl);
+  if (real.net < R_JURO_MIN) return { C: Infinity, semJuro: true, real: real, ym0: P.ym0, ymE: P.ymE };
+  var C = rNeed(kind, P.i0, P.n, P.wd, P.infl);
+  return { C: isFinite(C) ? C * P.toT : Infinity, real: real, ym0: P.ym0, ymE: P.ymE };
 }
 /* fase de aportes: começa no mês s com I (reais de hoje) e aporta P (reais de hoje, corrigido pela inflação) por T meses; devolve o patrimônio líquido de IR em reais de hoje */
 function rAcc(kind, s, T, P, I) {
@@ -14504,8 +14896,9 @@ function rPct(a, p) {
 function rSave(kind, g, T, I) {
   var S = rSeries(),
     N = S.m.length,
-    C = rTarget(kind, g),
-    out = { C: C, T: T, kind: kind };
+    alvo = rTarget(kind, g),
+    C = alvo.C,
+    out = { C: C, T: T, kind: kind, alvo: alvo };
   if (!isFinite(C)) return out;
   if (I >= C) {
     out.done = 1;
@@ -14538,8 +14931,9 @@ function rSave(kind, g, T, I) {
 function rTime(kind, g, P, I) {
   var S = rSeries(),
     N = S.m.length,
-    C = rTarget(kind, g),
-    out = { C: C, P: P, kind: kind };
+    alvo = rTarget(kind, g),
+    C = alvo.C,
+    out = { C: C, P: P, kind: kind, alvo: alvo };
   if (!isFinite(C)) return out;
   if (I >= C) {
     out.done = 1;
@@ -14598,29 +14992,30 @@ function rKeep() {
 }
 function rCompute() {
   var S = rSeries(),
-    y1 = RS.y1 || Math.floor(HEND / 100),
-    ym0 = RS.y0 * 100 + 1,
-    ymE = Math.min(y1 * 100 + 12, HEND),
-    i0 = S.m.indexOf(ym0),
-    i1 = S.m.indexOf(ymE),
-    n = i1 - i0 + 1,
-    k = RS.f,
     g = hNum(RS.g),
-    today = HD.cum[HEND];
-  var wd = [];
-  for (var t = 0; t < n; t++) wd.push(t % k === 0 ? (g * k * rBase(i0 + t)) / today : 0);
-  var infl = rEndIdx(i1) / rBase(i0),
-    toT = today / rBase(i0),
+    P = rPeriodo(g),
+    ym0 = P.ym0,
+    ymE = P.ymE,
+    i0 = P.i0,
+    i1 = P.i1,
+    n = P.n,
+    k = RS.f,
+    wd = P.wd,
+    infl = P.infl,
+    toT = P.toT,
     res = [];
   function add(id, e, nm, d, kind, extra) {
-    var C = rNeed(kind, i0, n, wd, infl);
+    var real = rRealOf(kind, i0, n, infl),
+      semJuro = real.net < R_JURO_MIN,
+      C = semJuro ? Infinity : rNeed(kind, i0, n, wd, infl);
     res.push({
       id: id,
       e: e,
       n: nm,
       d: d,
       C: isFinite(C) ? C * toT : Infinity,
-      real: rRealOf(kind, i0, n, infl),
+      semJuro: semJuro,
+      real: real,
       x: extra,
     });
   }
@@ -14685,17 +15080,18 @@ function rStart() {
   }
   var ps = [hLoadInd()],
     y0 = 2008,
-    y1 = Math.floor(HEND / 100);
+    y1 = Math.floor(HEND / 100),
+    ye = RS.y1 || y1;
+  // o período histórico vale para os três modos (a meta sai dele)
+  if (RS.y0 > ye) {
+    toast('O ano inicial precisa vir antes do final.');
+    return;
+  }
+  if (ye - RS.y0 + 1 < 3) {
+    toast('Escolha um período de pelo menos 3 anos.');
+    return;
+  }
   if (RS.mode === 'need') {
-    var ye = RS.y1 || y1;
-    if (RS.y0 > ye) {
-      toast('O ano inicial precisa vir antes do final.');
-      return;
-    }
-    if (ye - RS.y0 + 1 < 3) {
-      toast('Escolha um período de pelo menos 3 anos.');
-      return;
-    }
     y0 = Math.max(2008, RS.y0 - 1);
     y1 = ye;
   } else if (RS.mode === 'save') {
@@ -14724,6 +15120,9 @@ function rStart() {
       RR = { mode: 'time', g: hNum(RS.g), I: I, o: rTime(RS.kind, hNum(RS.g), hNum(RS.ap), I) };
   });
 }
+/* textos (a Parte B do relatório pode refinar) */
+var R_TXT_SEM_JURO = 'Neste período, o juro, descontada a inflação, foi quase zero. Nenhum valor de patrimônio sustenta essa renda para sempre.',
+  R_TXT_MELHOR = 'Só dá para saber qual foi a melhor depois que o período passou. Na época, ninguém sabia quais seriam os melhores ativos.';
 var RKINDS = {
   seg: ['🛟', 'Segura', '100% CDI'],
   mod: ['⚖️', 'Moderada', '70% CDI e 30% Ibovespa'],
@@ -14816,7 +15215,7 @@ function rendaScreen() {
     '<p class="muted sm" style="margin:6px 0 0">Valores em reais de hoje. O cálculo corrige tudo pela inflação de cada época' +
     (M === 'need' ? '' : ', inclusive os aportes, que sobem com a inflação') +
     '.</p></div>';
-  if (M === 'need') {
+  {
     var ya = '',
       yb = '';
     for (var y = 2008; y <= yE; y++) {
@@ -14864,10 +15263,13 @@ function rendaScreen() {
       '</select></div><div class="field"><label for="ry1">Até</label><select id="ry1" class="input">' +
       yb +
       '</select></div></div>' +
-      '<p class="muted sm" style="margin:6px 0 0">Mínimo de 3 anos; 10 anos ou mais é o mais confiável, porque um período curto retrata um momento só. Os dados vão até ' +
+      '<p class="muted sm" style="margin:6px 0 0">' +
+      (M === 'need' ? '' : 'A meta de patrimônio sai deste período. ') +
+      'Mínimo de 3 anos; 10 anos ou mais é o mais confiável, porque um período curto retrata um momento só. Os dados vão até ' +
       hLabel(HEND) +
       '.</p></div>';
-  } else {
+  }
+  if (M !== 'need') {
     h +=
       '<div class="card"><h3>Onde o dinheiro fica</h3><div class="stack" style="margin-top:4px">' +
       Object.keys(RKINDS)
@@ -14927,7 +15329,12 @@ function rResultHTML() {
         '</b><br><small class="muted">' +
         r.d +
         '</small>';
-      if (isFinite(r.C))
+      if (r.semJuro)
+        h +=
+          '<div style="font-size:18px;font-weight:800;margin:6px 0 2px" class="dn">Não sustenta na prática</div><p class="muted sm" style="margin:0">' +
+          R_TXT_SEM_JURO +
+          '</p>';
+      else if (isFinite(r.C))
         h +=
           '<div style="font-size:26px;font-weight:800;margin:6px 0 2px">' +
           fmt(r.C) +
@@ -14956,7 +15363,7 @@ function rResultHTML() {
               );
             })
             .join('') +
-          '<div class="warn">🔮 Só dá para montar essa carteira olhando para trás. Na época, ninguém sabia quais seriam os melhores ativos.</div>';
+          '<div class="warn">🔮 ' + R_TXT_MELHOR + '</div>';
       h += '</div>';
     });
     h +=
@@ -14980,10 +15387,17 @@ function rResultHTML() {
   if (!isFinite(o.C))
     return (
       h +
-      '<div style="font-size:18px;font-weight:800;margin:8px 0 2px" class="dn">Essa carteira não sustenta</div><p class="sm">De 2008 até hoje, viver de renda com essa carteira não teria funcionado: as quedas fortes no começo, somadas à inflação e ao imposto, fariam o patrimônio encolher. Experimente a segura ou a moderada.</p></div>'
+      (o.alvo && o.alvo.semJuro
+        ? '<div style="font-size:18px;font-weight:800;margin:8px 0 2px" class="dn">Não sustenta na prática</div><p class="sm">' + R_TXT_SEM_JURO + '</p></div>'
+        : '<div style="font-size:18px;font-weight:800;margin:8px 0 2px" class="dn">Essa carteira não sustenta</div><p class="sm">De ' +
+          hLabel(o.alvo.ym0) +
+          ' a ' +
+          hLabel(o.alvo.ymE) +
+          ', viver de renda com essa carteira não teria funcionado: as quedas, somadas à inflação e ao imposto, fariam o patrimônio encolher. Experimente outra carteira ou outro período.</p></div>')
     );
   h +=
-    '<div class="kv"><span>Meta para ' + fmt(R.g) + ' por mês</span><b>' + fmt(o.C) + '</b></div>';
+    '<div class="kv"><span>Meta para ' + fmt(R.g) + ' por mês</span><b>' + fmt(o.C) + '</b></div>' +
+    '<p class="muted sm" style="margin:0">Meta calculada com o período de ' + hLabel(o.alvo.ym0) + ' a ' + hLabel(o.alvo.ymE) + '.</p>';
   if (o.done)
     return (
       h +
@@ -15533,8 +15947,9 @@ function energiaRecarregar() {
 }
 
 /* ---------- quando acaba ---------- */
-function energiaAcabou() {
-  if (cur && cur.type === 'energia') return;
+function energiaAcabou(semOferta) {
+  if (cur && (cur.type === 'energia' || cur.type === 'login_oferta')) return;
+  if (!semOferta && loginNaEnergia()) return flush(); // 1ª vez sem conta: oferta de +1 ano (51-login-bonus.js)
   modalQ.push({ type: 'energia' });
   flush();
 }
@@ -15685,6 +16100,7 @@ function energiaModalHtml() {
     (licao
       ? '<button class="btn center" data-act="licao">📖 Fazer a lição do dia<br><small>+1 mês</small></button>'
       : '') +
+    (loginBonusDisponivel() ? '<button class="btn center" data-act="login_bonus_sim">' + LOGIN_TXT.depois + '</button>' : '') +
     '<button class="btn center" data-act="close">Voltar amanhã</button></div>' +
     '<p class="muted sm">Amanhã a energia volta para ' + ENERGIA_DIA + ' meses.</p>'
   );
@@ -15838,6 +16254,19 @@ function pessoalHTML() {
  * Padrão do jogo: cada tela é uma função que devolve uma string de HTML.
  * ========================================================================== */
 
+var INICIO_MAIS = false; // o menu "Mais" da tela inicial continua aberto se o jogador abriu
+try {
+  document.addEventListener(
+    'toggle',
+    function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('inicio-mais')) INICIO_MAIS = e.target.open;
+    },
+    true
+  );
+} catch (e) {}
+function inicioLinha(x) {
+  return '<button class="mrow" data-act="' + x[0] + '"><span class="e" aria-hidden="true">' + x[1] + '</span><span>' + x[2] + '</span><span class="seta" aria-hidden="true">›</span></button>';
+}
 function startScreen() {
   var saved = load(),
     temSave = saved && !saved.over,
@@ -15860,33 +16289,43 @@ function startScreen() {
   if (IS_APP && !authLogged())
     h +=
       '<button class="btn center" data-act="google_login" style="background:#4285F4;color:#fff;border-color:#2a5bb0">🔑 Entrar com Google</button>';
-  // 2) o modo em destaque e a lição do dia
+  // 2) Jogar: a partida (acima), a Bolsa de verdade e a Viagem no tempo
   h +=
     '<button class="diff cta" data-act="bolsa"><div class="e">📡</div><div><b>Bolsa de verdade</b><span>Ações reais da B3, dinheiro de mentira' +
     (useSB() ? '' : ' · só no app') +
-    '</span></div></button>';
+    '</span></div></button>' +
+    '<button class="diff" data-act="hist"><div class="e">⏳</div><div><b>Viagem no tempo</b><span>Preços reais da B3 de 2008 até hoje, com desafio toda semana</span></div></button>';
+  // 3) Aprender e competir
+  h += '<div class="lbl inicio-sec"><span>Aprender e competir</span></div>';
   h += palCartao(); // Palavra do Dia (45-palavra-do-dia.js)
-  h += escolaInicioHtml(); // turma do aluno, ou os convites de aluno e professor (41-turma.js)
-  // 3) o resto numa lista discreta
-  var itens = [
-    ['rank_start', '🏆', 'Ranking'],
-    ['am_abrir', '👥', 'Ligas de amigos'],
-    ['convidar', '📨', 'Convidar amigos'],
-    ['howto', '💡', 'Como jogar'],
-    ['calc', '🧮', 'Calculadoras'],
-    ['visual_abrir', '🎨', 'Visual e letra: ' + visualNome(visualAtual())],
-  ];
-  if (IS_APP && premiumAtivo() && planoGerenciavel()) itens.push(['plano_gerenciar', '💎', 'Jogo ilimitado ativo']);
-  else if (IS_APP && planoDisponivel()) itens.push(['energia_plano', '💎', 'Jogo ilimitado']);
-  if (!IS_APP) itens.push(['pix', '💛', 'Apoie o jogo com um Pix']);
   h +=
     '<nav class="mlist">' +
-    itens
-      .map(function (x) {
-        return '<button class="mrow" data-act="' + x[0] + '"><span class="e" aria-hidden="true">' + x[1] + '</span><span>' + x[2] + '</span><span class="seta" aria-hidden="true">›</span></button>';
-      })
+    [
+      ['rank_start', '🏆', 'Ranking'],
+      ['am_abrir', '👥', 'Ligas de amigos'],
+    ]
+      .map(inicioLinha)
       .join('') +
     '</nav>';
+  // 4) Escolas: turma do aluno, ou os convites de aluno e professor e o kit (41-turma.js)
+  var esc0 = escolaInicioHtml();
+  if (esc0) h += '<div class="lbl inicio-sec"><span>Escolas</span></div>' + esc0;
+  // 5) o resto num menu "Mais", fechado
+  var itens = [
+    ['convidar', '📨', 'Convidar amigos'],
+    ['howto', '💡', 'Como jogar'],
+    ['renda', '🏖️', 'Calculadora viver de renda'],
+    ['visual_abrir', '🎨', 'Visual e letra: ' + visualNome(visualAtual())],
+  ];
+  if (!IS_APP) itens.push(['pix', '💛', 'Apoie o jogo com um Pix']);
+  // o plano fica à vista, fora do "Mais"
+  if (IS_APP && premiumAtivo() && planoGerenciavel()) h += '<nav class="mlist">' + inicioLinha(['plano_gerenciar', '💎', 'Jogo ilimitado ativo']) + '</nav>';
+  else if (IS_APP && planoDisponivel()) h += '<nav class="mlist">' + inicioLinha(['energia_plano', '💎', 'Jogo ilimitado']) + '</nav>';
+  h +=
+    '<details class="inicio-mais"' + (INICIO_MAIS ? ' open' : '') + '><summary class="mrow"><span class="e" aria-hidden="true">⋯</span><span>Mais</span><span class="seta" aria-hidden="true">›</span></summary>' +
+    '<nav class="mlist">' +
+    itens.map(inicioLinha).join('') +
+    '</nav></details>';
   if (!IS_APP) {
     var vm = document.documentElement.classList.contains('desk') ? 'desk' : 'phone';
     h +=
@@ -15969,17 +16408,11 @@ function cloudSyncScreen() {
 }
 function calcScreen() {
   return (
-    '<div class="start-wrap">' +
-    '<div class="start-card">' +
-    '<button class="btn center" data-act="b_exit">← Voltar</button>' +
-    '<h2 style="margin:12px 0 16px">🧮 Calculadoras</h2>' +
-    '<button class="diff" data-act="hist"><div class="e">⏳</div><div><b>Viagem no tempo</b><span>Invista com preços reais da B3 em qualquer período de 2008 até hoje' +
-    (useSB() ? '' : ' · no site e no app') +
-    '</span></div></button>' +
+    '<div class="hero" style="padding-bottom:22px"><h1 style="font-size:40px">🧮 Calcu<em>ladoras</em></h1><p>Contas com dados reais da economia brasileira.</p></div><div class="diffs">' +
     '<button class="diff" data-act="renda"><div class="e">🏖️</div><div><b>Viver de renda</b><span>Quanto você precisa investido para viver de renda? Calcule com dados reais' +
     (useSB() ? '' : ' · no site e no app') +
     '</span></div></button>' +
-    '</div></div>'
+    '<button class="btn center" data-act="b_exit">← Voltar</button></div>'
   );
 }
 function header() {
@@ -16096,7 +16529,7 @@ function viewHome() {
     (GUIAS_OK ? '<small class="guia-nome">Dona Lu</small> ' : '') +
     tip() +
     '</span></p></div>';
-  h += aulaFaixa(); // a aula do dia, do Prof. Bento (20-licao-do-dia.js)
+  // a aula do dia saiu daqui: fica no topo da aba Aprender, e o ícone Aprender ganha um selo (A10)
   if (s.won && !s.submitted && s.key !== 'r')
     h +=
       '<button class="btn gold center" style="width:100%;margin-bottom:10px" data-act="winsend">🏆 Você chegou a R$ 1 milhão: entrar no ranking</button>';
@@ -16133,7 +16566,7 @@ function viewHome() {
       : qa('homes', '🏠', 'Imóveis', hm ? 'casa própria' : 'morar/alugar')) +
     (s.debt + (s.arrears || 0) > 0.5
       ? qa('debts', '🧾', 'Dívidas', fmt(s.debt + (s.arrears || 0)), 'gold')
-      : qa('sub_life', '🥂', 'Padrão', LS[s.life].n)) +
+      : qa('padrao_abrir', LS[s.life].e, 'Padrão', LS[s.life].n)) +
     '</div>';
   h += segBar('sub', homeSub, [
     ['resumo', 'Resumo'],
@@ -16243,9 +16676,17 @@ function viewHome() {
         .join('') +
       '</div>';
   } else if (homeSub === 'diario') {
+    var mercado = diarioFiltro === 'mercado';
     h +=
+      segBar('diario_f', diarioFiltro, [
+        ['vida', '🙂 Minha vida'],
+        ['mercado', '📊 Mercado'],
+      ]) +
       '<div class="card log">' +
       s.log
+        .filter(function (l) {
+          return diarioMercado(l.t) === mercado;
+        })
         .slice(0, 12)
         .map(function (l) {
           return '<p><small>Mês ' + (l.m + 1) + '</small><br>' + l.t + '</p>';
@@ -16270,21 +16711,7 @@ function viewHome() {
         eduLabel() + (s.study && COURSE[s.study.id] ? ' · estudando ' + COURSE[s.study.id].n : '')
       ) +
       (s.neg ? kvr('Seu nome', '🔴 negativado', 'dn') : '') +
-      '<div class="lbl" style="margin-top:10px"><span>Padrão de vida</span><span class="muted sm">mais conforto, milhão mais longe</span></div><div class="chips">' +
-      LS.map(function (l, i) {
-        return (
-          '<button class="chip ' +
-          (s.life === i ? 'on' : '') +
-          '" data-act="life" data-i="' +
-          i +
-          '">' +
-          l.e +
-          ' ' +
-          l.n +
-          '</button>'
-        );
-      }).join('') +
-      '</div>' +
+      kvr('Padrão de vida', LS[s.life].e + ' ' + LS[s.life].n + ' <button class="chip" style="padding:2px 9px;font-size:12px" data-act="padrao_abrir">mudar</button>') +
       '<div class="lbl" style="margin-top:12px"><span>Patrimônio</span><b>' +
       fmt(netWorth()) +
       '</b></div>' +
@@ -16292,6 +16719,27 @@ function viewHome() {
       '</div>';
   }
   return h;
+}
+/* diário em duas partes (A10): o que é do mercado e dos investimentos, e o resto (a vida) */
+var diarioFiltro = 'vida';
+var DIARIO_MERCADO = ['📊', '✅', '❌', '📈', '💸', '🧾', '⏰', '📉', '🪨', '🐷', '🔁 Aporte'];
+function diarioMercado(t) {
+  t = String(t || '');
+  return DIARIO_MERCADO.some(function (e) {
+    return t.indexOf(e) === 0;
+  });
+}
+/* "+3 meses" e "+1 ano" aparecem depois das primeiras missões (o primeiro investimento) ou do 1º ano */
+function avancoRapido() {
+  return !!(S.done && S.done.first) || S.month >= 12 || S.key === 'sf';
+}
+/* selo do ícone Aprender: aulas de situação na fila + a aula do dia, se ainda não foi feita */
+function seloAprender() {
+  var n = licNovas();
+  try {
+    if (aulaFaixa()) n++;
+  } catch (e) {}
+  return n;
 }
 function viewInvest() {
   var s = S;
@@ -16309,15 +16757,21 @@ function viewInvest() {
   var tot = pv(),
     cost = 0;
   for (var id in s.port) cost += s.port[id].cost;
-  if (s.everInvested)
-    h +=
-      '<button class="diff cta" style="margin-bottom:12px" data-act="bolsa_game"><div class="e">📡</div><div><b>Pronto para o mundo real?</b><span>Teste suas ideias com ações reais da B3 no simulador de carteira.</span></div></button>';
+  // "Pronto para o mundo real?": aparece grande uma vez, no mês em que a missão de diversificar é
+  // cumprida; depois vira um botão pequeno fixo no canto (A10)
+  if (s.done && s.done.diver) {
+    if (s.bannerMundo == null) s.bannerMundo = s.month;
+    if (s.bannerMundo === s.month)
+      h +=
+        '<button class="diff cta" style="margin-bottom:12px" data-act="bolsa_game"><div class="e">📡</div><div><b>Pronto para o mundo real?</b><span>Teste suas ideias com ações reais da B3 no simulador de carteira.</span></div></button>';
+    else h += '<button class="mundo-canto" data-act="bolsa_game" aria-label="Bolsa de verdade">📡 Bolsa real</button>';
+  }
   if (tot > 0) {
     var pl = (tot / cost - 1) * 100;
     h +=
       '<div class="card" style="padding:10px 14px">' +
       kvr(
-        'Sua carteira',
+        'Sua carteira <span class="muted sm" style="font-weight:400">(ganho desde a compra)</span>',
         fmt(tot) +
           ' <span class="' +
           (pl >= 0 ? 'up' : 'dn') +
@@ -16326,9 +16780,10 @@ function viewInvest() {
           pl.toFixed(1).replace('.', ',') +
           '%)</span>'
       ) +
+      '<p class="muted sm" style="margin:4px 0 0">A carteira são só os investimentos. No topo, “Investido” soma também o dinheiro das caixinhas.</p>' +
       '</div>';
   }
-  if (!invCat) return h + invGridHtml();
+  if (!invCat) return h + aporteHtml() + invGridHtml();
   h += invCatTopHtml();
   if (invCat === 'caixinhas') return h + invBoxesHtml();
   h +=
@@ -16368,7 +16823,7 @@ function viewInvest() {
       (r >= 0 ? 'up' : 'dn') +
       '">' +
       pct(r) +
-      '</span></div></button>';
+      '<small class="ap-per"> no mês</small></span></div></button>';
   });
   return h;
 }
@@ -16411,6 +16866,7 @@ function viewNews() {
 function viewLearn() {
   var ids = Object.keys(LESSONS),
     h =
+      aulaFaixa() + // a aula do dia, do Prof. Bento (20-licao-do-dia.js)
       turmaCartao() +
       trilhaMapaHtml() +
       palCartao() +
@@ -16447,14 +16903,17 @@ function viewLearn() {
       '<button class="prow" data-act="contracts"><span><b>📑 Como comprar um imóvel</b><small>À vista, financiamento, consórcio, SAC e Price</small></span><span class="qm" aria-hidden="true" style="display:inline-grid;place-items:center">?</span></button></div>';
   } else {
     h +=
+      (licNovas() ? '<p class="muted sm" style="margin:8px 4px">✨ ' + (licNovas() === 1 ? '1 aula nova' : licNovas() + ' aulas novas') + ' esperando por você (marcadas abaixo).</p>' : '') +
       '<div class="ltiles">' +
       ids
         .map(function (id) {
           var L = LESSONS[id],
             ok = S.lessons.indexOf(id) >= 0;
+          var nova = (S.licFila || []).indexOf(id) >= 0;
           return (
             '<button class="ltile' +
             (ok ? '' : ' locked') +
+            (nova ? ' nova' : '') +
             '" data-act="lessonv" data-id="' +
             id +
             '"><span class="e">' +
@@ -16551,11 +17010,15 @@ function render() {
     (semEnergia ? ' sem-energia' : '') +
     '"><button class="btn primary center" ' +
     (busy ? 'disabled' : '') +
-    ' data-act="go" data-n="1">Próximo mês ▶</button><button class="btn center" ' +
-    (busy ? 'disabled' : '') +
-    ' data-act="go" data-n="3">+3 meses</button><button class="btn center" ' +
-    (busy ? 'disabled' : '') +
-    ' data-act="go" data-n="12">+1 ano</button></div>' +
+    ' data-act="go" data-n="1">Próximo mês ▶</button>' +
+    (avancoRapido()
+      ? '<button class="btn center" ' +
+        (busy ? 'disabled' : '') +
+        ' data-act="go" data-n="3">+3 meses</button><button class="btn center" ' +
+        (busy ? 'disabled' : '') +
+        ' data-act="go" data-n="12">+1 ano</button>'
+      : '') +
+    '</div>' +
     '<nav class="tabs">' +
     tabs
       .map(function (t) {
@@ -16568,6 +17031,7 @@ function render() {
           t[1] +
           '</span>' +
           t[2] +
+          (t[0] === 'learn' && seloAprender() ? '<i class="tab-selo" aria-label="' + seloAprender() + (seloAprender() === 1 ? ' aula nova' : ' aulas novas') + '">' + seloAprender() + '</i>' : '') +
           '</button>'
         );
       })
@@ -16583,6 +17047,7 @@ function refresh() {
 var tt = null;
 function toast(t, ms) {
   $toast.textContent = t;
+  $toast.classList.toggle('topo', !$ov.hidden); // com janela aberta, o aviso vai para o topo e não cobre o título
   $toast.classList.add('show');
   clearTimeout(tt);
   tt = setTimeout(function () {
@@ -16663,6 +17128,9 @@ window.__vgBack = function () {
     'story',
     'palavra',
     'liga_amigos',
+    'reset_conf',
+    'dsf_rank',
+    'crise_fim',
   ];
   if (cur) {
     if (cur.type === 'submit') {
@@ -16692,7 +17160,9 @@ window.__vgBack = function () {
     window.scrollTo(0, 0);
     return 'ok';
   }
-  return 'exit';
+  // na aba inicial da partida, voltar leva à tela inicial (a partida fica salva), em vez de fechar o app
+  voltarAoInicio();
+  return 'ok';
 };
 var VIEWK = 'vidagrana-tela';
 function viewMode() {
@@ -16767,6 +17237,18 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     },
     newGame: newGame,
     tick: tick,
+    ordem: executarOrdem,
+    genNews: genNews,
+    desafioDaSemana: desafioDaSemana,
+    titulos: function () { return titulos().map(function (t) { return t.id; }); },
+    crise: function (q) { criseMes(q); },
+    // calculadora viver de renda e Viagem no tempo (com VG_HISTORICO)
+    renda: function () {
+      return { RS: RS, rTarget: rTarget, rCompute: rCompute, RR: function () { return RR; }, rRate: rRate,
+        carregar: function (y0, y1) { var ps = [hLoadInd()]; for (var y = y0; y <= y1; y++) ps.push(hLoadYear(y)); return Promise.all(ps); } };
+    },
+    netWorth: netWorth,
+    hv: hv,
     S: function () {
       return S;
     },
@@ -16956,6 +17438,7 @@ window.vgGoogleLoginResult = function (json) {
       });
       toast('✅ Conectado: ' + authName());
       render();
+      loginBonusTentar(); // +1 ano de energia, uma vez por conta e por aparelho (51-login-bonus.js)
       if (startView === 'prof') profCarregar(); // entrou pelo modo professor (42-professor.js)
       else cloudSync();
     })
@@ -17071,7 +17554,8 @@ function googleSignIn() {
  * Só no app (o site não tem login). Quem escolhe convidado não vê mais esta tela;
  * dá para entrar depois pelo botão da tela inicial. */
 function loginPedir() {
-  return IS_APP && !authLogged() && !lsGet('vidagrana-convidado');
+  // teste A/B (51-login-bonus.js): o grupo "energia" entra direto e é convidado quando a energia acaba
+  return IS_APP && !authLogged() && !lsGet('vidagrana-convidado') && loginGrupo() === 'entrada';
 }
 function loginScreen() {
   return (
@@ -17853,9 +18337,29 @@ function avatarImg(code, cls) {
 }
 
 /* cartão do guia: retrato, nome, função e a fala */
+/* Quando o guia repete a mesma frase de um mês anterior, a caixa se recolhe numa linha (A10): toque
+ * para abrir de novo. S.guiaUlt guarda a última frase e o mês em que apareceu. */
+var GUIA_ABERTO = {};
 function guiaBox(id, texto) {
   var n = GUIAS_OK && npcPorId(id);
   if (!n) return '';
+  if (S) {
+    var G = (S.guiaUlt = S.guiaUlt || {}),
+      u = G[id];
+    if (u && u.t === texto && u.m !== S.month && !GUIA_ABERTO[id]) {
+      var limpo = String(texto).replace(/<[^>]+>/g, ''),
+        mt = /^.*?[.!?](\s|$)/.exec(limpo),
+        curta = mt ? mt[0].trim() : limpo;
+      return (
+        '<button class="guia guia-min" data-act="guia_abrir" data-g="' + id + '">' + guiaImg(id) +
+        '<span><b>' + n.nome + ':</b> ' + curta + ' <span class="muted">▾</span></span></button>'
+      );
+    }
+    if (!u || u.t !== texto) {
+      G[id] = { t: texto, m: S.month };
+      GUIA_ABERTO[id] = false;
+    }
+  }
   return (
     '<div class="guia" data-guia="' + id + '">' +
     guiaImg(id) +
@@ -19341,12 +19845,126 @@ var CC_IR = 0.15;
 function baseIR(h) {
   return h.cost + (h.cc || 0);
 }
-/* imposto ao vender `amt` reais de um ativo (fração f da posição) */
-function irVenda(id, h, amt) {
+/* ---------- custos e imposto das vendas (como na vida real, simplificado) ----------
+ * Custo por operação (corretagem, emolumentos e spread), na compra e na venda: 0,3% em ações, ETFs e
+ * FIIs; 1% em cripto; zero em renda fixa e fundos.
+ * Imposto:
+ *   renda fixa e fundos: retido na hora da venda, pela tabela regressiva (22,5% até 180 dias, 20% até
+ *     360, 17,5% até 720, 15% depois), contada desde a data média de aplicação (h.m0). LCI/LCA e
+ *     poupança são isentas (ASSET.tf). Fundo de ações: 15%.
+ *   renda variável: apurado no fim do mês (DARF, irFecharMes, chamado por tick):
+ *     ações: 15% do lucro do mês, isento se o total VENDIDO em ações no mês ficar até R$ 20 mil;
+ *     cripto: 15%, isento até R$ 35 mil vendidos no mês; ETF: 15%; FII: 20%;
+ *     day trade (vender no mesmo mês em que comprou): 20%, sem isenção.
+ *   Prejuízo de um tipo abate o lucro do mesmo tipo no mesmo mês. */
+var CUSTO_OP = { acao: 0.003, etf: 0.003, fii: 0.003, cripto: 0.01 };
+function irClasse(a) {
+  if (a.tf) return 'isento';
+  if (a.tipo === 'Ação') return 'acao';
+  if (a.tipo === 'ETF') return 'etf';
+  if (a.tipo === 'Fundo imobiliário') return 'fii';
+  if (a.tipo === 'Cripto') return 'cripto';
+  if (a.fundo) return a.id === 'fac' ? 'fundoa' : 'fundo';
+  return 'rf';
+}
+function custoOp(id) {
+  return CUSTO_OP[irClasse(ASSET[id])] || 0;
+}
+/* compra/venda em cotas inteiras (ações, ETFs e FIIs) */
+function cotaInteira(id) {
+  var k = irClasse(ASSET[id]);
+  return k === 'acao' || k === 'etf' || k === 'fii';
+}
+function irRegressivo(dias) {
+  return dias <= 180 ? 0.225 : dias <= 360 ? 0.2 : dias <= 720 ? 0.175 : 0.15;
+}
+/* alíquota do imposto retido na fonte (renda fixa e fundos) para a posição h */
+function irAliquotaFonte(id, h) {
+  var k = irClasse(ASSET[id]);
+  if (k === 'fundoa') return 0.15;
+  if (k !== 'rf' && k !== 'fundo') return 0;
+  // posição de save antigo (sem data de aplicação): trata como aplicada há muito tempo
+  var meses = h && h.m0 != null ? S.month - h.m0 : 999;
+  return irRegressivo(meses * 30);
+}
+/* lucro de vender `amt` reais (já sem o custo da venda) da posição h */
+function lucroVenda(id, h, amt) {
   var val = hv(id);
-  if (ASSET[id].tf || !val) return 0;
+  if (!val) return 0;
   var f = Math.min(1, amt / val);
-  return Math.max(0, amt - baseIR(h) * f) * 0.15;
+  return amt * (1 - custoOp(id)) - baseIR(h) * f;
+}
+/* imposto retido na venda (renda fixa e fundos). Renda variável paga no fim do mês: devolve 0. */
+function irVenda(id, h, amt) {
+  if (ASSET[id].tf || !hv(id)) return 0;
+  return Math.max(0, lucroVenda(id, h, amt)) * irAliquotaFonte(id, h);
+}
+function irMes() {
+  if (!S.irMes) S.irMes = { acaoV: 0, acaoG: 0, criptoV: 0, criptoG: 0, etfG: 0, fiiG: 0, dtG: 0 };
+  return S.irMes;
+}
+/* registra uma venda de renda variável para a apuração do mês */
+function irRegistrarVenda(id, h, amt) {
+  var k = irClasse(ASSET[id]),
+    g = lucroVenda(id, h, amt),
+    M = irMes();
+  if (k !== 'acao' && k !== 'etf' && k !== 'fii' && k !== 'cripto') return;
+  if (h.mc === S.month) {
+    M.dtG += g;
+    return;
+  }
+  if (k === 'acao') {
+    M.acaoV += amt;
+    M.acaoG += g;
+  } else if (k === 'cripto') {
+    M.criptoV += amt;
+    M.criptoG += g;
+  } else if (k === 'etf') M.etfG += g;
+  else M.fiiG += g;
+}
+/* quanto de imposto a venda de renda variável deve gerar no fim do mês (prévia da janela de venda) */
+function irPrevistoRV(id, h, amt) {
+  var k = irClasse(ASSET[id]),
+    g = Math.max(0, lucroVenda(id, h, amt)),
+    M = irMes();
+  if (h.mc === S.month) return { v: g * 0.2, txt: 'day trade, 20%' };
+  if (k === 'acao') return M.acaoV + amt <= 20000 ? { v: 0, txt: 'isento: até R$ 20 mil vendidos em ações no mês' } : { v: g * 0.15, txt: '15%, pago no fim do mês' };
+  if (k === 'cripto') return M.criptoV + amt <= 35000 ? { v: 0, txt: 'isento: até R$ 35 mil vendidos em cripto no mês' } : { v: g * 0.15, txt: '15%, pago no fim do mês' };
+  if (k === 'etf') return { v: g * 0.15, txt: '15%, pago no fim do mês' };
+  if (k === 'fii') return { v: g * 0.2, txt: '20%, pago no fim do mês' };
+  return null;
+}
+/* fim do mês: DARF da renda variável. Devolve o imposto (sai do caixa em tick) e zera a apuração. */
+function irFecharMes() {
+  var M = irMes(),
+    t = 0;
+  if (M.acaoV > 20000) t += Math.max(0, M.acaoG) * 0.15;
+  if (M.criptoV > 35000) t += Math.max(0, M.criptoG) * 0.15;
+  t += Math.max(0, M.etfG) * 0.15 + Math.max(0, M.fiiG) * 0.2 + Math.max(0, M.dtG) * 0.2;
+  S.irMes = null;
+  if (t > 0.5) {
+    S.stats.taxes += t;
+    addLog('🧾 Imposto da bolsa do mês (DARF): ' + fmt(t) + '.');
+    unlock('imposto');
+  }
+  return t;
+}
+/* venda (parcial ou total) de `amt` reais de uma posição: aplica custo e imposto, ajusta a posição e
+ * devolve o que cai no caixa e o imposto retido */
+function venderPosicao(id, amt) {
+  var h = S.port[id],
+    val = hv(id),
+    f = Math.min(1, amt / val),
+    tax = irVenda(id, h, amt),
+    liq = amt * (1 - custoOp(id)) - tax;
+  irRegistrarVenda(id, h, amt);
+  h.q *= 1 - f;
+  h.cost *= 1 - f;
+  if (h.cc) h.cc *= 1 - f;
+  if (f > 0.9999 || h.q * S.prices[id] < 0.01) delete S.port[id];
+  S.stats.taxes += tax;
+  S.stats.vendas = (S.stats.vendas || 0) + 1;
+  return { liq: liq, tax: tax };
 }
 /* o título com vencimento ainda não pode ser resgatado? */
 function travado(id) {
@@ -19381,7 +19999,7 @@ function vencimentosMes() {
     h.lots = h.lots.filter(function (l) {
       if (s.month + 1 < l.due) return true;
       var val = l.q * s.prices[a.id],
-        tax = a.tf ? 0 : Math.max(0, val - l.cost) * 0.15;
+        tax = a.tf ? 0 : Math.max(0, val - l.cost) * irRegressivo(a.venc * 30);
       s.cash += val - tax;
       s.stats.taxes += tax;
       h.q -= l.q;
@@ -22789,7 +23407,7 @@ function profAct(a, d) {
  * Eventos usados hoje (procure por medir(' no código):
  *   sessao (1 por dia) · intro_fim · partida_inicio · mes_1 · ano_1 · trilha · aula_fim · unidade_fim ·
  *   compartilhou · convidou · chegou_por_convite · desafio_dia · liga_criou · liga_entrou · pro_comprou ·
- *   anuncio
+ *   anuncio · aporte_auto_on · aporte_auto_off · login_oferta · login_bonus
  * As contas (volta no dia 1 e no dia 7, funil) estão em docs/supabase-eventos.sql, como consultas prontas.
  * ========================================================================== */
 
@@ -23773,7 +24391,8 @@ function fxContar(el, de, ate, fmt) {
   }
   var t0 = performance.now();
   (function passo(t) {
-    var p = Math.min(1, (t - t0) / 700),
+    // o horário do quadro pode vir antes de t0: sem o max, p negativo dava "-R$ 32 mi" por um instante
+    var p = Math.max(0, Math.min(1, (t - t0) / 700)),
       e = 1 - Math.pow(1 - p, 3);
     el.textContent = fmt(de + (ate - de) * e);
     if (p < 1 && el.isConnected) requestAnimationFrame(passo);
@@ -23863,6 +24482,518 @@ function somAct(a, d) {
   if (p.on) sfx('acerto');
   cur = { type: 'visual' };
   drawModal();
+}
+/* ==========================================================================
+ * 48 · APORTE AUTOMÁTICO
+ * --------------------------------------------------------------------------
+ * "Pague-se primeiro": no dia do pagamento, ANTES dos gastos do mês, uma parte do salário vai sozinha
+ * para o destino escolhido (caixinha, ETF do índice ou CDB de liquidez diária). Executado por tick()
+ * (08-virada-do-mes.js) logo depois de o salário entrar no caixa.
+ * Estado: S.aporteAuto = { on: true/false, pct: fração do salário (0,10 = 10%), dest: 'caixinha' | 'ibvx' | 'cdb' }.
+ * Nunca empurra para o cartão: o aporte é limitado ao que sobra depois das contas do mês.
+ * Medição (43-medicao.js): eventos aporte_auto_on / aporte_auto_off.
+ * ========================================================================== */
+
+var APORTE_PCTS = [0.05, 0.1, 0.15, 0.2, 0.3];
+var APORTE_DEST = {
+  caixinha: ['🐷', 'Caixinha', 'Rende o CDI, resgata quando quiser'],
+  cdb: ['🏦', 'CDB liquidez diária', 'Renda fixa, rende perto do CDI'],
+  ibvx: ['🧺', 'ETF do índice (IBVX11)', 'As maiores empresas da bolsa numa cota só'],
+};
+/* textos (a Parte B do relatório pode refinar) */
+var APORTE_TXT = {
+  titulo: 'Aporte automático',
+  linha: function (p, dest) {
+    return 'Todo mês, antes de gastar, ' + Math.round(p * 100) + '% do salário vai para ' + APORTE_DEST[dest][1].toLowerCase() + '.';
+  },
+  tutor: 'Boa! Agora você se paga primeiro: o investimento sai antes das contas, sem depender de força de vontade.',
+};
+function aporteCfg() {
+  if (!S.aporteAuto) S.aporteAuto = { on: false, pct: 0.1, dest: 'caixinha' };
+  return S.aporteAuto;
+}
+/* chamado por tick: `sal` = salário que entrou neste mês; `out` = contas do mês (ainda não pagas) */
+function aporteAutoMes(sal, out) {
+  var A = S.aporteAuto;
+  if (!A || !A.on || !(sal > 0)) return 0;
+  var v = Math.min(sal * A.pct, Math.max(0, S.cash - out));
+  if (v < 1) {
+    addLog('🔁 Aporte automático pulado: o dinheiro do mês mal cobre as contas.');
+    return 0;
+  }
+  if (A.dest === 'caixinha' || !S.phone) {
+    var b = boxes()[0];
+    if (!b) {
+      b = { id: 'b' + Date.now().toString(36), n: 'Reserva', v: 0, cost: 0 };
+      S.boxes.push(b);
+    }
+    b.v += v;
+    b.cost += v;
+    S.cash -= v;
+  } else {
+    var antes = S.cash;
+    if (!executarOrdem(A.dest, 'buy', v, true)) return 0;
+    v = antes - S.cash; // ETF: só cotas inteiras, o troco fica no caixa
+  }
+  addLog('🔁 Aporte automático: ' + fmt(v) + ' para ' + APORTE_DEST[A.dest === 'caixinha' || !S.phone ? 'caixinha' : A.dest][1] + '.');
+  return v;
+}
+function aporteHtml() {
+  var A = aporteCfg();
+  return (
+    '<div class="card aporte-card"><div class="lbl" style="margin:0 0 6px"><span>🔁 ' + APORTE_TXT.titulo + '</span>' +
+    '<button class="chip' + (A.on ? ' on' : '') + '" data-act="ap_auto_on" aria-pressed="' + A.on + '">' + (A.on ? 'Ligado' : 'Desligado') + '</button></div>' +
+    '<p class="muted sm" style="margin:0 0 8px">' + APORTE_TXT.linha(A.pct, A.dest) + '</p>' +
+    (A.on
+      ? '<div class="chips" role="group" aria-label="Quanto do salário">' +
+        APORTE_PCTS.map(function (p) {
+          return '<button class="chip' + (Math.abs(A.pct - p) < 1e-9 ? ' on' : '') + '" data-act="ap_auto_pct" data-v="' + p + '">' + Math.round(p * 100) + '%</button>';
+        }).join('') +
+        '</div><div class="chips" role="group" aria-label="Para onde" style="margin-top:6px">' +
+        Object.keys(APORTE_DEST).map(function (k) {
+          return '<button class="chip' + (A.dest === k ? ' on' : '') + '" data-act="ap_auto_dest" data-v="' + k + '">' + APORTE_DEST[k][0] + ' ' + APORTE_DEST[k][1] + '</button>';
+        }).join('') +
+        '</div>'
+      : '') +
+    '</div>'
+  );
+}
+function aporteAct(a, d) {
+  var A = aporteCfg();
+  if (a === 'ap_auto_on') {
+    A.on = !A.on;
+    try {
+      if (typeof medir === 'function') medir(A.on ? 'aporte_auto_on' : 'aporte_auto_off');
+    } catch (e) {}
+    if (A.on) toast(APORTE_TXT.tutor, 4200);
+  } else if (a === 'ap_auto_pct') A.pct = +d.v;
+  else if (a === 'ap_auto_dest' && APORTE_DEST[d.v]) A.dest = d.v;
+  refresh();
+}
+/* ==========================================================================
+ * 49 · DEGRAUS DE META, TÍTULOS E CRISES MARCADAS (jogo principal)
+ * --------------------------------------------------------------------------
+ * Degraus: metas intermediárias entre "Diversificar" e a casa própria (missions(), 09-missoes-e-dicas.js):
+ *   R$ 50 mil de patrimônio · uma conta paga pela renda passiva · um ano sem rotativo · passar por uma
+ *   crise sem vender. Depois de cumpridos, não voltam atrás (S.done).
+ * Títulos: conquistas de estilo de jogo (titulos()), mostradas no fim da vida e no ranking (o principal
+ *   vai junto quando entra no ranking, campo "titulo" da tabela runs).
+ * Crises marcadas: de vez em quando a bolsa despenca 25% a 35% num mês (crisePode / criseMes, chamadas
+ *   por tick). Uma janela pergunta: vender a renda variável ou segurar? A escolha fica guardada em
+ *   S.crises e, 3 anos depois, uma janela mostra o que teria acontecido (criseLembrar). Enquanto isso, o
+ *   mercado se recupera aos poucos (S.recup, somado ao mercado em market()).
+ * Os textos ficam em META_TXT, TITULOS e CRISE_TXT para a Parte B do relatório refinar.
+ * ========================================================================== */
+
+/* ---------- degraus de meta ---------- */
+var META_TXT = {
+  pat50: ['Patrimônio de R$ 50 mil', 'O primeiro degrau grande: R$ 50 mil de patrimônio líquido. Hoje: '],
+  conta: ['Uma conta paga pela renda passiva', 'Sua renda passiva (investimentos × 4% ao ano e aluguéis) já paga 10% dos gastos do mês. Hoje: '],
+  semRot: ['Um ano sem rotativo', '12 meses seguidos sem pagar juros do cartão. Agora: '],
+  crise: ['Passar por uma crise sem vender', 'Quando a bolsa despencar, segure a renda variável. Quem vende no pânico realiza o prejuízo.'],
+};
+function degrausMeta() {
+  var s = S,
+    ex = monthlyExp(),
+    d = s.done || {};
+  return [
+    { id: 'pat50', t: META_TXT.pat50[0], d: META_TXT.pat50[1] + fmtK(netWorth()) + '.', done: !!d.pat50 || netWorth() >= 50000 },
+    { id: 'conta', t: META_TXT.conta[0], d: META_TXT.conta[1] + fmt(rendaPassiva()) + ' de ' + fmt(ex * 0.1) + '.', done: !!d.conta || (ex > 0 && rendaPassiva() >= ex * 0.1) },
+    { id: 'semRot', t: META_TXT.semRot[0], d: META_TXT.semRot[1] + Math.min(12, s.mesesSemRot || 0) + ' de 12 meses.', done: !!d.semRot || (s.mesesSemRot || 0) >= 12 },
+    { id: 'crise', t: META_TXT.crise[0], d: META_TXT.crise[1], done: !!d.crise || (s.crises || []).some(function (c) { return c.escolha === 'segurar'; }) },
+  ];
+}
+/* virada do mês: conta os meses seguidos sem juros do rotativo */
+function metasMes(pagouRotativo) {
+  S.mesesSemRot = pagouRotativo ? 0 : (S.mesesSemRot || 0) + 1;
+}
+
+/* ---------- títulos ---------- */
+var TITULOS = [
+  { id: 'paciente', e: '🧘', n: 'Investidor paciente', f: 'Chegou longe vendendo pouco.', ok: function (s) { return (s.stats.vendas || 0) <= RK_PAC_VENDAS && (s.won || s.over); } },
+  { id: 'semRotativo', e: '💳', n: 'Nunca usou o rotativo', f: 'Nem um real de juros do cartão na vida toda.', ok: function (s) { return !s.usouRotativo && s.month >= 24; } },
+  { id: 'renda45', e: '🌴', n: 'Viveu de renda aos 45', f: 'Liberdade financeira antes dos 46 anos.', ok: function (s) { return !!s.rendaMonth && s.rendaAge <= 45; } },
+  { id: 'crise', e: '🪨', n: 'Segurou na crise', f: 'A bolsa despencou e você não vendeu.', ok: function (s) { return (s.crises || []).some(function (c) { return c.escolha === 'segurar'; }); } },
+  { id: 'casa30', e: '🏡', n: 'Casa antes dos 30', f: 'A casa própria chegou cedo.', ok: function (s) { return !!s.houseMonth && s.houseAge < 30; } },
+  { id: 'aporte', e: '🔁', n: 'Pagou-se primeiro', f: 'Aporte automático ligado por 5 anos ou mais.', ok: function (s) { return (s.aporteMeses || 0) >= 60; } },
+  { id: 'dividendos', e: '💸', n: 'Vive de dividendos', f: 'Recebeu mais de R$ 100 mil em proventos.', ok: function (s) { return (s.stats.div || 0) >= 100000; } },
+];
+function titulos() {
+  if (!S) return [];
+  return TITULOS.filter(function (t) {
+    try {
+      return t.ok(S);
+    } catch (e) {
+      return false;
+    }
+  });
+}
+/* o título que vai para o ranking: o primeiro da lista que o jogador tem */
+function tituloPrincipal() {
+  var t = titulos()[0];
+  return t ? t.e + ' ' + t.n : '';
+}
+function titulosHtml() {
+  var l = titulos();
+  if (!l.length) return '';
+  return (
+    '<div class="card" style="margin:10px 0 0"><div class="lbl" style="margin:0 0 6px"><span>Títulos desta vida</span></div>' +
+    l.map(function (t) {
+      return '<div class="kv"><span>' + t.e + ' ' + t.n + '</span><b class="muted sm" style="font-weight:400">' + t.f + '</b></div>';
+    }).join('') +
+    '</div>'
+  );
+}
+
+/* ---------- crises marcadas ---------- */
+var CRISE_TXT = {
+  titulo: 'Crise na bolsa!',
+  corpo: function (q) {
+    return 'Uma crise derrubou a bolsa: suas ações, ETFs, FIIs e cripto caíram cerca de ' + Math.round(q * 100) + '% neste mês. As manchetes falam em pânico. O que você faz?';
+  },
+  vender: 'Vender tudo de renda variável',
+  segurar: 'Segurar e esperar',
+  lembrete: function (c, agora) {
+    var x = agora / c.ref - 1;
+    return (
+      'Lembra da crise de ' + c.ano + '? Você ' + (c.escolha === 'vender' ? 'vendeu no fundo do poço' : 'segurou') +
+      '. Desde então, o índice da bolsa (IBVX11) ' + (x >= 0 ? 'subiu ' : 'caiu ') + Math.round(Math.abs(x) * 100) + '%. ' +
+      (c.escolha === 'vender'
+        ? x > 0 ? 'Quem segurou recuperou a queda e mais um pouco.' : 'Dessa vez, vender poupou você de perder mais.'
+        : x > 0 ? 'A paciência pagou.' : 'A recuperação ainda não veio; às vezes demora.')
+    );
+  },
+};
+var CRISE_PROB = 0.01, // por mês, com renda variável na carteira
+  CRISE_INTERVALO = 96; // no máximo uma a cada 8 anos
+function temRendaVariavel() {
+  for (var id in S.port) {
+    var k = irClasse(ASSET[id]);
+    if (k === 'acao' || k === 'etf' || k === 'fii' || k === 'cripto' || id === 'fac' || id === 'fmm') return true;
+  }
+  return false;
+}
+/* chamada por tick antes do mercado: sorteia uma crise e devolve a queda do mercado (ou 0) */
+function crisePode() {
+  var s = S,
+    ult = (s.crises || []).reduce(function (a, c) { return Math.max(a, c.m); }, -999);
+  if (s.month - ult < CRISE_INTERVALO || s.month < 24 || pv() < 3000 || !temRendaVariavel() || !chance(CRISE_PROB)) return 0;
+  return rnd(0.25, 0.35);
+}
+function criseMes(q) {
+  var s = S;
+  ASSETS.forEach(function (a) {
+    var k = irClasse(a),
+      f = k === 'acao' || k === 'etf' ? a.beta || 1 : k === 'fii' ? 0.5 : k === 'cripto' ? 1.4 : a.id === 'fac' ? 1 : a.id === 'fmm' ? 0.4 : 0;
+    if (!f || a.id === 'dolr' || a.id === 'ouro') return;
+    var r = Math.max(-0.6, -q * f);
+    s.prices[a.id] *= 1 + r;
+    var hs = s.hist[a.id];
+    if (hs && hs.length) hs[hs.length - 1] = s.prices[a.id];
+  });
+  // o mercado se recupera aos poucos nos 3 anos seguintes
+  s.recup = { left: 36, mu: Math.pow(1 / (1 - q), 1 / 36) - 1 };
+  s.crises = s.crises || [];
+  s.crises.push({ m: s.month, ano: age(), q: q, escolha: null, ref: s.prices.ibvx, ano2: Math.floor(s.month / 12) });
+  s.whatHappened.push('📉 Crise: a bolsa despencou cerca de ' + Math.round(q * 100) + '%');
+  s.auto = 0; // para o avanço automático: a decisão é do jogador
+  modalQ.push({ type: 'crise', i: s.crises.length - 1 });
+}
+/* parte da recuperação a somar ao mercado do mês (market) */
+function criseRecup() {
+  var r = S.recup;
+  if (!r || r.left <= 0) return 0;
+  r.left--;
+  return r.mu;
+}
+/* virada do mês: o lembrete 3 anos depois de cada crise */
+function criseLembrar() {
+  (S.crises || []).forEach(function (c, i) {
+    if (!c.lembrou && c.escolha && S.month - c.m >= 36) {
+      c.lembrou = true;
+      modalQ.push({ type: 'crise_fim', i: i });
+    }
+  });
+}
+function criseEscolher(escolha) {
+  var c = S.crises[cur.i];
+  c.escolha = escolha;
+  // ano da crise em idade do jogador, para o texto
+  c.ano = 'quando você tinha ' + c.ano + ' anos';
+  if (escolha === 'vender') {
+    var tot = 0;
+    Object.keys(S.port).forEach(function (id) {
+      var k = irClasse(ASSET[id]);
+      if (k === 'acao' || k === 'etf' || k === 'fii' || k === 'cripto' || id === 'fac' || id === 'fmm') {
+        var r = venderPosicao(id, hv(id));
+        S.cash += r.liq;
+        tot += r.liq;
+      }
+    });
+    addLog('📉 Vendeu a renda variável na crise: ' + fmt(tot) + ' voltaram para o caixa.');
+  } else addLog('🪨 Segurou a carteira na crise.');
+  closeModal();
+}
+function criseHtml(m) {
+  var c = S.crises[m.i];
+  if (m.type === 'crise')
+    return (
+      '<div class="em">📉</div><h2>' + CRISE_TXT.titulo + '</h2><p>' + CRISE_TXT.corpo(c.q) + '</p>' +
+      '<div class="stack"><button class="btn center" data-act="crise_vender">' + CRISE_TXT.vender + '</button>' +
+      '<button class="btn primary center" data-act="crise_segurar">' + CRISE_TXT.segurar + '</button></div>'
+    );
+  return (
+    '<div class="em">🗓️</div><h2>3 anos depois da crise</h2><p>' + CRISE_TXT.lembrete(c, S.prices.ibvx) + '</p>' +
+    '<div class="stack"><button class="btn primary center" data-act="close">Continuar</button></div>'
+  );
+}
+/* ==========================================================================
+ * 50 · DESAFIOS SEMANAIS DA VIAGEM NO TEMPO
+ * --------------------------------------------------------------------------
+ * Toda semana (segunda a domingo, horário de Brasília) há um desafio com período, dinheiro e regra
+ * iguais para todos. Quem termina pode entrar no ranking da semana (com a conta Google), ordenado
+ * pela rentabilidade sobre o total aportado. Tabela e regras do banco: docs/supabase-desafios.sql.
+ * O desafio da semana é DESAFIOS[semana % DESAFIOS.length]; semana 0 começou em 05/01/2026.
+ * Regras: 'sem_venda' (não pode vender nada até o fim) ou 'livre'.
+ * Os enunciados ficam aqui para a Parte B do relatório refinar (e servem de post no Instagram).
+ * ========================================================================== */
+
+var DESAFIOS = [
+  { id: 'covid', t: 'Março de 2020: chegue ao fim do ano sem vender', d0: '2020-02-03', d1: '2020-12-30', ap: 1000, ini: 10000, regra: 'sem_venda' },
+  { id: 'joesley', t: 'Joesley Day: monte a carteira antes da bomba e segure até o fim do ano', d0: '2017-05-02', d1: '2017-12-28', ap: 500, ini: 10000, regra: 'sem_venda' },
+  { id: 'eleicao18', t: 'Eleição de 2018: quem rende mais no ano mais tenso?', d0: '2018-01-02', d1: '2018-12-28', ap: 1000, ini: 5000, regra: 'livre' },
+  { id: 'crise08', t: 'Crise de 2008: atravesse a quebra do Lehman sem vender', d0: '2008-06-02', d1: '2009-06-30', ap: 1000, ini: 10000, regra: 'sem_venda' },
+  { id: 'juros21', t: 'Selic de 2% a 13,75%: ganhe da subida dos juros', d0: '2021-01-04', d1: '2022-12-29', ap: 1000, ini: 0, regra: 'livre' },
+  { id: 'recessao15', t: 'Recessão de 2015: dois anos de crise sem vender nada', d0: '2015-01-02', d1: '2016-12-29', ap: 500, ini: 5000, regra: 'sem_venda' },
+  { id: 'eleicao22', t: 'Eleição de 2022: um semestre de sobe e desce', d0: '2022-07-01', d1: '2022-12-29', ap: 1000, ini: 10000, regra: 'livre' },
+  { id: 'alta19', t: '2019, o ano da bolsa: quanto você consegue render?', d0: '2019-01-02', d1: '2019-12-30', ap: 1000, ini: 10000, regra: 'livre' },
+];
+var DSF_INICIO = Date.UTC(2026, 0, 5, 3); // segunda-feira, 05/01/2026, 0h em Brasília
+function desafioSemana(agora) {
+  return Math.floor(((agora || Date.now()) - DSF_INICIO) / (7 * 864e5));
+}
+function desafioDaSemana(agora) {
+  var w = desafioSemana(agora),
+    D = DESAFIOS[((w % DESAFIOS.length) + DESAFIOS.length) % DESAFIOS.length];
+  return { id: D.id, t: D.t, d0: D.d0, d1: D.d1, ap: D.ap, ini: D.ini, regra: D.regra, semana: w };
+}
+var DSF = { rows: null, loading: false, err: '' };
+function desafioRegraTxt(r) {
+  return r === 'sem_venda' ? 'Regra: não pode vender nada até o fim.' : 'Regra: vale tudo. Ganha quem render mais.';
+}
+function desafioCartao() {
+  var D = desafioDaSemana();
+  return (
+    '<div class="card dsf-card"><div class="lbl" style="margin:0 0 4px"><span>🗓️ Desafio da semana</span></div>' +
+    '<p style="margin:0 0 4px"><b>' + esc(D.t) + '</b></p>' +
+    '<p class="muted sm" style="margin:0 0 8px">' + D.d0.split('-').reverse().join('/') + ' a ' + D.d1.split('-').reverse().join('/') +
+    ' · começa com ' + fmt(D.ini) + ' e ' + fmt(D.ap) + ' por mês. ' + desafioRegraTxt(D.regra) + '</p>' +
+    '<div class="stack"><button class="btn gold center" data-act="dsf_start"' + (HD.busy ? ' disabled' : '') + '>Aceitar o desafio</button>' +
+    '<button class="btn center sm" data-act="dsf_rank">🏆 Ranking da semana</button></div></div>'
+  );
+}
+function desafioFimHtml(H, pat) {
+  if (!H.desafio || H.i < H.n) return '';
+  var r = H.inv > 0 ? pat / H.inv - 1 : 0,
+    D = desafioDaSemana(),
+    mesmaSemana = H.desafio.semana === D.semana;
+  H.desafio.res = r;
+  return (
+    '<div class="card" style="margin:10px 0 0"><div class="lbl" style="margin:0 0 4px"><span>🗓️ Desafio da semana</span></div>' +
+    kvr('Sua rentabilidade', pct(r), r >= 0 ? 'up' : 'dn') +
+    (H.desafio.enviado
+      ? '<p class="up sm" style="margin:6px 0 0">Resultado enviado ao ranking da semana.</p>'
+      : !mesmaSemana
+      ? '<p class="muted sm" style="margin:6px 0 0">Este desafio era de outra semana e não entra mais no ranking.</p>'
+      : !useSB()
+      ? ''
+      : !authLogged()
+      ? '<p class="muted sm" style="margin:6px 0 4px">O ranking do desafio é do app, com a conta Google.</p>' +
+        (IS_APP ? '<button class="btn center" data-act="google_login" style="background:#4285F4;color:#fff;border-color:#2a5bb0">🔑 Entrar com Google</button>' : '')
+      : '<button class="btn primary center" style="width:100%;margin-top:6px" data-act="dsf_send">Enviar ao ranking da semana</button>') +
+    '<button class="btn center sm" style="width:100%;margin-top:6px" data-act="dsf_rank">🏆 Ver ranking da semana</button></div>'
+  );
+}
+function desafioAct(a) {
+  if (a === 'dsf_start') {
+    var D = desafioDaSemana();
+    hStart(D);
+  } else if (a === 'dsf_send') desafioEnviar();
+  else if (a === 'dsf_rank') {
+    cur = { type: 'dsf_rank', prev: cur };
+    drawModal();
+    desafioCarregar();
+  }
+}
+function desafioEnviar() {
+  var H = hGet();
+  if (!H || !H.desafio || H.desafio.enviado || H.desafio.res == null) return;
+  var nick = (lsGet(NICK) || (S && S.nick) || '').trim();
+  if (nick.length < 2) nick = 'Jogador';
+  sbAuth('desafio_runs', {
+    method: 'POST',
+    prefer: 'return=minimal',
+    body: { semana: H.desafio.semana, desafio: H.desafio.id, device_id: deviceId(), nick: nick.slice(0, 16), resultado: Math.round(H.desafio.res * 10000) / 10000 },
+  }).then(
+    function () {
+      H.desafio.enviado = true;
+      hPut(H);
+      toast('Resultado enviado ao ranking da semana!');
+      drawModal();
+    },
+    function () {
+      toast('Não deu para enviar agora. Tente de novo.');
+    }
+  );
+}
+function desafioCarregar() {
+  var D = desafioDaSemana();
+  DSF.loading = true;
+  DSF.err = '';
+  sb('desafio_ranking?select=nick,resultado,device_id&semana=eq.' + D.semana + '&order=resultado.desc&limit=20').then(
+    function (r) {
+      DSF.rows = r || [];
+      DSF.loading = false;
+      if (cur && cur.type === 'dsf_rank') drawModal();
+    },
+    function () {
+      DSF.loading = false;
+      DSF.err = 'Não deu para carregar o ranking agora.';
+      if (cur && cur.type === 'dsf_rank') drawModal();
+    }
+  );
+}
+function desafioRankHtml() {
+  var D = desafioDaSemana(),
+    me = deviceId(),
+    h = '<div class="em">🗓️</div><p class="muted sm">Ranking da semana</p><h2>' + esc(D.t) + '</h2>';
+  if (DSF.loading) h += '<p class="muted">Carregando…</p>';
+  else if (DSF.err) h += '<p class="dn">' + esc(DSF.err) + '</p>';
+  else if (!DSF.rows || !DSF.rows.length) h += '<p class="muted">Ninguém terminou o desafio desta semana ainda. Seja o primeiro!</p>';
+  else
+    h +=
+      '<div class="card">' +
+      DSF.rows.map(function (r, i) {
+        return kvr((i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1 + 'º') + ' ' + esc(r.nick) + (r.device_id === me ? ' (você)' : ''), pct(+r.resultado), +r.resultado >= 0 ? 'up' : 'dn');
+      }).join('') +
+      '</div>';
+  return h + '<div class="stack"><button class="btn center" data-act="close">Fechar</button></div>';
+}
+/* ==========================================================================
+ * 51 · LOGIN NO FIM DA ENERGIA, COM +1 ANO DE BÔNUS (teste A/B)
+ * --------------------------------------------------------------------------
+ * Metade dos aparelhos (grupo "entrada") vê o pedido de login antes da primeira partida, como antes
+ * (loginScreen, 24-auth-login.js). A outra metade (grupo "energia") entra direto no jogo e só vê a
+ * oferta quando a energia zera pela primeira vez: "Entre com o Google e ganhe +1 ano de energia".
+ * Quem recusa vê a janela comum de energia (que mantém um botão para aceitar depois) e recebe no
+ * máximo mais dois lembretes, em marcos: o primeiro degrau grande (R$ 50 mil) e o primeiro aniversário
+ * depois da recusa.
+ * O bônus vale uma vez por conta E por aparelho: o banco guarda os dois (docs/supabase-login-bonus.sql,
+ * rpc login_bonus_pegar) e o aparelho também (localStorage vidagrana-bonus-login).
+ * Ranking, Bolsa de verdade e modo professor continuam pedindo login na hora do uso.
+ * Medição (43-medicao.js): login_grupo · login_oferta · login_bonus. Compare no Supabase a criação de
+ * conta, a volta no dia 1 e no dia 7 e os meses jogados no 1º dia entre os dois grupos.
+ * ========================================================================== */
+
+/* chaves como literais nas funções: o arquivo 23 desenha a tela inicial (e chama loginPedir →
+ * loginGrupo) antes de este arquivo executar, quando as var daqui ainda estão vazias */
+var LOGIN_BONUS_MESES = 12;
+/* textos (a Parte B do relatório pode refinar) */
+var LOGIN_TXT = {
+  titulo: 'Ganhe +1 ano de energia',
+  bonus: 'Entre com a sua conta Google e ganhe 12 meses de energia agora, uma vez só.',
+  nuvem: 'Sua vida fica salva na nuvem, em qualquer aparelho.',
+  sim: '🔑 Entrar com Google e ganhar +1 ano',
+  nao: 'Agora não',
+  lembrete: 'Lembrete: entrando com o Google, você ganha +1 ano de energia e guarda a sua vida na nuvem.',
+  depois: '🔑 Entrar com Google: +1 ano de energia',
+};
+function loginGrupo() {
+  var g = lsGet('vidagrana-ab-login');
+  if (g === 'entrada' || g === 'energia') return g;
+  // quem já jogava (tem partida ou já escolheu convidado) continua como antes
+  var antigo = !!(lsGet('vidagrana-convidado') || load());
+  g = antigo ? 'entrada' : parseInt(String(deviceId()).slice(-1), 16) % 2 ? 'energia' : 'entrada';
+  try {
+    localStorage.setItem('vidagrana-ab-login', g);
+  } catch (e) {}
+  setTimeout(function () {
+    try {
+      medir('login_grupo', { g: g, antigo: antigo }); // depois: a medição (43) ainda não carregou na 1ª tela
+    } catch (e) {}
+  }, 0);
+  return g;
+}
+function loginBonusDisponivel() {
+  return IS_APP && useSB() && !authLogged() && loginGrupo() === 'energia' && !lsGet('vidagrana-bonus-login');
+}
+function loginOfertas() {
+  return +(lsGet('vidagrana-login-ofertas') || 0);
+}
+function loginOfertaAbrir(de) {
+  if (!loginBonusDisponivel()) return false;
+  try {
+    localStorage.setItem('vidagrana-login-ofertas', String(loginOfertas() + 1));
+  } catch (e) {}
+  try {
+    medir('login_oferta', { de: de, n: loginOfertas() });
+  } catch (e) {}
+  modalQ.push({ type: 'login_oferta', de: de });
+  return true;
+}
+/* energia zerou: a primeira vez, a oferta no lugar da janela comum */
+function loginNaEnergia() {
+  if (loginOfertas() > 0 || !loginBonusDisponivel()) return false;
+  if (S) S.loginRecusaIdade = age();
+  return loginOfertaAbrir('energia');
+}
+/* virada do mês: os dois lembretes, nos marcos (o degrau de R$ 50 mil e o aniversário seguinte) */
+function loginLembrarMes() {
+  if (!S || !loginBonusDisponivel() || loginOfertas() < 1 || loginOfertas() >= 3) return;
+  var marco = (S.done && S.done.pat50 && !S.loginLembrouPat) || (S.loginRecusaIdade != null && age() > S.loginRecusaIdade && !S.loginLembrouAniv);
+  if (!marco) return;
+  if (S.done && S.done.pat50 && !S.loginLembrouPat) S.loginLembrouPat = true;
+  else S.loginLembrouAniv = true;
+  loginOfertaAbrir('lembrete');
+}
+function loginOfertaHtml(m) {
+  return (
+    '<div class="em">🎁</div><h2>' + LOGIN_TXT.titulo + '</h2>' +
+    (m.de === 'lembrete' ? '<p>' + LOGIN_TXT.lembrete + '</p>' : '<p>' + LOGIN_TXT.bonus + '</p><p class="muted sm">' + LOGIN_TXT.nuvem + '</p>') +
+    '<div class="stack"><button class="btn primary center" data-act="login_bonus_sim">' + LOGIN_TXT.sim + '</button>' +
+    '<button class="btn center" data-act="login_bonus_nao">' + LOGIN_TXT.nao + '</button></div>'
+  );
+}
+function loginOfertaAct(a) {
+  if (a === 'login_bonus_sim') {
+    closeModal();
+    googleSignIn();
+  } else {
+    var de = cur && cur.de;
+    closeModal();
+    // recusou na energia: mostra a janela comum (anúncio, lição, voltar amanhã)
+    if (de === 'energia' && energiaCarga() <= 0) energiaAcabou(true);
+  }
+}
+/* chamado quando uma conta acaba de entrar (24-auth-login.js) */
+function loginBonusTentar() {
+  if (!IS_APP || !useSB() || lsGet('vidagrana-bonus-login') || loginGrupo() !== 'energia') return;
+  sbAuth('rpc/login_bonus_pegar', { method: 'POST', prefer: 'return=representation', body: { p_device: deviceId() } }).then(
+    function (ok) {
+      try {
+        localStorage.setItem('vidagrana-bonus-login', ok === true ? 'ganhou' : 'ja-usado');
+      } catch (e) {}
+      if (ok === true) {
+        energiaSomar(LOGIN_BONUS_MESES);
+        try {
+          medir('login_bonus');
+        } catch (e) {}
+        toast('🎁 +1 ano de energia! Bom jogo.', 4000);
+        if (S) refresh();
+      }
+    },
+    function () {}
+  );
 }
 })();
 </script>
