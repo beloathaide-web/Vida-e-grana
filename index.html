@@ -259,6 +259,29 @@ h3 {
 .bar.dark i {
   background: var(--brand);
 }
+/* chama da sequência, ao lado do menu (52-sequencia.js) */
+.seq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 8px 0 auto;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.seq-chip.off span {
+  filter: grayscale(1);
+  opacity: 0.65;
+}
+:root[data-visual='pixel'] .seq-chip {
+  border-radius: 8px;
+}
 /* CONTEÚDO: cartões, missão, botões, chips e lista de gastos */
 
 /* conteúdo */
@@ -961,6 +984,68 @@ main {
   font-size: 11px;
   opacity: 0.75;
   font-weight: 400;
+}
+/* dias investindo (52-sequencia.js): os 7 quadrinhos e a lista do que conta */
+.seq-tri {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin: 14px 0 10px;
+}
+.seq-d {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.seq-d b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  font-size: 18px;
+}
+.seq-d.ok b {
+  background: color-mix(in srgb, var(--gold) 30%, transparent);
+  border-color: var(--gold);
+}
+.seq-d.hoje b {
+  border-style: dashed;
+  border-color: currentColor;
+}
+.seq-d small {
+  min-height: 15px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--brand);
+}
+.seq-l {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.seq-sem {
+  display: block;
+  width: 100%;
+  padding: 12px 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+}
+.seq-garrafa {
+  height: 80px;
+  image-rendering: pixelated;
 }
 /* INÍCIO E COMPLEMENTOS: tela inicial e componentes das outras telas */
 
@@ -6053,6 +6138,7 @@ var EV = [
           s.job = null;
           s.cash += sal;
           s.searching = true;
+          vagaOferecer(); // 53-anuncios-opcionais.js
           return 'Rescisão de ' + fmt(sal) + '.';
         },
       },
@@ -8457,6 +8543,7 @@ function checkMissions() {
   missions().forEach(function (m) {
     if (m.done && !S.done[m.id]) {
       S.done[m.id] = true;
+      if (S.month > 0 && missaoPremiar(m)) return; // com prêmio, a janela substitui o aviso (53)
       if (S.month > 0 || m.id !== 'phone' || !DIFFS[S.key].phone)
         toast('✅ Missão cumprida: ' + m.t);
     }
@@ -8885,6 +8972,8 @@ function act(a, d, inModal) {
       try {
         VGNative.setReminder(lr.rem >= 0, Math.max(lr.rem, 0), 0);
       } catch (e) {}
+      medir('lembrete', { h: lr.rem, de: 'aula' });
+      avisoAtualizar();
       toast(lr.rem >= 0 ? 'Lembrete diário às ' + lr.rem + 'h.' : 'Lembrete desligado.');
       drawModal();
       break;
@@ -9643,6 +9732,7 @@ function act(a, d, inModal) {
       S.debt -= pay;
       if (S.debt < 0.5) S.debt = 0;
       toast('Você pagou ' + fmt(pay) + ' da dívida.');
+      seqMarcar('divida');
       refresh();
       break;
     case 'cancelrec':
@@ -9732,6 +9822,7 @@ function act(a, d, inModal) {
         S.neg = false;
         toast('Atrasados quitados. Nome limpo!');
       } else toast('Pagou ' + fmt(pa) + ' dos atrasados.');
+      seqMarcar('divida');
       drawModal();
       break;
     case 'reneg':
@@ -9756,6 +9847,7 @@ function act(a, d, inModal) {
         }
         S.cash -= vv;
         addLog('🤝 Quitou as dívidas à vista com 30% de desconto.');
+        seqMarcar('divida');
       } else {
         var o = renegOpts()[ri];
         S.inst.push({ name: 'Acordo de renegociação', amt: o.p, left: o.n, total: o.T });
@@ -9832,6 +9924,17 @@ function act(a, d, inModal) {
     case 'ap_auto_pct':
     case 'ap_auto_dest':
       aporteAct(a, d);
+      break;
+    case 'ad_vaga':
+    case 'ad_missao':
+    case 'ad_crise':
+      anuncioAct(a);
+      break;
+    case 'seq_abrir':
+    case 'seq_investir':
+    case 'seq_vestir':
+    case 'seq_avisar':
+      seqAct(a);
       break;
     case 'login_bonus_sim':
     case 'login_bonus_nao':
@@ -10044,7 +10147,10 @@ function doTrade() {
     toast('Digite um valor.');
     return;
   }
-  if (executarOrdem(m.id, m.mode, amt)) closeModal();
+  if (executarOrdem(m.id, m.mode, amt)) {
+    if (m.mode === 'buy') seqMarcar('investiu'); // 52-sequencia.js
+    closeModal();
+  }
 }
 /* compra (mode 'buy') ou venda de `amt` reais de um ativo. Usada pela janela de negociação, pelo aporte
  * automático e pelos testes. Devolve false se a ordem não pôde ser feita (e avisa com um toast). */
@@ -11001,6 +11107,7 @@ function doAmort() {
     );
   unlock('amortizacao');
   toast('Amortizou ' + fmt(x) + '. Juros evitados: ~' + fmt(r.save));
+  seqMarcar('divida');
   closeModal();
 }
 function sellProp() {
@@ -11161,6 +11268,10 @@ function flush() {
   if (cur || !modalQ.length) return;
   cur = modalQ.shift();
   drawModal();
+  if (cur && cur.type === 'seq_festa') {
+    animar(document.querySelector('.sheet .em'), 'fx-chama'); // 47-sons-e-animacoes.js
+    sfx('sequencia');
+  }
 }
 function closeModal() {
   cur = null;
@@ -11623,6 +11734,14 @@ function modalHTML(m) {
       '</p><div class="stack"><button class="btn primary center" data-act="lesson_ok">Entendi</button></div>';
   } else if (m.type === 'energia') {
     h = energiaModalHtml();
+  } else if (m.type === 'indica') {
+    h = vagaHtml();
+  } else if (m.type === 'missao_ok') {
+    h = missaoHtml(m);
+  } else if (m.type === 'seq') {
+    h = seqHtml();
+  } else if (m.type === 'seq_festa') {
+    h = seqFestaHtml(m);
   } else if (m.type === 'planos') {
     h = planosModalHtml();
   } else if (m.type === 'info') {
@@ -15623,6 +15742,7 @@ function lGet() {
   o.streak = o.streak || 0;
   o.best = o.best || 0;
   if (o.rem == null) o.rem = -1;
+  if (o.seqUlt == null) o.seqUlt = o.last || ''; // antes de 22/12/2026 só a aula contava para a sequência
   return o;
 }
 function lPut(o) {
@@ -15648,7 +15768,7 @@ function ontem() {
   return dstr(d);
 }
 function lStreak(o) {
-  return o.last === hoje() || o.last === ontem() ? o.streak : 0;
+  return o.seqUlt === hoje() || o.seqUlt === ontem() ? o.streak : 0;
 }
 function lNextId(o) {
   for (var i = 0; i < LIC.length; i++) if (o.done.indexOf(LIC[i].id) < 0) return LIC[i].id;
@@ -15668,7 +15788,7 @@ function lRemChips(o) {
     [21, '21h'],
   ];
   return (
-    '<p class="muted sm" style="margin:14px 0 6px">🔔 Lembrete diário da lição</p><div class="chips">' +
+    '<p class="muted sm" style="margin:14px 0 6px">🔔 Lembrete diário</p><div class="chips">' +
     hs
       .map(function (h) {
         return (
@@ -15709,10 +15829,10 @@ function lFinish() {
     if (novaAula) o.done.push(x.id);
     medir('aula_fim', { id: x.id, nova: novaAula });
     if (primeira) {
-      o.streak = (o.last === ontem() ? o.streak : 0) + 1;
       o.last = hoje();
-      o.best = Math.max(o.best, o.streak);
-      cur.seqNova = true; // 47-sons-e-animacoes.js: som e chama no fim da aula
+      var seq = seqContar(o, 'aula'); // 52-sequencia.js (null se hoje já contou, ex.: investiu antes)
+      if (seq && (seq.energia || seq.item)) modalQ.push(seqFesta(seq)); // o prêmio aparece ao fechar a aula
+      cur.seqNova = !!seq; // 47-sons-e-animacoes.js: som e chama no fim da aula
       // +2 de humor na partida: na que está aberta, ou na salva
       if (S && !S.over) {
         S.happy = Math.min(100, (S.happy || 60) + 2);
@@ -16050,14 +16170,7 @@ function planoGerenciavel() {
 }
 
 function energiaVerAnuncio() {
-  if (!anuncioDisponivel() || window._adBusy) return;
-  window._adBusy = true;
-  try {
-    VGNative.showRewardedAd();
-  } catch (x) {
-    window._adBusy = false;
-    toast('Não deu para abrir o anúncio agora. Tente de novo daqui a pouco.');
-  }
+  anuncioVer('energia'); // 53-anuncios-opcionais.js
 }
 
 /* abre a janela com os dois planos (do fim da energia ou da tela inicial) */
@@ -16121,11 +16234,7 @@ window.vgAdResult = function (json) {
   var r;
   try { r = JSON.parse(json); } catch (x) { r = null; }
   if (r && r.rewarded) {
-    medir('anuncio');
-    energiaSomar(ENERGIA_ANUNCIO);
-    toast('⚡ +' + ENERGIA_ANUNCIO + ' meses de energia!');
-    if (cur && cur.type === 'energia') closeModal();
-    else refresh();
+    anuncioGanhou(); // entrega o prêmio de onde o anúncio foi pedido (53-anuncios-opcionais.js)
   } else if (!r || r.error !== 'cancelled') {
     toast('O anúncio não carregou. Tente de novo daqui a pouco.');
   }
@@ -16181,12 +16290,17 @@ function energiaModalHtml() {
       ? '<button class="btn gold center" data-act="energia_plano">💎 Jogo ilimitado<br><small>a partir de ' +
         PLANOS[0].price + ' por mês</small></button>'
       : '') +
+    (avisoOferecer()
+      ? '<button class="btn center" data-act="seq_avisar">🔔 Me avise amanhã<br><small>quando sua energia voltar</small></button>'
+      : '') +
     (licao
       ? '<button class="btn center" data-act="licao">📖 Fazer a lição do dia<br><small>+1 mês</small></button>'
       : '') +
     (loginBonusDisponivel() ? '<button class="btn center" data-act="login_bonus_sim">' + LOGIN_TXT.depois + '</button>' : '') +
-    '<button class="btn center" data-act="close">Voltar amanhã</button></div>' +
-    '<p class="muted sm">Amanhã a energia volta para ' + ENERGIA_DIA + ' meses.</p>'
+    (avisoOferecer()
+      ? '</div><button class="seq-sem" data-act="close">Voltar amanhã sem aviso</button>'
+      : '<button class="btn center" data-act="close">Voltar amanhã</button></div>') +
+    '<p class="muted sm">Amanhã a energia volta para ' + ENERGIA_DIA + ' meses' + (avisoLigado() ? ', e eu te aviso às ' + lGet().rem + 'h' : '') + '.</p>'
   );
 }
 
@@ -16511,7 +16625,9 @@ function header() {
     age() +
     ' anos</b> <span class="muted">· <span class="top-mes">' +
     MESES[s.month % 12] +
-    '</span></span></span></div><button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
+    '</span></span></span></div>' +
+    seqChip() +
+    '<button class="icon" data-act="menu" aria-label="Menu">⋯</button></div>' +
     '<div class="stats"><div class="stat"><span>💵 Caixa</span><b>' +
     fmtS(s.cash) +
     '</b></div><div class="stat"><span>📈 Investido</span><b>' +
@@ -17116,6 +17232,7 @@ function render() {
       })
       .join('') +
     '</nav></footer>';
+  avisoAgendar(); // 52-sequencia.js: textos da notificação de amanhã
   fxDepoisDoRender(); // 47-sons-e-animacoes.js: caixa que subiu conta e solta moedas
   save();
 }
@@ -17210,6 +17327,10 @@ window.__vgBack = function () {
     'reset_conf',
     'dsf_rank',
     'crise_fim',
+    'seq',
+    'seq_festa',
+    'indica',
+    'missao_ok',
   ];
   if (cur) {
     if (cur.type === 'submit') {
@@ -17354,6 +17475,8 @@ if (typeof window !== 'undefined' && window.__TEST__) {
     guiaImg: guiaImg,
     conviteTexto: conviteTexto,
     premioDoBau: premioDoBau,
+    premioLiberado: premioLiberado,
+    avisoDados: avisoDados,
     avatarLoad: function () {
       avatarLoad();
       return JSON.parse(JSON.stringify(avSt));
@@ -18057,6 +18180,15 @@ function pxRelogio(b) {
   b.rect(6, 31, 4, 3, '#f5b800'); b.rect(7, 31, 2, 3, '#2a2a38'); b.set(7, 32, '#9fe0ff'); b.set(8, 32, '#5fb0d8');
   b.rect(22, 31, 4, 3, '#f5b800'); b.rect(23, 31, 2, 3, '#2a2a38'); b.set(23, 32, '#9fe0ff'); b.set(24, 32, '#5fb0d8');
 }
+/* garrafa térmica com alça, na mão: prêmio dos 7 dias investindo (genérica de propósito: sem marca) */
+function pxGarrafa(b, skin) {
+  var c = '#2f7d5a', s = '#1f5a40', h = '#5fae88';
+  b.rect(26, 26, 3, 2, '#c9ccdc'); b.rect(26, 27, 3, 1, '#8b90b0');
+  b.rect(25, 28, 5, 11, c); b.rect(29, 28, 1, 11, s); b.rect(26, 29, 1, 8, h);
+  b.rect(25, 31, 5, 1, '#e9a23b'); b.rect(25, 38, 5, 1, '#8b90b0');
+  b.set(30, 30, '#c9ccdc'); b.rect(31, 31, 1, 4, '#c9ccdc'); b.set(30, 35, '#8b90b0'); // alça
+  if (skin) b.rect(24, 34, 2, 2, skin); // os dedos (sem pele: só a garrafa)
+}
 /* bichos no chão do cenário (buffer 64 × 64 de stageBuf): gato laranja e cachorro caramelo */
 function pxGato(s) {
   var c = '#e8862a', d = '#a85a12', l = '#ffd2a0', o = '#3b2414';
@@ -18104,6 +18236,7 @@ function renderChar(cfgObj) {
   if (cfgObj.olh === 2) pxOculosEscuros(b);
   if (cfgObj.cor === 1) pxMochila(b);
   if (cfgObj.cor === 2) pxRelogio(b);
+  if (cfgObj.cor === 3) pxGarrafa(b, skin);
   if (cfgObj.cab === 1) pxBone(b);
   if (cfgObj.cab === 2) pxFone(b);
   if (cfgObj.cab === 3) pxCoroa(b);
@@ -18179,7 +18312,7 @@ function portraitBuf(cfgObj, bgc) {
 var AVATAR_KEY = 'vidagrana-avatar-v1';
 var avSt = { face: 0, skinG: 1, skinT: 1, hair: 0, hairC: 0, top: 0, topC: 0, bottom: 0, bottomC: 0, cab: 0, olh: 0, cor: 0, pet: 0 };
 var avTab = 'skin';
-var avLim = { face: 6, skinG: 3, skinT: 3, hair: 5, hairC: HAIRC.length, top: 3, topC: TOPC.length, bottom: 3, bottomC: BOTC.length, cab: 4, olh: 3, cor: 3, pet: 3 };
+var avLim = { face: 6, skinG: 3, skinT: 3, hair: 5, hairC: HAIRC.length, top: 3, topC: TOPC.length, bottom: 3, bottomC: BOTC.length, cab: 4, olh: 3, cor: 4, pet: 3 };
 var AV_ACC = ['cab', 'olh', 'cor', 'pet']; // acessórios: só valem os que o jogador já ganhou (39-premios.js)
 var $avStage, $avWrap, $avPanel, $avNpcs;
 
@@ -19294,6 +19427,7 @@ function boxMove(dir) {
     unlock('selic');
     addLog('🐷 Guardou ' + fmt(amt) + ' na caixinha ' + b.n + '.');
     toast('Guardou ' + fmt(amt) + ' em ' + b.n);
+    seqMarcar('guardou');
   } else {
     if (amt > b.v + 0.01) {
       toast('A caixinha tem ' + fmt2(b.v) + '.');
@@ -21087,9 +21221,9 @@ function revisaoNext() {
   // a revisão conta para a sequência de dias, como a aula do dia
   var o = lGet();
   if (o.last !== hoje()) {
-    o.streak = (o.last === ontem() ? o.streak : 0) + 1;
     o.last = hoje();
-    o.best = Math.max(o.best || 0, o.streak);
+    var seq = seqContar(o, 'revisao'); // 52-sequencia.js
+    if (seq && (seq.energia || seq.item)) modalQ.push(seqFesta(seq));
     lPut(o);
     m.sequencia = o.streak;
     if (window.VGNative && VGNative.lessonDone) {
@@ -21480,8 +21614,8 @@ function conqListaHtml() {
 /* ==========================================================================
  * 38 · OFENSIVA PROTEGIDA E LIGA SEMANAL
  * --------------------------------------------------------------------------
- * Ofensiva (🔥 dias seguidos fazendo aula): toda semana o jogador ganha 1 escudo (🛡️), ou 2 no Pro.
- * Dá para guardar 1 (3 no Pro). Quando ele passa um ou mais dias sem aula, os escudos cobrem esses dias
+ * Ofensiva (🔥 dias seguidos investindo ou fazendo aula, 52-sequencia.js): toda semana o jogador ganha 1 escudo (🛡️), ou 2 no Pro.
+ * Dá para guardar 1 (3 no Pro). Quando ele passa um ou mais dias parado, os escudos cobrem esses dias
  * sozinhos e a sequência continua. Fica no registro das aulas (lGet): esc = escudos, escSem = semana
  * em que ganhou o último, escUsou = { n: dias cobertos, d: dia } para o aviso.
  *
@@ -21533,11 +21667,11 @@ function ofensivaProteger() {
     o.escSem = sem;
     mudou = true;
   }
-  if (o.last && o.streak > 0 && o.last < ontem()) {
-    var falta = diasEntre(o.last, hoje()) - 1;
+  if (o.seqUlt && o.streak > 0 && o.seqUlt < ontem()) {
+    var falta = diasEntre(o.seqUlt, hoje()) - 1;
     if (falta > 0 && falta <= (o.esc || 0)) {
       o.esc -= falta;
-      o.last = ontem();
+      o.seqUlt = ontem();
       o.escUsou = { n: falta, d: hoje() };
       mudou = true;
       setTimeout(function () {
@@ -21550,7 +21684,7 @@ function ofensivaProteger() {
 }
 function escudosHtml(o) {
   o = o || lGet();
-  return '<span class="escudos" title="Escudos: salvam a sequência num dia sem aula">🛡️ ' + (o.esc || 0) + '</span>';
+  return '<span class="escudos" title="Escudos: salvam a sequência num dia parado">🛡️ ' + (o.esc || 0) + '</span>';
 }
 
 /* ---------- liga ---------- */
@@ -21755,6 +21889,18 @@ function premios() {
     { k: 'cab', v: 3, n: 'Coroa', e: '👑' },
   ];
 }
+/* prêmio que não vem de baú: a garrafa térmica dos 7 dias investindo (52-sequencia.js) */
+function premioGarrafa() {
+  return { k: 'cor', v: 3, n: 'Garrafa térmica', e: '🧉' };
+}
+/* a garrafa sozinha, recortada do desenho do personagem (para a janela do prêmio) */
+function premioGarrafaImg() {
+  var b = new Buf(32, 48),
+    cv = document.createElement('canvas');
+  pxGarrafa(b);
+  avPaint(cv, pxOutline(b), 25, 26, 9, 15);
+  return '<img class="px seq-garrafa" alt="Garrafa térmica" src="' + cv.toDataURL() + '">';
+}
 var PREMIO_LUGAR = { cab: 'Cabeça', olh: 'Olhos', cor: 'Corpo', pet: 'Bicho' };
 
 /* quantos baús já foram abertos (desafios vencidos, em todas as trilhas) */
@@ -21771,6 +21917,8 @@ function premioIndice(k, v) {
   return -1;
 }
 function premioLiberado(k, v) {
+  var g = premioGarrafa();
+  if (k === g.k && v === g.v) return !!lGet().garrafa;
   var i = premioIndice(k, v);
   return i >= 0 && i < premiosGanhos();
 }
@@ -21779,6 +21927,12 @@ function premioDoBau(n) {
   return premios()[n - 1] || null;
 }
 
+function premioGarrafaChip() {
+  var g = premioGarrafa();
+  return premioLiberado(g.k, g.v)
+    ? '<button class="chip' + (avSt[g.k] === g.v ? ' on' : '') + '" data-act="av_set" data-k="' + g.k + '" data-v="' + g.v + '">' + g.e + ' ' + g.n + '</button>'
+    : '<span class="chip premio-fechado" title="Abre com 7 dias seguidos investindo">🔒 ' + g.n + ' <small>7 dias investindo</small></span>';
+}
 function premiosPainelHtml() {
   var ganhos = premiosGanhos(),
     total = premios().length,
@@ -21809,6 +21963,7 @@ function premiosPainelHtml() {
             : '<span class="chip premio-fechado" title="Abre no ' + (i + 1) + 'º baú">🔒 ' + p.n + ' <small>' + (i + 1) + 'º baú</small></span>';
         })
         .join('') +
+      (k === 'cor' ? premioGarrafaChip() : '') +
       '</div></div>';
   });
   return h;
@@ -23504,6 +23659,8 @@ function profAct(a, d) {
  *   anuncio · aporte_auto_on · aporte_auto_off · login_oferta · login_bonus
  * Funil (desde 22/12/2026): login_ok · convidado · personagem · intro_tela · intro_pulou · contas ·
  *   mes_3 · mes_6 · ano_2 · ano_5 · missao · divida · vida_fim · energia_fim · janela_licao
+ * Anúncio (desde 22/12/2026): anuncio {de} · anuncio_oferta {de} · crise {escolha, bento} (53-anuncios-opcionais.js)
+ * Volta (desde 22/12/2026): sequencia · lembrete · aviso_abriu (52-sequencia.js)
  * As contas (volta no dia 1 e no dia 7, funil) estão em docs/supabase-eventos.sql, como consultas prontas.
  * ========================================================================== */
 
@@ -24687,6 +24844,7 @@ function aporteAutoMes(sal, out) {
     if (!executarOrdem(A.dest, 'buy', v, true)) return 0;
     v = antes - S.cash; // ETF: só cotas inteiras, o troco fica no caixa
   }
+  seqMarcar('aporte');
   addLog('🔁 Aporte automático: ' + fmt(v) + ' para ' + APORTE_DEST[A.dest === 'caixinha' || !S.phone ? 'caixinha' : A.dest][1] + '.');
   return v;
 }
@@ -24850,6 +25008,7 @@ function criseMes(q) {
   s.whatHappened.push('📉 Crise: a bolsa despencou cerca de ' + Math.round(q * 100) + '%');
   s.auto = 0; // para o avanço automático: a decisão é do jogador
   modalQ.push({ type: 'crise', i: s.crises.length - 1 });
+  anuncioOferta('crise'); // o Prof. Bento conta 2008 e a Covid (53-anuncios-opcionais.js)
 }
 /* parte da recuperação a somar ao mercado do mês (market) */
 function criseRecup() {
@@ -24870,6 +25029,7 @@ function criseLembrar() {
 function criseEscolher(escolha) {
   var c = S.crises[cur.i];
   c.escolha = escolha;
+  medir('crise', { escolha: escolha, bento: !!cur.bento });
   // ano da crise em idade do jogador, para o texto
   c.ano = 'quando você tinha ' + c.ano + ' anos';
   if (escolha === 'vender') {
@@ -24890,7 +25050,7 @@ function criseHtml(m) {
   var c = S.crises[m.i];
   if (m.type === 'crise')
     return (
-      '<div class="em">📉</div><h2>' + CRISE_TXT.titulo + '</h2><p>' + CRISE_TXT.corpo(c.q) + '</p>' +
+      '<div class="em">📉</div><h2>' + CRISE_TXT.titulo + '</h2><p>' + CRISE_TXT.corpo(c.q) + '</p>' + criseBentoHtml(m) +
       '<div class="stack"><button class="btn center" data-act="crise_vender">' + CRISE_TXT.vender + '</button>' +
       '<button class="btn primary center" data-act="crise_segurar">' + CRISE_TXT.segurar + '</button></div>'
     );
@@ -25148,6 +25308,431 @@ function loginBonusTentar() {
     },
     function () {}
   );
+}
+/* ==========================================================================
+ * 52 · DIAS INVESTINDO (sequência) E AVISO DE AMANHÃ
+ * --------------------------------------------------------------------------
+ * A sequência 🔥 conta DIAS REAIS (não meses do jogo). O dia conta quando o jogador faz uma destas:
+ * investe, guarda numa caixinha, paga dívida, recebe um aporte automático ou faz aula/revisão.
+ * Antes de 22/12/2026 só a aula contava; quem já tinha sequência continua com o mesmo número.
+ *
+ * Fica no registro das aulas (lGet, 20-licao-do-dia.js): streak (dias), best (recorde), seqUlt (último
+ * dia que contou) e garrafa (1 = já ganhou). `last` continua sendo só o último dia de AULA. Os escudos
+ * (38-liga-e-ofensiva.js) cobrem dias parados.
+ *
+ * Prêmios, em ciclos de 7 dias: 2º dia +1 mês de energia, 3º dia +2, 7º dia a garrafa térmica do
+ * personagem (39-premios.js). Quem já tem a garrafa ganha +3 meses no 7º.
+ *
+ * Aviso (só no app): a notificação é do Android, mas os textos são escritos aqui e deixados prontos
+ * com VGNative.avisoPut(json). O Android escolhe na hora: sequência em risco ou "sua energia voltou".
+ * Medição: sequencia {dias, por} · lembrete {h, de} · aviso_abriu {tipo}.
+ * ========================================================================== */
+
+var SEQ_ENERGIA = { 2: 1, 3: 2 };
+var SEQ_ENERGIA_7 = 3;
+var AVISO_HORA = 19;
+
+/* ---------- contar o dia ---------- */
+/* posição no ciclo de 7: dia 8 volta a ser o 1º */
+function seqPos(dias) {
+  return ((dias - 1) % 7) + 1;
+}
+/* o que o dia `dias` dá: { energia: meses, item: true|false } */
+function seqPremio(dias, o) {
+  if (dias >= 7 && !o.garrafa) return { energia: 0, item: true };
+  var p = seqPos(dias);
+  return { energia: premiumAtivo() ? 0 : p === 7 ? SEQ_ENERGIA_7 : SEQ_ENERGIA[p] || 0, item: false };
+}
+/* conta o dia de hoje em `o` (quem chama grava com lPut) e entrega a energia. null = hoje já contou */
+function seqContar(o, por) {
+  if (o.seqUlt === hoje()) return null;
+  o.streak = (o.seqUlt === ontem() ? o.streak : 0) + 1;
+  o.seqUlt = hoje();
+  o.best = Math.max(o.best || 0, o.streak);
+  var p = seqPremio(o.streak, o);
+  if (p.item) o.garrafa = 1;
+  if (p.energia) energiaSomar(p.energia);
+  medir('sequencia', { dias: o.streak, por: por });
+  return { dias: o.streak, energia: p.energia, item: p.item, por: por };
+}
+function seqFesta(r) {
+  return { type: 'seq_festa', dias: r.dias, energia: r.energia, item: r.item, por: r.por };
+}
+/* investiu, guardou, pagou dívida ou recebeu o aporte automático */
+function seqMarcar(por) {
+  var o = ofensivaProteger(),
+    r = seqContar(o, por);
+  if (!r) return;
+  lPut(o);
+  if (window.VGNative && VGNative.lessonDone) {
+    try {
+      VGNative.lessonDone(hoje(), o.streak);
+    } catch (e) {}
+  }
+  if (r.dias > 1) {
+    // logo depois da ação que contou; no aporte automático, espera as janelas do mês
+    if (por === 'aporte') modalQ.push(seqFesta(r));
+    else modalQ.unshift(seqFesta(r));
+  } else
+    setTimeout(function () {
+      toast('🔥 1 dia investindo! ' + seqAmanhaTxt(o), 4200);
+    }, 1800); // depois do aviso da própria compra
+}
+
+/* ---------- telas ---------- */
+function seqDias(n) {
+  return n + (n === 1 ? ' dia' : ' dias');
+}
+function seqMeses(n) {
+  return '+' + n + (n === 1 ? ' mês' : ' meses');
+}
+/* o prêmio de um dia, em palavras ('' quando não tem) */
+function seqPremioTxt(dias, o) {
+  var p = seqPremio(dias, o);
+  return p.item ? 'a garrafa térmica do seu personagem' : p.energia ? seqMeses(p.energia) + ' de energia' : '';
+}
+function seqAmanhaTxt(o) {
+  var t = seqPremioTxt(o.streak + 1, o);
+  return t ? 'Volte amanhã e ganhe ' + t + '.' : 'Volte amanhã para chegar a ' + seqDias(o.streak + 1) + '.';
+}
+function seqChip() {
+  var o = ofensivaProteger(),
+    st = lStreak(o),
+    feito = o.seqUlt === hoje();
+  return (
+    '<button class="seq-chip' + (feito ? '' : ' off') + '" data-act="seq_abrir" aria-label="' +
+    seqDias(st) + ' investindo' + (feito ? '' : ', falta hoje') + '"><span>🔥</span>' + st + '</button>'
+  );
+}
+/* os 7 quadrinhos do ciclo atual */
+function seqTrilhaHtml(o) {
+  var st = lStreak(o),
+    feito = o.seqUlt === hoje(),
+    n = feito ? seqPos(st) : st % 7,
+    base = st - n,
+    h = '<div class="seq-tri">';
+  for (var i = 1; i <= 7; i++) {
+    var ok = i <= n,
+      p = seqPremio(base + i, o),
+      item = i === 7 && (p.item || (ok && o.garrafa && st === 7));
+    h +=
+      '<div class="seq-d' + (ok ? ' ok' : !feito && i === n + 1 ? ' hoje' : '') + '"><b>' + (ok ? '🔥' : item ? '🎁' : '') + '</b>' + (base + i) +
+      '<small>' + (item ? 'item' : p.energia ? '+' + p.energia + ' ⚡' : '') + '</small></div>';
+  }
+  return h + '</div>';
+}
+function seqHtml() {
+  var o = ofensivaProteger(),
+    st = lStreak(o),
+    feito = o.seqUlt === hoje(),
+    esc7 = o.esc || 0;
+  return (
+    '<div class="em">🔥</div><h2>' + (st ? seqDias(st) + ' investindo' : 'Comece sua sequência') + '</h2>' +
+    (feito
+      ? '<p>Hoje já contou. ' + seqAmanhaTxt(o) + '</p>'
+      : '<p>' + (st ? 'Hoje ainda falta. ' : '') + 'Faça <b>uma</b> destas para chegar a ' + seqDias(st + 1) + ':</p>' +
+        '<ul class="seq-l"><li>📈 Investir qualquer valor</li><li>🐷 Guardar numa caixinha</li><li>💳 Pagar uma dívida</li><li>📖 Fazer uma aula</li></ul>') +
+    seqTrilhaHtml(o) +
+    '<div class="stack">' +
+    (feito ? '' : '<button class="btn primary center" data-act="seq_investir">Investir agora</button>') +
+    '<button class="btn' + (feito ? ' primary' : '') + ' center" data-act="close">Fechar</button></div>' +
+    '<p class="muted sm">Conta o dia de verdade, não o mês do jogo. ' +
+    (esc7 ? '🛡️ Você tem ' + esc7 + (esc7 === 1 ? ' escudo: ele salva' : ' escudos: eles salvam') + ' a sequência se você faltar.' : '🛡️ Toda semana você ganha um escudo, que salva a sequência se faltar um dia.') +
+    '</p>'
+  );
+}
+var SEQ_POR = {
+  investiu: 'Você investiu hoje',
+  guardou: 'Você guardou dinheiro hoje',
+  divida: 'Você pagou dívida hoje',
+  aporte: 'Seu aporte automático investiu por você hoje',
+  aula: 'Você fez uma aula hoje',
+  revisao: 'Você fez uma revisão hoje',
+};
+function seqFestaHtml(m) {
+  var o = lGet();
+  return (
+    '<div class="em">' + (m.item ? premioGarrafaImg() : '🔥') + '</div><h2>' + seqDias(m.dias) + ' investindo!</h2><p>' + SEQ_POR[m.por] +
+    (m.item
+      ? ' e ganhou a <b>garrafa térmica</b>. Agora é só pedir mesa na Faria Lima.'
+      : m.energia ? ' e ganhou <b>' + seqMeses(m.energia) + ' de energia</b>.' : '.') +
+    '</p>' + seqTrilhaHtml(o) + '<p>' + seqAmanhaTxt(o) + '</p><div class="stack">' +
+    (m.item
+      ? '<button class="btn primary center" data-act="seq_vestir">Usar agora</button><button class="btn center" data-act="close">Depois</button>'
+      : '<button class="btn primary center" data-act="close">Continuar</button>') +
+    '</div>'
+  );
+}
+function seqAct(a) {
+  if (a === 'seq_abrir') {
+    modalQ.unshift({ type: 'seq' });
+    flush();
+  } else if (a === 'seq_investir') {
+    tab = 'invest';
+    closeModal();
+    window.scrollTo(0, 0);
+  } else if (a === 'seq_vestir') {
+    var g = premioGarrafa();
+    premioVestir(g.k, g.v);
+  } else if (a === 'seq_avisar') avisoLigar();
+}
+
+/* ---------- aviso de amanhã (notificação do app) ---------- */
+function avisoPode() {
+  return !!(window.VGNative && VGNative.setReminder && VGNative.avisoPut);
+}
+function avisoLigado() {
+  return avisoPode() && lGet().rem >= 0;
+}
+function avisoOferecer() {
+  return avisoPode() && lGet().rem < 0;
+}
+function avisoLigar() {
+  var o = lGet();
+  o.rem = AVISO_HORA;
+  lPut(o);
+  avisoAtualizar();
+  try {
+    VGNative.setReminder(true, AVISO_HORA, 0); // no Android 13+ abre o pedido de permissão
+  } catch (e) {}
+  medir('lembrete', { h: AVISO_HORA, de: 'energia' });
+  closeModal();
+  toast('🔔 Combinado: eu te aviso amanhã às ' + AVISO_HORA + 'h.', 3200);
+}
+/* o Android responde se a pessoa deixou ou não mandar notificação */
+window.vgAvisoPermissao = function (ok) {
+  if (ok) return;
+  var o = lGet();
+  o.rem = -1;
+  lPut(o);
+  try {
+    VGNative.setReminder(false, 0, 0);
+  } catch (e) {}
+  medir('lembrete', { h: -1, de: 'negou' });
+  toast('Sem a permissão de notificação não dá para avisar. Você pode liberar nas configurações do celular.', 4200);
+};
+/* os dois textos possíveis. O Android usa tSeq/xSeq se a sequência acaba hoje e tVida/xVida nos outros casos */
+function avisoDados() {
+  var o = lGet(),
+    st = lStreak(o),
+    premio = seqPremioTxt(st + 1, o),
+    d = { dia: hoje(), seqDia: st ? o.seqUlt : '' };
+  if (st) {
+    d.tSeq = 'Não perca ' + (st === 1 ? 'seu dia investindo' : 'seus ' + st + ' dias seguidos') + ' 🔥';
+    d.xSeq = 'Invista qualquer valor para chegar a ' + seqDias(st + 1) + (premio ? ' e ganhar ' + premio : '') + '.';
+  }
+  if (S && S.over) {
+    d.tVida = 'Que tal uma vida nova? 🌱';
+    d.xVida = 'Comece de novo e tente chegar lá mais rápido.';
+  } else if (S) {
+    var nw = netWorth();
+    d.tVida = !premiumAtivo() && energiaGet().carga < ENERGIA_DIA ? 'Sua energia voltou ⚡' : 'Sua vida te espera 🏠';
+    d.xVida =
+      nw >= 0
+        ? 'Você parou aos ' + age() + ' anos, com ' + fmt(nw) + '. Que tal viver mais um ano?'
+        : 'Você parou aos ' + age() + ' anos, no vermelho. Que tal virar esse jogo?';
+  }
+  return d;
+}
+function avisoAtualizar() {
+  if (!avisoPode()) return;
+  try {
+    VGNative.avisoPut(JSON.stringify(avisoDados()));
+  } catch (e) {}
+}
+var avisoTimer = null;
+/* chamado a cada desenho da tela: junta os de um segundo num envio só */
+function avisoAgendar() {
+  if (!avisoPode()) return;
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(avisoAtualizar, 1000);
+}
+/* o app foi aberto pela notificação? (o Android responde o tipo uma vez só) */
+function avisoConferirAbertura() {
+  if (!(window.VGNative && VGNative.avisoAberto)) return;
+  try {
+    var t = VGNative.avisoAberto();
+    if (t) medir('aviso_abriu', { tipo: t });
+  } catch (e) {}
+}
+setTimeout(function () {
+  avisoConferirAbertura();
+  avisoAtualizar(); // conta que a pessoa abriu o jogo hoje, mesmo sem entrar na partida
+}, 1500);
+try {
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') avisoAtualizar();
+    else setTimeout(avisoConferirAbertura, 500);
+  });
+} catch (e) {}
+/* ==========================================================================
+ * 53 · ANÚNCIOS PREMIADOS OPCIONAIS
+ * --------------------------------------------------------------------------
+ * Além da energia (21-energia.js), o anúncio premiado aparece em 3 momentos em que ajuda o jogador. Em
+ * todos existe um caminho sem anúncio, e nada do que já era de graça passou a custar um anúncio:
+ *   vaga    demissão: uma ex-colega indica vagas na hora (sem anúncio: a busca normal continua)
+ *   missao  missão cumprida: +2 meses de energia de graça, ou +4 no total com anúncio
+ *   crise   crise na bolsa: o Prof. Bento conta 2008 e a Covid antes da decisão
+ *
+ * Quem assina o jogo ilimitado recebe vaga e crise sem anúncio (missão não: energia ele já tem). Aluno de
+ * turma não vê anúncio; o Prof. Bento fala de graça para ele. No site, sem o app, não há anúncio: só os
+ * +2 meses da missão aparecem.
+ *
+ * anuncioVer(de) pede o anúncio; quando o Android responde (vgAdResult, 21-energia.js), anuncioGanhou()
+ * entrega o prêmio de `de`. Para criar outro lugar: ponha a entrega em ANUNCIO_ENTREGA.
+ * Medição: anuncio_oferta {de} (apareceu) · anuncio {de} (assistiu) · crise {escolha, bento}.
+ * ========================================================================== */
+
+var MISSAO_ENERGIA = 2; // de graça; o anúncio dá outro tanto
+var MISSAO_POR_DIA = 2; // no máximo 2 missões premiadas por dia real, para a sessão não ficar longa demais
+var MISSAO_SEM_PREMIO = { job: 1, phone: 1, renda: 1 }; // as 2 primeiras (energia ainda cheia) e o fim do jogo
+var ANUNCIO_TXT = {
+  vagaTit: 'Uma ex-colega te chamou',
+  vaga: '"Fiquei sabendo da demissão. Aqui na empresa e na de um amigo tem vaga aberta. Quer que eu te indique?"',
+  vagaSim: 'Pedir a indicação',
+  vagaSimSub: 'as propostas chegam agora',
+  vagaNao: 'Procurar por conta própria',
+  vagaNaoSub: 'a resposta vem nos próximos meses',
+  vagaDica: 'Muita vaga é preenchida por indicação, antes mesmo de ser anunciada. Manter contato com quem trabalhou com você também é cuidar da carreira.',
+  criseBtn: 'Ouvir o Prof. Bento antes',
+  criseSub: 'o que aconteceu em 2008 e na Covid',
+  // Ibovespa, fechamentos: 73.516 (20/05/2008), 29.435 (27/10/2008), 67.406 (18/11/2009), recorde nominal só em
+  // 09/2017 · 119.527 (23/01/2020), 63.569 (23/03/2020), 122.385 (07/01/2021)
+  crise: [
+    ['2008', 'O Ibovespa caiu 60% em 5 meses. Pouco mais de um ano depois do fundo, tinha subido 129%. Mas só passou do recorde de antes em 2017, 9 anos depois.'],
+    ['Covid, 2020', 'Caiu 47% em 2 meses. Em menos de um ano já estava acima do recorde anterior.'],
+  ],
+  criseFim: 'Ninguém sabe qual das duas será a de agora. A pergunta que ajuda é outra: você vai precisar desse dinheiro logo? Quem tem reserva pode esperar. Quem não tem acaba vendendo na pior hora.',
+};
+
+/* ---------- pedir e entregar ---------- */
+var anuncioAlvo = 'energia';
+function anuncioVer(de) {
+  if (!anuncioDisponivel() || window._adBusy) return;
+  anuncioAlvo = de;
+  window._adBusy = true;
+  try {
+    VGNative.showRewardedAd();
+  } catch (x) {
+    window._adBusy = false;
+    toast('Não deu para abrir o anúncio agora. Tente de novo daqui a pouco.');
+  }
+}
+function anuncioOferta(de) {
+  if (anuncioDisponivel() && !premiumAtivo()) medir('anuncio_oferta', { de: de });
+}
+var ANUNCIO_ENTREGA = {
+  energia: function () {
+    energiaSomar(ENERGIA_ANUNCIO);
+    toast('⚡ +' + ENERGIA_ANUNCIO + ' meses de energia!');
+    if (cur && cur.type === 'energia') closeModal();
+    else refresh();
+  },
+  missao: function () {
+    energiaSomar(MISSAO_ENERGIA);
+    toast('⚡ Mais ' + MISSAO_ENERGIA + ' meses de energia!');
+    if (cur && cur.type === 'missao_ok') closeModal();
+    else refresh();
+  },
+  vaga: function () {
+    vagaIndicar();
+  },
+  crise: function () {
+    criseOuvir();
+  },
+};
+/* chamado por vgAdResult quando a pessoa assistiu até o fim */
+function anuncioGanhou() {
+  var de = ANUNCIO_ENTREGA[anuncioAlvo] ? anuncioAlvo : 'energia';
+  anuncioAlvo = 'energia';
+  medir('anuncio', { de: de });
+  ANUNCIO_ENTREGA[de]();
+}
+
+/* ---------- demissão: indicação de vaga ---------- */
+function vagaOferecer() {
+  if (!premiumAtivo() && !anuncioDisponivel()) return;
+  anuncioOferta('vaga');
+  modalQ.push({ type: 'indica' });
+}
+function vagaIndicar() {
+  if (!S || S.job) return;
+  offerJobs(); // 08-virada-do-mes.js: põe a janela de propostas no fim da fila
+  modalQ.unshift(modalQ.pop());
+  if (cur && cur.type === 'indica') closeModal();
+  else refresh();
+}
+function vagaHtml() {
+  return (
+    '<div class="em">🤝</div><h2>' + ANUNCIO_TXT.vagaTit + '</h2><p>' + ANUNCIO_TXT.vaga + '</p><div class="stack">' +
+    '<button class="btn primary center" data-act="ad_vaga">' + (premiumAtivo() ? '' : '▶ ') + ANUNCIO_TXT.vagaSim +
+    '<br><small>' + (premiumAtivo() ? '' : 'assista um anúncio: ') + ANUNCIO_TXT.vagaSimSub + '</small></button>' +
+    '<button class="btn center" data-act="close">' + ANUNCIO_TXT.vagaNao + '<br><small>' + ANUNCIO_TXT.vagaNaoSub + '</small></button></div>' +
+    '<p class="muted sm">' + ANUNCIO_TXT.vagaDica + '</p>'
+  );
+}
+
+/* ---------- missão cumprida: energia ---------- */
+/* devolve false se esta missão não dá prêmio (quem chama mostra só o aviso rápido) */
+function missaoPremiar(m) {
+  if (premiumAtivo() || MISSAO_SEM_PREMIO[m.id] || S.over) return false;
+  var k = 'vidagrana-missoes-dia',
+    d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(k) || 'null');
+  } catch (e) {}
+  if (!d || d.dia !== hoje()) d = { dia: hoje(), n: 0 };
+  if (d.n >= MISSAO_POR_DIA) return false;
+  d.n++;
+  try {
+    localStorage.setItem(k, JSON.stringify(d));
+  } catch (e) {}
+  energiaSomar(MISSAO_ENERGIA);
+  anuncioOferta('missao');
+  modalQ.push({ type: 'missao_ok', t: m.t });
+  return true;
+}
+function missaoHtml(m) {
+  return (
+    '<div class="em">✅</div><h2>Missão cumprida!</h2><p><b>' + m.t + '</b></p>' +
+    '<p>Você ganhou <b>+' + MISSAO_ENERGIA + ' meses de energia</b>.</p><div class="stack">' +
+    (anuncioDisponivel()
+      ? '<button class="btn gold center" data-act="ad_missao">▶ Dobrar para +' + MISSAO_ENERGIA * 2 + ' meses<br><small>assistindo um anúncio</small></button>'
+      : '') +
+    '<button class="btn primary center" data-act="close">Continuar</button></div>'
+  );
+}
+
+/* ---------- crise: o Prof. Bento conta 2008 e a Covid ---------- */
+function criseBentoLivre() {
+  return premiumAtivo() || turmaAtiva();
+}
+function criseOuvir() {
+  if (!cur || cur.type !== 'crise') return;
+  cur.bento = true;
+  drawModal();
+}
+/* o botão, ou a fala depois de ouvir */
+function criseBentoHtml(m) {
+  if (m.bento)
+    return (
+      '<div class="guia" data-guia="bento">' + guiaImg('bento') + '<div class="guia-t"><b>Prof. Bento</b>' +
+      ANUNCIO_TXT.crise.map(function (c) {
+        return '<p><b>' + c[0] + '.</b> ' + c[1] + '</p>';
+      }).join('') +
+      '<p>' + ANUNCIO_TXT.criseFim + '</p></div></div>'
+    );
+  if (!criseBentoLivre() && !anuncioDisponivel()) return '';
+  return (
+    '<div class="stack" style="margin-bottom:8px"><button class="btn gold center" data-act="ad_crise">' + (criseBentoLivre() ? '🎓 ' : '▶ ') +
+    ANUNCIO_TXT.criseBtn + '<br><small>' + (criseBentoLivre() ? '' : 'assista um anúncio: ') + ANUNCIO_TXT.criseSub + '</small></button></div>'
+  );
+}
+
+function anuncioAct(a) {
+  if (a === 'ad_vaga') premiumAtivo() ? vagaIndicar() : anuncioVer('vaga');
+  else if (a === 'ad_missao') anuncioVer('missao');
+  else if (a === 'ad_crise') criseBentoLivre() ? criseOuvir() : anuncioVer('crise');
 }
 })();
 </script>
